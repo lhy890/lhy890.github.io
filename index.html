@@ -748,6 +748,34 @@
     background:rgba(35,75,74,.07);border-radius:12px;margin-top:8px}
   #skillsCloseBtn{margin-top:14px}
   #soundToggleBtn{letter-spacing:.06em}
+
+  /* ===== hit-feel hierarchy: streak / low barrier / xp pulse / ult breathing ===== */
+  #streakTag{position:absolute;left:50%;top:56px;transform:translateX(-50%) scale(.9);z-index:4;
+    padding:4px 14px;border-radius:999px;pointer-events:none;opacity:0;white-space:nowrap;
+    font-size:13px;font-weight:800;letter-spacing:.14em;color:#F5D58A;
+    background:rgba(16,40,45,.78);border:1px solid rgba(217,173,88,.65);
+    text-shadow:0 1px 6px rgba(0,0,0,.7);transition:opacity .25s,transform .25s}
+  #streakTag.show{opacity:1;transform:translateX(-50%) scale(1)}
+  #streakTag.milestone{animation:streakPop .55s ease}
+  @keyframes streakPop{0%{transform:translateX(-50%) scale(1)}35%{transform:translateX(-50%) scale(1.28);
+    color:#FFF3C4;border-color:#FFE9A8;box-shadow:0 0 18px rgba(245,213,138,.8)}100%{transform:translateX(-50%) scale(1)}}
+  #banner.boss .big{color:#FFD9C9;text-shadow:0 2px 22px rgba(176,42,32,.85),0 0 44px rgba(176,42,32,.5)}
+  #banner.boss .small{color:#F5D58A;font-weight:700}
+  #stage.low::after{animation:lowVignette 1.05s ease-in-out infinite}
+  @keyframes lowVignette{0%,100%{box-shadow:inset 0 0 0 3px rgba(230,99,78,.55),inset 0 0 34px rgba(230,99,78,.28)}
+    50%{box-shadow:inset 0 0 0 4px rgba(230,99,78,.95),inset 0 0 58px rgba(230,99,78,.5)}}
+  .bar.low-shake{animation:barrierShake .3s linear infinite;border-color:rgba(230,99,78,.8)}
+  @keyframes barrierShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.2px)}75%{transform:translateX(1.2px)}}
+  #xpBarWrap.pulse{animation:xpPulse .38s ease}
+  @keyframes xpPulse{0%{box-shadow:0 0 0 rgba(245,213,138,0)}40%{box-shadow:0 0 12px rgba(245,213,138,.95)}100%{box-shadow:0 0 0 rgba(245,213,138,0)}}
+  #ultWrap.ready{animation:ultBreathe .9s ease-in-out infinite}
+  @keyframes ultBreathe{0%,100%{transform:scale(1);box-shadow:0 0 6px rgba(245,213,138,.35)}
+    50%{transform:scale(1.025);box-shadow:0 0 20px rgba(245,213,138,.9)}}
+  #ultWrap.ready #ultFill{background:linear-gradient(90deg,#B77C32,#FFE9A8,#B77C32);background-size:200% 100%;
+    animation:ultShimmer .9s linear infinite}
+  @keyframes ultShimmer{from{background-position:0 0}to{background-position:-200% 0}}
+  @media (prefers-reduced-motion:reduce){#stage.low::after,.bar.low-shake,#ultWrap.ready,
+    #ultWrap.ready #ultFill,#streakTag.milestone,#xpBarWrap.pulse{animation:none}}
 </style>
 </head>
 <body>
@@ -768,11 +796,11 @@
     <div class="bars">
       <div class="bar-wrap">
         <div class="bar-label"><span>山门结界</span><span id="barrierText">100 / 100</span></div>
-        <div class="bar"><i id="barrierFill"></i></div>
+        <div class="bar" id="barrierBarWrap"><i id="barrierFill"></i></div>
       </div>
       <div class="bar-wrap">
         <div class="bar-label"><span id="levelText">灵气 Lv.1</span><span id="xpText">0 / 7</span></div>
-        <div class="bar"><i id="xpFill"></i></div>
+        <div class="bar" id="xpBarWrap"><i id="xpFill"></i></div>
       </div>
     </div>
     <div class="hud-stats">
@@ -787,6 +815,7 @@
     <canvas id="game"></canvas>
     <div id="bossBar"><div class="name">妖 王 · 噬 月<span id="bossAffix"></span></div><div class="bar"><i id="bossFill"></i></div></div>
     <div id="banner"><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div>
+    <div id="streakTag" aria-hidden="true"></div>
 
     <!-- level up -->
     <section class="overlay" id="levelOverlay">
@@ -1119,13 +1148,17 @@ var SCHOOLS={split:'剑修',damage:'剑修',haste:'剑修',pierce:'剑修',crit:
   thunder:'雷法',mark:'雷法',fire:'火法',wall:'火法',ice:'冰法',nova:'冰法',repair:'护山',gangqi:'护山'};
 SKILLS.forEach(function(s){s.school=SCHOOLS[s.id]});
 var SYNERGIES=[
- {id:'thunderSword',name:'雷剑',combo:['split','thunder'],desc:'飞剑命中引连锁闪电'},
- {id:'iceFire',name:'冰火两重',combo:['fire','ice'],desc:'燃烧与冰冻相遇时爆裂'},
- {id:'armorHeart',name:'破甲剑心',combo:['pierce','crit'],desc:'暴击三倍 · 穿透越打越痛'},
- {id:'swordSky',name:'剑气凌霄',combo:['sweep','heart'],desc:'横扫剑气必暴击 · 剑心叠层翻倍'},
- {id:'thunderPrison',name:'九霄雷狱',combo:['mark','thunder'],desc:'引雷落点再跳连锁闪电'},
- {id:'steamBurst',name:'蒸汽爆裂',combo:['wall','nova'],desc:'霜冻新星点爆燃烧中的妖兽'}
+ {id:'thunderSword',name:'雷剑',combo:['split','thunder'],desc:'飞剑命中引连锁闪电',color:'#A78AF2'},
+ {id:'iceFire',name:'冰火两重',combo:['fire','ice'],desc:'燃烧与冰冻相遇时爆裂',color:'#F18A4B'},
+ {id:'armorHeart',name:'破甲剑心',combo:['pierce','crit'],desc:'暴击三倍 · 穿透越打越痛',color:'#F5D58A'},
+ {id:'swordSky',name:'剑气凌霄',combo:['sweep','heart'],desc:'横扫剑气必暴击 · 剑心叠层翻倍',color:'#72D7C8'},
+ {id:'thunderPrison',name:'九霄雷狱',combo:['mark','thunder'],desc:'引雷落点再跳连锁闪电',color:'#A78AF2'},
+ {id:'steamBurst',name:'蒸汽爆裂',combo:['wall','nova'],desc:'霜冻新星点爆燃烧中的妖兽',color:'#FFD9B0'}
 ];
+function hexA(hex,a){
+  var n=parseInt(hex.slice(1),16);
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+}
 function synergyActive(syn){return syn.combo.every(function(id){return skillLv(id)>0})}
 function hasSynergy(id){return !!(G&&G.synergies&&G.synergies.indexOf(id)>=0)}
 function synergyHintFor(s){
@@ -1307,9 +1340,9 @@ var THEMES=[
 ];
 function themeOf(stage){return THEMES[chapterInfo(stage).theme]}
 var SPECIALS={
- fastTide:{name:'疾风潮',tip:'疾风妖成群突袭 · 寒冰减速最管用'},
- bomberTide:{name:'爆裂潮',tip:'爆裂妖逼近结界会自爆 · 别让它们贴脸'},
- eliteLead:{name:'精英带队',tip:'精英妖将带队压阵 · 雷法与暴击打精英更快'}
+ fastTide:{name:'疾风潮',tip:'疾风妖成群突袭 · 寒冰减速最管用',color:'#A78AF2'},
+ bomberTide:{name:'爆裂潮',tip:'爆裂妖逼近结界会自爆 · 别让它们贴脸',color:'#F18A4B'},
+ eliteLead:{name:'精英带队',tip:'精英妖将带队压阵 · 雷法与暴击打精英更快',color:'#E6634E'}
 };
 var BOSS_AFFIXES={
  rage:{name:'狂怒',desc:'低血加速'},
@@ -1399,8 +1432,10 @@ var speedMul=1,soundOn=meta.soundOn!==false;
 
 function newGame(stage){
   return {
-    state:'playing',stage:stage,time:0,shake:0,flash:0,
-    wave:0,waveState:'banner',waveTimer:1.0,spawnQueue:[],spawnTimer:0,
+    state:'playing',stage:stage,time:0,shake:0,flash:0,hitStop:0,
+    wave:0,waveState:'banner',waveTimer:0.45,spawnQueue:[],spawnTimer:0,
+    streak:0,streakT:0,bossIntro:0,synFx:null,warnFx:null,ultGlow:0,ultGlowX:0,ultGlowY:0,
+    ultReadyPing:false,xpPulseAt:-9,
     enemies:[],swords:[],particles:[],texts:[],bolts:[],zones:[],orbs:[],rings:[],ultFx:[],
     kills:0,level:1,xp:0,xpNeed:7,firstPickAt:0,pendingLevels:0,lingshiDrop:0,rewardX:0,rewardL:0,win:false,
     barrier:barrierMaxMeta(),barrierMax:barrierMaxMeta(),
@@ -1432,22 +1467,24 @@ function buildWave(w){
   if(special==='fastTide'){
     for(i=0;i<22;i++)q.push('fast');
     for(i=0;i<10+w;i++)q.push('xiao');
-    return shuffled(q);
+    return arrangeWave(w,q,special);
   }
   if(special==='bomberTide'){
     for(i=0;i<12;i++)q.push('bomber');
     for(i=0;i<18;i++)q.push('xiao');
     for(i=0;i<6;i++)q.push('fast');
-    return shuffled(q);
+    return arrangeWave(w,q,special);
   }
   if(special==='eliteLead'){
     q.push('elite');if(G.stage>=3)q.push('elite');
     for(i=0;i<18;i++)q.push('xiao');
     for(i=0;i<8;i++)q.push('fast');
     for(i=0;i<5;i++)q.push('tank');
-    return shuffled(q);
+    return arrangeWave(w,q,special);
   }
   var n=11+w*2; /* 13 .. 39 per wave, 15 waves ≈ 400 monsters a stage */
+  if(w>=11&&w<=13)n+=3;              /* mid-game peak carries the pressure */
+  if(w===14)n=Math.round(n*0.72);    /* pre-boss breather wave: fewer, slower */
   for(i=0;i<n;i++){
     var roll=Math.random(),t='xiao';
     var fastP=w>=2?0.16:0;
@@ -1463,25 +1500,119 @@ function buildWave(w){
   if(w===7&&G.stage>=2)q.push('elite');
   if(w===12){q.push('elite');if(G.stage>=2)q.push('elite')}
   if(w===14)q.push('elite');
-  if(w===15){q=q.slice(0,24);q.unshift('boss');q.push('elite')}
-  var hasBoss=q.indexOf('boss')>=0;
-  if(hasBoss)q.splice(q.indexOf('boss'),1);
-  q=shuffled(q);
-  if(hasBoss)q.splice(2,0,'boss');
-  return q;
+  if(w===15){q=q.slice(0,24);q.push('boss');q.push('elite')}
+  return arrangeWave(w,q,special);
 }
-function spawnEnemy(type){
+/* Order a wave as 涌入 -> 高峰混编 -> 喘息尾段 instead of a uniform shuffle.
+   Same monster multiset, readable roles: fast packs flank, bombers hide
+   behind tanks, elites anchor the peak, the tail thins out. */
+function arrangeWave(w,q,special){
+  var pool={xiao:0,fast:0,bomber:0,tank:0,elite:0,boss:0};
+  q.forEach(function(t){pool[t]++});
+  var out=[];
+  function take(t,n){n=Math.min(n,pool[t]);pool[t]-=n;for(var i=0;i<n;i++)out.push(t);return n}
+  function takeRest(){['xiao','fast','bomber','tank','elite'].forEach(function(t){take(t,pool[t])})}
+  if(w===15){
+    take('boss',1);take('xiao',2);            /* boss enters first, with escort */
+    take('fast',pool.fast);take('xiao',8);
+    take('elite',1);                          /* elite reinforcement mid-duel */
+    takeRest();return out;
+  }
+  if(special==='fastTide'){
+    take('fast',8);take('xiao',8);take('fast',8);take('xiao',6);take('fast',pool.fast);takeRest();return out;
+  }
+  if(special==='bomberTide'){
+    take('xiao',8);take('bomber',4);take('xiao',4);take('fast',3);
+    take('bomber',4);take('xiao',6);take('bomber',pool.bomber);takeRest();return out;
+  }
+  if(special==='eliteLead'){
+    take('elite',1);take('xiao',6);take('fast',4);take('tank',2);take('xiao',6);
+    take('fast',pool.fast);take('tank',pool.tank);
+    if(pool.elite)take('elite',pool.elite);
+    takeRest();return out;
+  }
+  var n=q.length,res=new Array(n).fill(null);
+  function place(t,idx){
+    if(pool[t]<=0)return;
+    idx=clamp(Math.round(idx),0,n-1);
+    while(idx<n&&res[idx])idx++;
+    if(idx>=n){idx=n-1;while(idx>=0&&res[idx])idx--}
+    if(idx<0)return;
+    res[idx]=t;pool[t]--;
+  }
+  /* elites anchor the peak, tanks spaced as screens, bombers clustered
+     mid-wave behind them, fast packs at phase turns (flank rushes) */
+  if(pool.elite>=1)place('elite',n*0.36);
+  if(pool.elite>=1)place('elite',n*0.76);
+  var tanks=pool.tank;
+  for(var i=0;i<tanks;i++)place('tank',n*(0.3+0.55*(tanks===1?0.4:i/(tanks-1||1))));
+  var bombers=pool.bomber;
+  for(i=0;i<bombers;i++)place('bomber',n*(0.42+0.34*(bombers===1?0.5:i/(bombers-1||1)))+(i%3-1));
+  var fasts=pool.fast;
+  for(i=0;i<fasts;i++)place('fast',n*[0.16,0.48,0.74][i%3]+Math.floor(i/3));
+  for(i=0;i<n;i++)if(!res[i]){
+    var fill=pool.xiao>0?'xiao':(pool.fast>0?'fast':pool.bomber>0?'bomber':pool.tank>0?'tank':'elite');
+    res[i]=fill;pool[fill]--;
+  }
+  return res;
+}
+/* Spawn plan: per-monster gap + entry position. Density rises and falls
+   inside the wave （涌入-高峰-喘息）; packs burst in together. */
+function buildSpawnPlan(w,types){
+  var n=types.length,plan=[],special=G.specialWaves[w];
+  var firstGroup=w===1?6:(special?7:4);
+  var base=Math.max(.18,.58-w*.028);
+  var flankSide=Math.random()<.5?0:1,tankLane=0;
+  for(var i=0;i<n;i++){
+    var t=types[i],p=n<=1?0:i/(n-1),gap;
+    if(i<firstGroup)gap=0;                                   /* opening pack, already on field */
+    else if(w===1)gap=[.45,.4,.35,.55,.75,.95][Math.min(5,i-firstGroup)];
+    else if(w===15)gap=t==='elite'?1.3:rand(.55,.9);        /* boss duel trickle */
+    else if(w===14)gap=base*rand(1.5,2.1);                  /* breather wave */
+    else{
+      var mul=p<.22?.78:(p<.68?(w>=7&&w<=12?.5:.58):(p<.85?1.05:1.8));
+      gap=base*mul*rand(.8,1.25);
+      if(t==='elite'||t==='tank')gap=Math.max(gap,.5);      /* anchors read clearly */
+      if(i%7===3&&p>.2&&p<.7)gap*=.25;                      /* peak pack burst */
+    }
+    var item={type:t,gap:gap,x:null,y:null};
+    if(i<firstGroup&&t!=='boss'){
+      item.x=clamp((i+.5)/firstGroup*W+rand(-16,16),36,W-36);
+      item.y=rand(26,118);
+    }else if(t==='boss'){item.x=W/2;item.y=56}
+    else if(t==='elite'){item.x=W/2+rand(-64,64)}
+    else if(t==='tank'){item.x=W*[.3,.5,.7][tankLane++%3]+rand(-18,18)}
+    else if(t==='fast'){
+      if(i%4===0)flankSide=1-flankSide;
+      item.x=(flankSide?W-58:58)+rand(-26,26);              /* flank rush, not centre */
+    }
+    else if(t==='bomber'){item.x=rand(W*.26,W*.74)}
+    plan.push(item);
+  }
+  return plan;
+}
+function spawnEnemy(type,opts){
   var t=TYPES[type],w=G.wave;
   var hp=type==='boss'?t.hp*stageMul():t.hp*waveHpMul(w);
   G.enemies.push({
-    type:type,x:rand(34,W-34),y:-t.r-8,r:t.r,hp:hp,maxHp:hp,
+    type:type,
+    x:opts&&opts.x!=null?clamp(opts.x,t.r+4,W-t.r-4):rand(34,W-34),
+    y:opts&&opts.y!=null?opts.y:-t.r-8,
+    r:t.r,hp:hp,maxHp:hp,kbX:0,kbY:0,hitPop:0,
     /* taller full-screen battlefield = longer walk; scale speed so pressure stays put */
     speed:t.speed*rand(.88,1.12)*(1+(w-1)*0.02)*clamp(H/560,1,1.22),dmg:t.dmg,xp:t.xp,
     wobble:rand(0,6.28),flash:0,freeze:0,burn:0,burnDps:0,dead:false,hitBy:null,
     slowT:0,slowMul:1,iceFireCd:0,
     chargeState:0,chargeT:0,shield:0,shieldT:3.5,shieldLife:0,cloneT:6,rageOn:false
   });
-  if(type==='boss'){G.bossSeen=true;sfx('boss')}
+  if(type==='boss'){
+    G.bossSeen=true;G.bossIntro=1.7;G.shake=Math.max(G.shake,3.5);
+    var bx=G.enemies[G.enemies.length-1].x,by=G.enemies[G.enemies.length-1].y;
+    G.rings.push({x:bx,y:by,r:14,max:150,life:.6,color:'#E6634E'});
+    burst(bx,by,'#E6634E',26,210);burst(bx,by,'#F5D58A',14,150);
+    banner('妖 王 · 噬 月','词缀：'+bossAffixText()+' · 守住山门！','boss');
+    sfx('boss');
+  }
 }
 
 /* ---------- audio: WebAudio synth SFX (no files), throttled + compressed ---------- */
@@ -1537,7 +1668,7 @@ function noiseHit(dur,vol,filterFreq,delay){
 }
 function beep(freq,dur,type,vol,slide){tone(freq,dur,type,vol,slide,0)}
 var sfxLast={},SFX_GAP={shoot:140,hit:80,kill:95,thunder:190,trib:260,hurt:230,click:45,
-  levelup:300,pick:120,synergy:400,ult:500,boss:1200,alarm:900,win:800,lose:800,shield:500};
+  levelup:300,pick:120,synergy:400,ult:500,boss:1200,alarm:900,win:800,lose:800,shield:500,streak:300};
 function sfx(kind){
   if(!soundOn)return;
   var now=performance.now(),gap=SFX_GAP[kind]||70;
@@ -1560,7 +1691,26 @@ function sfx(kind){
   else if(kind==='shield'){tone(620,.2,'sine',.026,310);tone(930,.24,'sine',.02,0,.06)}
   else if(kind==='win'){tone(523,.2,'triangle',.03);tone(659,.2,'triangle',.03,0,.11);tone(784,.22,'triangle',.03,0,.22);tone(1046,.4,'sine',.03,0,.33)}
   else if(kind==='lose'){tone(392,.24,'triangle',.028);tone(330,.24,'triangle',.028,0,.16);tone(262,.42,'sine',.028,-40,.32)}
+  else if(kind==='streak'){tone(880,.1,'triangle',.026,220);tone(1174,.14,'sine',.022,180,.06);tone(1568,.18,'sine',.018,0,.13)}
   else if(kind==='click')tone(660,.05,'triangle',.016,120);
+}
+
+/* ---------- hit-feel helpers: kill streak / xp pulse ---------- */
+var STREAK_MARKS=[10,20,30,50,80,120,180];
+function showStreak(milestone){
+  var el=$('streakTag');
+  el.textContent=(milestone?'连 斩 × ':'连斩 ×')+G.streak+(milestone?' ！':'');
+  el.classList.remove('milestone');void el.offsetWidth;
+  el.classList.add('show');
+  if(milestone)el.classList.add('milestone');
+}
+function hideStreak(){
+  var el=$('streakTag');el.classList.remove('show','milestone');
+}
+function pulseXpBar(){
+  if(!G||G.time-G.xpPulseAt<.14)return;
+  G.xpPulseAt=G.time;
+  var el=$('xpBarWrap');el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');
 }
 
 /* ---------- combat helpers ---------- */
@@ -1608,14 +1758,29 @@ function damageEnemy(e,dmg,opts){
     if(dmg<=0)return;
   }
   if(opts.source)G.damageBy[opts.source]=(G.damageBy[opts.source]||0)+Math.min(dmg,e.hp);
-  e.hp-=dmg;e.flash=0.09;
-  if(G.texts.length>42){
-    var dropIdx=G.texts.findIndex(function(t){return !t.crit});
-    G.texts.splice(dropIdx>=0?dropIdx:0,1);
+  e.hp-=dmg;e.flash=crit?0.15:0.09;e.hitPop=crit?1:0.55;
+  /* knockback: readable shove away from the hit, big foes barely budge */
+  var kbBase={xiao:95,fast:80,bomber:70,tank:26,elite:20,boss:0}[e.type]||60;
+  if(kbBase>0&&opts.kbMul!==0){
+    var kdx=opts.dirX||0,kdy=opts.dirY!=null?opts.dirY:-1;
+    if(opts.fromX!=null){kdx=e.x-opts.fromX;kdy=e.y-opts.fromY;
+      var kd=Math.hypot(kdx,kdy)||1;kdx/=kd;kdy/=kd}
+    var kbMag=kbBase*(crit?1.7:1)*(opts.kbMul||1);
+    e.kbX=clamp((e.kbX||0)+kdx*kbMag,-190,190);
+    e.kbY=clamp((e.kbY||0)+kdy*kbMag,-190,120);
   }
-  G.texts.push({x:e.x+rand(-8,8),y:e.y-e.r-4,vy:-46,life:0.7,
-    str:''+Math.round(dmg),crit:crit,color:opts.color||(crit?'#ffd75e':'#ffffff')});
-  burst(e.x,e.y,opts.color||'#cfe8c9',crit?8:4,120);
+  if(G.texts.length>38){
+    var dropIdx=G.texts.findIndex(function(t){return !t.crit});
+    if(dropIdx>=0)G.texts.splice(dropIdx,1);
+  }
+  if(crit){
+    G.texts.push({x:e.x+rand(-6,6),y:e.y-e.r-8,vy:-62,life:0.9,pop:1,size:21,
+      str:'暴击 '+Math.round(dmg),crit:true,color:'#FFD75E'});
+  }else if(G.texts.length<=38){
+    G.texts.push({x:e.x+rand(-8,8),y:e.y-e.r-4,vy:-44,life:0.65,size:12,
+      str:''+Math.round(dmg),crit:false,color:opts.color||'#ffffff'});
+  }
+  burst(e.x,e.y,crit?'#FFD75E':(opts.color||'#cfe8c9'),crit?9:3,crit?170:115);
   if(opts.freezeChance&&Math.random()<opts.freezeChance)e.freeze=Math.max(e.freeze,0.7+0.35*subLv('iceShatter'));
   if(e.hp<=0)killEnemy(e);
   else sfx('hit');
@@ -1623,13 +1788,27 @@ function damageEnemy(e,dmg,opts){
 function killEnemy(e){
   if(e.dead)return;e.dead=true;G.kills++;
   G.ultCharge=Math.min(ULT_NEED+15,G.ultCharge+e.xp*(1+0.35*subLv('hasteUlt')));
+  if(G.ultCharge>=ULT_NEED&&!G.ultReadyPing){
+    G.ultReadyPing=true;
+    G.texts.push({x:W/2,y:playerY()-64,vy:-34,life:1.15,size:16,
+      str:'剑意已满 · 万剑待发',crit:true,color:'#FFE9A8'});
+    G.rings.push({x:W/2,y:playerY()-16,r:8,max:76,life:.45,color:'#FFE9A8'});
+    sfx('pick');
+  }
+  /* kill streak: refreshed by every kill, broken by a barrier hit */
+  G.streak++;G.streakT=2.6;
+  if(STREAK_MARKS.indexOf(G.streak)>=0){showStreak(true);sfx('streak')}
+  else if(G.streak>=5)showStreak(false);
   var t=TYPES[e.type];
-  burst(e.x,e.y,t.body,e.type==='boss'?40:14,e.type==='boss'?260:170);
-  burst(e.x,e.y,'#f3e5bb',8,130);
-  G.rings.push({x:e.x,y:e.y,r:6,max:e.r*2.2,life:.35,color:t.body});
-  var orbN=G.orbs.length>70?1:Math.min(6,e.xp);
+  var killBurst=e.type==='boss'?34:e.type==='elite'?20:e.type==='tank'?16:11;
+  burst(e.x,e.y,t.body,killBurst,e.type==='boss'?260:175);
+  burst(e.x,e.y,'#f3e5bb',6,130);
+  burst(e.x,e.y,'#72D7C8',4,90); /* soul wisps lifting off the corpse */
+  G.rings.push({x:e.x,y:e.y,r:6,max:e.r*2.4,life:.35,color:t.body});
+  var orbN=G.orbs.length>60?1:(e.type==='boss'?6:e.type==='elite'?4:e.type==='tank'?3:e.type==='bomber'?2:1);
   for(var i=0;i<orbN;i++)
-    G.orbs.push({x:e.x+rand(-10,10),y:e.y+rand(-10,10),vx:rand(-70,70),vy:rand(-90,-10),xp:e.xp/orbN,t:0});
+    G.orbs.push({x:e.x+rand(-10,10),y:e.y+rand(-10,10),vx:rand(-70,70),vy:rand(-90,-10),
+      xp:e.xp/orbN,t:0,phase:rand(0,6.28)});
   var drop=e.type==='boss'?80:e.type==='elite'?14:e.type==='tank'?3:e.type==='bomber'?1:0;
   if(drop>0){G.lingshiDrop+=drop;
     G.texts.push({x:e.x,y:e.y-e.r-20,vy:-38,life:1.1,str:'灵石 +'+drop,crit:true,color:'#f3c96a'})}
@@ -1647,12 +1826,14 @@ function explode(x,y,r,dmg,color,hurtEnemies,source){
   G.rings.push({x:x,y:y,r:8,max:r,life:.4,color:color});
   burst(x,y,color,22,220);burst(x,y,'#ffe9a8',10,150);
   if(hurtEnemies)G.enemies.slice().forEach(function(e){
-    if(!e.dead&&Math.hypot(e.x-x,e.y-y)<r+e.r)damageEnemy(e,dmg,{color:color,source:source});
+    if(!e.dead&&Math.hypot(e.x-x,e.y-y)<r+e.r)
+      damageEnemy(e,dmg,{color:color,source:source,fromX:x,fromY:y,kbMul:.7});
   });
 }
 function burst(x,y,color,n,speed){
-  if(G.particles.length>380)n=Math.min(n,8); /* particle budget for dense waves */
-  for(var i=0;i<n;i++){
+  if(G.particles.length>300)return;            /* hard particle budget */
+  if(G.particles.length>230)n=Math.min(n,6);
+  for(var i=0;i<n&&G.particles.length<320;i++){
     var a=rand(0,6.28),s=rand(speed*.25,speed);
     G.particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.3,.7),max:.7,color:color,r:rand(1.6,3.6)});
   }
@@ -1714,9 +1895,10 @@ function ultTargetInfo(){
   return{x:best.x,y:best.y,front:front,cluster:bestCluster};
 }
 function castUlt(tx,ty){
-  G.ultCasts++;
+  G.ultCasts++;G.ultReadyPing=false;
   var dmg=swordDamage()*4.2+24;
-  G.flash=Math.max(G.flash,.14);G.shake=Math.max(G.shake,3);
+  G.flash=Math.max(G.flash,.1);G.shake=Math.max(G.shake,3.2);
+  G.ultGlow=.55;G.ultGlowX=tx;G.ultGlowY=ty;G.hitStop=Math.max(G.hitStop,.055);
   G.rings.push({x:tx,y:ty,r:14,max:ULT_R*1.2,life:.45,color:'#ffe9a8'});
   burst(tx,ty,'#ffe9a8',28,270);burst(tx,ty,'#ffffff',12,190);
   for(var i=0;i<16;i++){
@@ -1725,7 +1907,7 @@ function castUlt(tx,ty){
     G.ultFx.push({sx:lx+rand(-46,46),sy:ly-rand(210,320),x:0,y:0,tx:lx,ty:ly,
       t:-rand(0,.28),dur:rand(.3,.48)});
   }
-  G.texts.push({x:tx,y:Math.max(34,ty-ULT_R*.75),vy:-34,life:1.25,str:'万剑护山！',crit:true,color:'#ffe9a8'});
+  G.texts.push({x:tx,y:Math.max(34,ty-ULT_R*.75),vy:-34,life:1.25,size:20,str:'万剑护山！',crit:true,color:'#ffe9a8'});
   sfx('ult');
   G.enemies.slice().forEach(function(e){
     if(e.dead||Math.hypot(e.x-tx,e.y-ty)>ULT_R+e.r*.5)return;
@@ -1735,7 +1917,7 @@ function castUlt(tx,ty){
     e.slowT=Math.max(e.slowT,e.type==='boss'?.8:1.5);
     e.slowMul=e.type==='boss'?.75:.45;
     var mul=(e.type==='boss'||e.type==='elite')?1.8:1;
-    damageEnemy(e,dmg*mul,{canCrit:true,color:'#ffe9a8',source:'万剑护山（大招）'});
+    damageEnemy(e,dmg*mul,{canCrit:true,kbMul:0,color:'#ffe9a8',source:'万剑护山（大招）'});
   });
 }
 function updateUlt(dt){
@@ -1777,6 +1959,21 @@ function update(dt){
   updateUlt(dt);
   G.shake=Math.max(0,G.shake-dt*26);
   G.flash=Math.max(0,G.flash-dt);
+  G.bossIntro=Math.max(0,G.bossIntro-dt);
+  G.ultGlow=Math.max(0,G.ultGlow-dt);
+  if(G.synFx){G.synFx.t+=dt;if(G.synFx.t>=G.synFx.dur)G.synFx=null}
+  if(G.streak>0){
+    G.streakT-=dt;
+    if(G.streakT<=0){G.streak=0;hideStreak()}
+  }
+  if(G.warnFx){
+    G.warnFx.t-=dt;
+    /* 蓄势：妖气自顶部压下，静默里看得见压力在攒 */
+    if(Math.random()<dt*20&&G.particles.length<280)
+      G.particles.push({x:rand(10,W-10),y:rand(-6,26),vx:rand(-14,14),vy:rand(36,80),
+        life:rand(.7,1.2),max:1.2,color:G.warnFx.color,r:rand(1.8,3.2)});
+    if(G.warnFx.t<=0)G.warnFx=null;
+  }
   G.player.x=W/2;G.player.orbit+=dt*2.4;
 
   /* waves */
@@ -1786,12 +1983,12 @@ function update(dt){
   }else if(G.waveState==='fighting'){
     if(G.spawnQueue.length){
       G.spawnTimer-=dt;
-      if(G.spawnTimer<=0){
-        if(G.enemies.length>=46){G.spawnTimer=.12} /* on-screen cap keeps phones smooth */
-        else{
-          spawnEnemy(G.spawnQueue.shift());
-          G.spawnTimer=Math.max(.18,.58-G.wave*.028);
-        }
+      var spawnGuard=0;
+      while(G.spawnQueue.length&&G.spawnTimer<=0&&spawnGuard++<9){
+        if(G.enemies.length>=46){G.spawnTimer=.15;break} /* on-screen cap keeps phones smooth */
+        var planItem=G.spawnQueue.shift();
+        spawnEnemy(planItem.type,planItem);
+        G.spawnTimer+=G.spawnQueue.length?G.spawnQueue[0].gap:0;
       }
     }else if(!G.enemies.some(function(e){return !e.dead})){
       if(G.wave>=15){winGame();return}
@@ -1802,13 +1999,24 @@ function update(dt){
         G.tribWarn=[{x:W*.25,y:H*.3},{x:W*.55,y:H*.42},{x:W*.8,y:H*.26}];
         banner('天 劫 将 至','2 秒后落雷 · 金圈为落雷区');
       }else if(G.specialWaves[next]){
-        G.waveTimer=1.9;
-        banner('特殊波 · '+SPECIALS[G.specialWaves[next]].name,SPECIALS[G.specialWaves[next]].tip);
-      }else if(next===15){
+        /* 2s silence + telegraph before the special wave lands */
         G.waveTimer=2.0;
-        banner('妖 王 来 袭','词缀：'+bossAffixText());
+        G.warnFx={color:SPECIALS[G.specialWaves[next]].color,t:2.0,dur:2.0};
+        banner('特殊波 · '+SPECIALS[G.specialWaves[next]].name,
+          SPECIALS[G.specialWaves[next]].tip+' · 蓄势中…');
+        sfx('alarm');
+      }else if(next===15){
+        /* breather before the boss: longer pause, small barrier mend */
+        G.waveTimer=2.6;
+        G.warnFx={color:'#E6634E',t:2.6,dur:2.6};
+        banner('妖 王 将 至','词缀：'+bossAffixText()+' · 喘息清场，结界微复','boss');
+        if(G.barrier>0&&G.barrier<G.barrierMax){
+          G.barrier=Math.min(G.barrierMax,G.barrier+6);
+          G.texts.push({x:W/2,y:barrierY()-40,vy:-34,life:1.2,str:'结界微复 +6',crit:true,color:'#a7e8c9'});
+        }
+        sfx('alarm');
       }else{
-        G.waveTimer=1.15;
+        G.waveTimer=1.0;
         banner('第 '+next+' 波','妖 兽 潮 涌');
       }
       healSmall();
@@ -2108,6 +2316,14 @@ function update(dt){
     e.wobble+=dt*5;
     e.y+=sp*dt;
     e.x+=Math.sin(e.wobble)*14*dt;
+    if(e.kbX||e.kbY){
+      e.x+=e.kbX*dt;e.y+=e.kbY*dt;
+      var kbDecay=Math.max(0,1-9*dt);e.kbX*=kbDecay;e.kbY*=kbDecay;
+      if(Math.abs(e.kbX)<2)e.kbX=0;
+      if(Math.abs(e.kbY)<2)e.kbY=0;
+      e.y=Math.max(-12,e.y);
+    }
+    e.hitPop=Math.max(0,(e.hitPop||0)-dt*6);
     e.x=clamp(e.x,e.r+4,W-e.r-4);
     if(e.y+e.r>=barrierY()){
       e.dead=true;
@@ -2164,8 +2380,10 @@ function update(dt){
         var isBigFoe=(e.type==='tank'||e.type==='elite'||e.type==='boss');
         var projDmg=(s.dmg||swordDamage())*(hasSynergy('armorHeart')?1+pierceIdx*.4:1)
           *(isBigFoe&&s.kind==='sword'?Math.pow(1.28,subLv('dmgBreak')):1);
+        var projSpd=Math.hypot(s.vx,s.vy)||1;
         damageEnemy(e,projDmg,
-          {canCrit:true,source:s.source||'飞剑（剑修）',freezeChance:skillLv('ice')*0.09+meta.iceLv*0.02,
+          {canCrit:true,dirX:s.vx/projSpd,dirY:s.vy/projSpd,
+          source:s.source||'飞剑（剑修）',freezeChance:skillLv('ice')*0.09+meta.iceLv*0.02,
           color:s.kind==='discipleSword'?'#a7e8c9':(skillLv('ice')>0&&Math.random()<.4?'#a8dcf0':undefined)});
         if(s.kind==='sword'&&pierceIdx>0&&subLv('pierceBurst')>0)
           explode(e.x,e.y,46+10*subLv('pierceBurst'),swordDamage()*.65*subLv('pierceBurst'),'#dff2e4',true,'贯穿爆裂（子修）');
@@ -2204,24 +2422,37 @@ function update(dt){
     }else if(Math.random()<dt*22)G.particles.push({x:z.x+rand(-z.r,z.r)*.8,y:z.y+rand(-8,8),vx:0,vy:-70,life:.45,max:.45,color:choice(['#f28a3c','#e05545','#ffe9a8']),r:2.8});
     return z.life>0;
   });
-  /* orbs */
-  var px2=G.player.x,py2=playerY()-10;
+  /* soul orbs stream up into the XP bar (HUD top-right), not the player */
+  var xpTx=W*.74,xpTy=-34;
   G.orbs=G.orbs.filter(function(o){
     o.t+=dt;
-    if(o.t<.32){o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=260*dt}
+    if(o.t<.26){o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=240*dt}
     else{
-      var dx=px2-o.x,dy=py2-o.y,d=Math.hypot(dx,dy)||1,sp=340+o.t*620;
-      o.x+=dx/d*sp*dt;o.y+=dy/d*sp*dt;
-      if(d<22){gainXp(o.xp);return false}
+      var dx=xpTx-o.x,dy=xpTy-o.y,d=Math.hypot(dx,dy)||1,sp=470+o.t*780;
+      var wob=Math.sin(o.t*11+(o.phase||0))*46;
+      o.x+=(dx/d*sp-wob*dy/d)*dt;o.y+=(dy/d*sp+wob*dx/d)*dt;
+      if(d<34||o.y<-10){gainXp(o.xp);pulseXpBar();return false}
     }
     return true;
   });
   /* fx */
   G.particles=G.particles.filter(function(p){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=150*dt;return p.life>0});
-  G.texts=G.texts.filter(function(t){t.life-=dt;t.y+=t.vy*dt;return t.life>0});
+  G.texts=G.texts.filter(function(t){t.life-=dt;t.y+=t.vy*dt;
+    if(t.pop)t.pop=Math.max(0,t.pop-dt*5);return t.life>0});
   G.bolts=G.bolts.filter(function(b){b.life-=dt;return b.life>0});
   G.rings=G.rings.filter(function(r){r.life-=dt;r.r+=(r.max-r.r)*dt*9;return r.life>0});
   G.clouds.forEach(function(c){c.x+=dt*.008*c.s;if(c.x>1.25)c.x=-.25});
+  if(G.particles.length>320)G.particles.splice(0,G.particles.length-320);
+  if(G.rings.length>48)G.rings.splice(0,G.rings.length-48);
+  if(G.texts.length>44){
+    for(var ti=G.texts.length-1;ti>=0&&G.texts.length>44;ti--)
+      if(!G.texts[ti].crit)G.texts.splice(ti,1);
+    if(G.texts.length>44)G.texts.splice(0,G.texts.length-44);
+  }
+  if(G.orbs.length>72){
+    var excess=G.orbs.splice(0,G.orbs.length-72);
+    excess.forEach(function(o){G.orbs[0].xp+=o.xp}); /* merge xp, never lose it */
+  }
 
   updateHud();
 }
@@ -2248,6 +2479,8 @@ function hurtBarrier(dmg,e){
     if(dmg<=0){G.shake=Math.max(G.shake,3);sfx('hit');updateHud();return}
   }
   G.barrier-=dmg;G.shake=Math.max(G.shake,4);G.flash=Math.max(G.flash,.12);
+  if(G.streak>=5)hideStreak();
+  G.streak=0;G.streakT=0;
   G.barrierDamageBy[e.type]=(G.barrierDamageBy[e.type]||0)+dmg;
   G.barrierDamageTotal+=dmg;
   burst(e.x,barrierY(),'#a7e8c9',18,200);
@@ -2265,8 +2498,8 @@ function hurtBarrier(dmg,e){
   updateHud();
 }
 function startWave(w){
-  G.wave=w;G.waveState='fighting';
-  G.spawnQueue=buildWave(w);G.spawnTimer=.2;
+  G.wave=w;G.waveState='fighting';G.warnFx=null;
+  G.spawnQueue=buildSpawnPlan(w,buildWave(w));G.spawnTimer=0;
   if(w===1)banner('第 一 波','妖 兽 夜 袭 山 门 · 共 十 五 波');
   if(w===8){
     G.tribTimer=2.2;
@@ -2276,9 +2509,11 @@ function startWave(w){
   }
   updateHud();
 }
-function banner(big,small){
+function banner(big,small,kind){
   $('bannerBig').textContent=big;$('bannerSmall').textContent=small||'';
-  var b=$('banner');b.classList.remove('show');void b.offsetWidth;b.classList.add('show');
+  var b=$('banner');b.classList.remove('show','boss');
+  if(kind)b.classList.add(kind);
+  void b.offsetWidth;b.classList.add('show');
 }
 
 /* ================= drawing ================= */
@@ -2337,9 +2572,13 @@ function draw(){
     G.ultFx.forEach(drawUltFx);
     G.orbs.forEach(function(o){
       var juling=hasTreasure('juling');
+      ctx.fillStyle=juling?'rgba(255,233,168,.35)':'rgba(114,215,200,.32)';
+      ctx.beginPath();ctx.arc(o.x,o.y,juling?8:7,0,6.29);ctx.fill();
       ctx.fillStyle=juling?'#ffe9a8':'#a7e8c9';
-      ctx.shadowColor=juling?'#e9b84c':'#37c8a3';ctx.shadowBlur=juling?12:8;
-      ctx.beginPath();ctx.arc(o.x,o.y,juling?4.6:3.4,0,6.29);ctx.fill();ctx.shadowBlur=0;
+      ctx.shadowColor=juling?'#e9b84c':'#37c8a3';ctx.shadowBlur=juling?12:9;
+      ctx.beginPath();ctx.arc(o.x,o.y,juling?4.6:4,0,6.29);ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle='#ffffff';
+      ctx.beginPath();ctx.arc(o.x,o.y,1.7,0,6.29);ctx.fill();
     });
     G.bolts.forEach(drawBolt);
     G.rings.forEach(function(r){
@@ -2350,14 +2589,59 @@ function draw(){
       ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;
       ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();ctx.globalAlpha=1;
     });
+    /* ---- atmosphere layer (under damage text so numbers stay readable) ---- */
+    if(G.warnFx){
+      var wp=1-G.warnFx.t/G.warnFx.dur,wPulse=.5+.5*Math.sin(G.time*7);
+      var wg2=ctx.createLinearGradient(0,0,0,H*.42);
+      wg2.addColorStop(0,hexA(G.warnFx.color,.34+.18*wPulse));
+      wg2.addColorStop(1,hexA(G.warnFx.color,0));
+      ctx.fillStyle=wg2;ctx.fillRect(-20,-20,W+40,H*.42+20);
+      ctx.fillStyle='rgba(4,10,14,'+(.16*Math.sin(Math.PI*clamp(wp,0,1)))+')';
+      ctx.fillRect(-20,-20,W+40,H+40);
+    }
+    if(G.bossIntro>0){
+      var bossE=G.enemies.filter(function(e){return e.type==='boss'&&!e.dead})[0];
+      var bEnv=Math.sin(Math.PI*clamp(1-G.bossIntro/1.7,0,1));
+      var bg=ctx.createRadialGradient(bossE?bossE.x:W/2,bossE?bossE.y:110,80,
+        bossE?bossE.x:W/2,bossE?bossE.y:110,330);
+      bg.addColorStop(0,'rgba(4,8,12,0)');
+      bg.addColorStop(1,'rgba(4,8,12,'+(.58*bEnv)+')');
+      ctx.fillStyle=bg;ctx.fillRect(-20,-20,W+40,H+40);
+    }
+    if(G.synFx){
+      var sp2=clamp(G.synFx.t/G.synFx.dur,0,1),sEnv=Math.sin(Math.PI*sp2);
+      var sg=ctx.createRadialGradient(W/2,playerY()-20,30,W/2,playerY()-20,90+sp2*W*1.05);
+      sg.addColorStop(0,hexA(G.synFx.color,.30*sEnv));
+      sg.addColorStop(.65,hexA(G.synFx.color,.14*sEnv));
+      sg.addColorStop(1,hexA(G.synFx.color,0));
+      ctx.fillStyle=sg;ctx.fillRect(-20,-20,W+40,H+40);
+      var sv=ctx.createRadialGradient(W/2,H/2,H*.32,W/2,H/2,H*.78);
+      sv.addColorStop(0,hexA(G.synFx.color,0));
+      sv.addColorStop(1,hexA(G.synFx.color,.30*sEnv));
+      ctx.fillStyle=sv;ctx.fillRect(-20,-20,W+40,H+40);
+    }
+    if(G.ultGlow>0){
+      var ug=ctx.createRadialGradient(G.ultGlowX,G.ultGlowY,20,G.ultGlowX,G.ultGlowY,ULT_R*1.9);
+      ug.addColorStop(0,'rgba(255,233,168,'+(.34*(G.ultGlow/.55))+')');
+      ug.addColorStop(1,'rgba(255,233,168,0)');
+      ctx.fillStyle=ug;ctx.fillRect(-20,-20,W+40,H+40);
+    }
+    if(G.state==='playing'&&G.barrier>0&&G.barrier<=G.barrierMax*.3){
+      var lv=ctx.createRadialGradient(W/2,H/2,H*.34,W/2,H/2,H*.8);
+      lv.addColorStop(0,'rgba(224,60,40,0)');
+      lv.addColorStop(1,'rgba(224,60,40,'+(.17+.1*Math.sin(G.time*6))+')');
+      ctx.fillStyle=lv;ctx.fillRect(-20,-20,W+40,H+40);
+    }
     G.texts.forEach(function(t){
-      ctx.globalAlpha=clamp(t.life*1.8,0,1);
-      ctx.font=(t.crit?'800 15px':'700 12px')+' "PingFang SC",sans-serif';
+      var tSize=(t.size||(t.crit?15:12))*(1+.38*(t.pop||0));
+      ctx.globalAlpha=clamp(t.life*1.8,0,1)*(t.crit?1:.82);
+      ctx.font='800 '+tSize.toFixed(1)+'px "PingFang SC",sans-serif';
       ctx.textAlign='center';ctx.fillStyle=t.color;
-      ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=3;
+      ctx.strokeStyle=t.crit?'rgba(74,44,4,.75)':'rgba(0,0,0,.55)';
+      ctx.lineWidth=t.crit?4:3;
       ctx.strokeText(t.str,t.x,t.y);ctx.fillText(t.str,t.x,t.y);ctx.globalAlpha=1;
     });
-    if(G.flash>0){ctx.fillStyle='rgba(255,240,200,'+(G.flash*.55)+')';ctx.fillRect(-20,-20,W+40,H+40)}
+    if(G.flash>0){ctx.fillStyle='rgba(255,240,200,'+(G.flash*.45)+')';ctx.fillRect(-20,-20,W+40,H+40)}
   }
   ctx.restore();
 }
@@ -2730,11 +3014,12 @@ function drawEnemy(e){
     ctx.beginPath();ctx.arc(e.x,e.y,r*1.32,G.time*1.6+4.8,G.time*1.6+6.1);ctx.stroke();
   }
   var squash=1+Math.sin(e.wobble*1.6)*.06;
+  var pop=1+(e.hitPop||0)*(e.type==='boss'?.05:.14);   /* hit squash-pop */
   ctx.save();ctx.translate(e.x,e.y);
-  if(e.type==='fast'){ctx.rotate(.14);ctx.scale(.78*squash,1.16*squash)}
-  else if(e.type==='tank')ctx.scale(1.18*(2-squash),.94*squash);
-  else if(e.type==='bomber')ctx.scale(1.05*(2-squash),1.02*squash);
-  else ctx.scale(2-squash,squash);
+  if(e.type==='fast'){ctx.rotate(.14);ctx.scale(.78*squash*pop,1.16*squash*pop)}
+  else if(e.type==='tank')ctx.scale(1.18*(2-squash)*pop,.94*squash*pop);
+  else if(e.type==='bomber')ctx.scale(1.05*(2-squash)*pop,1.02*squash*pop);
+  else ctx.scale((2-squash)*pop,squash*pop);
   /* shadow */
   ctx.fillStyle='rgba(0,0,0,.25)';
   ctx.beginPath();ctx.ellipse(0,r*.92,r*.85,r*.26,0,0,6.29);ctx.fill();
@@ -2837,6 +3122,8 @@ function updateHud(){
   bf.style.width=clamp(G.barrier/G.barrierMax*100,0,100)+'%';
   bf.className=G.barrier<=G.barrierMax*.35?'low':'';
   bf.id='barrierFill';
+  $('barrierBarWrap').classList.toggle('low-shake',
+    G.barrier>0&&G.barrier<=G.barrierMax*.3&&G.state==='playing');
   $('levelText').textContent='灵气 Lv.'+G.level;
   $('xpText').textContent=Math.floor(G.xp)+' / '+G.xpNeed;
   $('xpFill').style.width=clamp(G.xp/G.xpNeed*100,0,100)+'%';
@@ -3032,10 +3319,16 @@ function renderSkillCards(list){
   });
 }
 function showSynergyAnnounce(list){
-  banner('功法进化',list.map(function(syn){return syn.name+' · '+syn.desc}).join('　'));
-  burst(G.player.x,playerY()-34,'#ffe9a8',42,230);
-  burst(G.player.x,playerY()-34,'#a7e8c9',26,180);
-  G.rings.push({x:G.player.x,y:playerY()-20,r:10,max:110,life:.55,color:'#ffe9a8'});
+  var col=list[0].color||'#F5D58A';
+  banner('进 化 · '+list.map(function(syn){return syn.name}).join('、'),
+    list.map(function(syn){return syn.desc}).join('　'));
+  G.synFx={color:col,t:0,dur:1.15};   /* school-colour wash, never a white flash */
+  burst(G.player.x,playerY()-34,col,34,230);
+  burst(G.player.x,playerY()-34,'#ffe9a8',18,180);
+  [90,150,220].forEach(function(mx,i){
+    G.rings.push({x:G.player.x,y:playerY()-20,r:10+i*16,max:mx,life:.55+i*.12,color:col});
+  });
+  G.shake=Math.max(G.shake,2);
   sfx('synergy');
 }
 function grantSkill(s){
@@ -3298,6 +3591,7 @@ function loseGame(){settle(false)}
 /* ---------- flow ---------- */
 function startGame(stage){
   ensureDiscipleUnlocks();
+  hideStreak();
   G=newGame(stage);
   G.synergies=SYNERGIES.filter(synergyActive).map(function(syn){return syn.id});
   $('homeOverlay').classList.remove('open');
@@ -3309,6 +3603,7 @@ function startGame(stage){
   updateHud();
 }
 function toMenu(){
+  hideStreak();
   G=newGame(meta.stage);G.state='menu';
   showOverlay(null);
   $('panelOverlay').classList.remove('open');
@@ -3956,6 +4251,7 @@ var lastT=performance.now();
 function loop(now){
   var dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(G&&G.state==='playing'){
+    if(G.hitStop>0){G.hitStop-=dt;dt*=0.28}   /* brief punch on ult release */
     update(dt*speedMul);
   }else if(G){
     G.time+=dt;
@@ -3965,6 +4261,9 @@ function loop(now){
     G.bolts=G.bolts.filter(function(b){b.life-=dt;return b.life>0});
     G.rings=G.rings.filter(function(r){r.life-=dt;r.r+=(r.max-r.r)*dt*9;return r.life>0});
     G.flash=Math.max(0,G.flash-dt);
+    G.bossIntro=Math.max(0,(G.bossIntro||0)-dt);
+    G.ultGlow=Math.max(0,(G.ultGlow||0)-dt);
+    if(G.synFx){G.synFx.t+=dt;if(G.synFx.t>=G.synFx.dur)G.synFx=null}
     if(G.state==='winning'||G.waveState==='done'){
       G.enemies=G.enemies.filter(function(e){return !e.dead});
     }
