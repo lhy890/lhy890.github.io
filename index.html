@@ -191,7 +191,8 @@
   .ad-progress>i{display:block;height:100%;width:0%;background:#e9c96a}
   .ad-foot{padding:12px 14px 16px;font-size:13px;color:#9fc6bd}
   .ad-foot b{color:#fff;font-size:16px}
-  /* ---------- home ---------- */
+  
+/* ---------- home ---------- */
   #homeOverlay{position:absolute;inset:0;z-index:30;overflow-y:auto;display:none;
     background:
       radial-gradient(420px 260px at 82% 4%,rgba(247,236,208,.20),transparent 60%),
@@ -776,6 +777,39 @@
   @keyframes ultShimmer{from{background-position:0 0}to{background-position:-200% 0}}
   @media (prefers-reduced-motion:reduce){#stage.low::after,.bar.low-shake,#ultWrap.ready,
     #ultWrap.ready #ultFill,#streakTag.milestone,#xpBarWrap.pulse{animation:none}}
+
+  /* ===== daily trial / seven-day goals / next step ===== */
+  .goal-line{display:block;margin:6px auto 0;padding:2px 8px;border:none;background:none;cursor:pointer;
+    font-size:12.5px;color:var(--txt-lo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .goal-line b{color:var(--gold-l);font-weight:700}
+  .home-actions{display:flex;gap:10px;width:min(290px,82%);margin:10px auto 0}
+  .home-actions #sweepBtn{width:auto;flex:1;margin:0;min-height:48px}
+  #trialBtn{position:relative;flex:1;min-height:48px;border-radius:12px;cursor:pointer;padding:5px 6px;
+    border:1.5px solid rgba(217,173,88,.75);color:#FBEFC8;font-size:14.5px;font-weight:800;letter-spacing:.08em;
+    background:linear-gradient(180deg,rgba(122,74,200,.55),rgba(35,32,74,.92))}
+  #trialBtn:active{transform:scale(.97)}
+  #trialBtn small{display:block;font-size:10.5px;font-weight:600;color:#D8CFF5;letter-spacing:0;margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #trialDot{position:absolute;top:-6px;right:-6px;width:13px;height:13px;border-radius:50%;
+    background:var(--cinnabar);border:2px solid #10282D;display:none}
+  #trialDot.show{display:block}
+  #nextStepBtn{letter-spacing:.04em}
+  #nextStepBtn small{display:block;font-size:11.5px;font-weight:600;opacity:.85;letter-spacing:0;margin-top:1px}
+  .seven-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(23,63,58,.12)}
+  .seven-row:last-child{border-bottom:none}
+  .seven-row .day{flex:0 0 44px;height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(35,75,74,.1);color:var(--dark-sub);font-size:10.5px;font-weight:700;line-height:1.25}
+  .seven-row .day b{font-size:16px;color:var(--dark-txt)}
+  .seven-row .info{flex:1;min-width:0}
+  .seven-row .n{font-weight:800;font-size:14.5px;color:var(--dark-txt)}
+  .seven-row .d{font-size:12px;color:var(--dark-sub);line-height:1.5;margin-top:1px}
+  .seven-row .st{flex:0 0 auto;font-size:12px;font-weight:800;color:#8A6A2A;text-align:right}
+  .seven-row .up-btn{min-height:44px;padding:6px 14px;font-size:13.5px}
+  .seven-row.done{opacity:.62}
+  .seven-row.locked{opacity:.55}
+  .trial-fact{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;font-size:13.5px;
+    border-bottom:1px solid rgba(23,63,58,.12);color:var(--dark-sub)}
+  .trial-fact b{color:var(--dark-txt);text-align:right}
 </style>
 </head>
 <body>
@@ -886,6 +920,7 @@
         <div id="resultTreasure"></div>
         <div id="resultAnalysis"></div>
         <p id="resultUse" style="font-size:12.5px;color:#7a6a3a;margin-top:8px"></p>
+        <button class="btn btn-main" id="nextStepBtn">下一步</button>
         <button class="btn btn-gold" id="doubleBtn">看模拟广告 · 修为灵石双倍</button>
         <button class="btn btn-main" id="resultMenuBtn">回首页强化</button>
         <button class="btn btn-ghost" id="againBtn">下一关</button>
@@ -1036,8 +1071,12 @@
         </div>
         <div class="stage-line" id="homeStageLine">第一章 · 青云山外 · 第 1 关 山门外</div>
         <div class="weak-line" id="weakPreview"></div>
+        <button class="goal-line" id="goalLine" aria-label="当前目标，点击前往"></button>
         <button id="homeStartBtn">开始守山</button>
-        <button id="sweepBtn" hidden>扫荡</button>
+        <div class="home-actions">
+          <button id="trialBtn">每日试炼<small id="trialSub">今日加成加载中</small><span id="trialDot"></span></button>
+          <button id="sweepBtn" hidden>扫荡</button>
+        </div>
         </div>
         <div class="home-page" id="page-xiulian">
           <h2 class="page-title">修炼</h2>
@@ -1371,7 +1410,9 @@ function defaultMeta(){
     caveLast:Date.now()-2*3600*1000,upgraded:0,gamesPlayed:0,
     treasures:{},shards:{},equippedTreasure:'',treasureFirstDrop:0,
     stars:{},disciples:{qingfeng:1,zidian:0},sweepDate:'',sweepCount:0,
-    circlePosts:[],circleLikes:{},circleSeen:0,soundOn:true,speedUnlockDate:''};
+    circlePosts:[],circleLikes:{},circleSeen:0,soundOn:true,speedUnlockDate:'',
+    firstDay:todayKey(),dailyClears:0,
+    daily:{date:'',cleared:0,bestWave:0,adReplayUsed:0,stage:0},sevenClaimed:{}};
 }
 var meta=defaultMeta();
 try{
@@ -1408,6 +1449,19 @@ try{
     if(typeof saved.sweepCount==='number')meta.sweepCount=Math.max(0,Math.floor(saved.sweepCount));
     if(typeof saved.soundOn==='boolean')meta.soundOn=saved.soundOn;
     if(typeof saved.speedUnlockDate==='string')meta.speedUnlockDate=saved.speedUnlockDate;
+    /* daily trial / seven-day goals: old saves start counting from today */
+    if(typeof saved.firstDay==='string'&&saved.firstDay)meta.firstDay=saved.firstDay;
+    if(typeof saved.dailyClears==='number')meta.dailyClears=Math.max(0,Math.floor(saved.dailyClears));
+    if(saved.daily&&typeof saved.daily==='object'){
+      meta.daily={
+        date:typeof saved.daily.date==='string'?saved.daily.date:'',
+        cleared:saved.daily.cleared?1:0,
+        bestWave:Math.max(0,Math.min(15,Math.floor(saved.daily.bestWave||0))),
+        adReplayUsed:saved.daily.adReplayUsed?1:0,
+        stage:Math.max(0,Math.floor(saved.daily.stage||0))};
+    }
+    if(saved.sevenClaimed&&typeof saved.sevenClaimed==='object')
+      for(var sd=1;sd<=7;sd++)if(saved.sevenClaimed[sd])meta.sevenClaimed[sd]=1;
   }
 }catch(e){}
 function saveMeta(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(meta))}catch(e){}}
@@ -1445,7 +1499,7 @@ function newGame(stage){
     sweepTimer:1.4,markTimer:1.2,wallTimer:2.2,novaTimer:2.6,gangTimer:5,
     leichiTimer:3.5,xuanbingTimer:4,lihuoCd:0,lihuoDepth:0,hushanUsed:false,
     barrierShield:0,swordHeartStacks:0,swordHeartTimer:0,treasureDrop:null,
-    doubled:false,reward:0,settled:false,
+    doubled:false,reward:0,settled:false,trial:null,trialBonus:null,
     isFirstGame:meta.gamesPlayed===0,adCount:0,freeRefresh:1,adRefreshUsed:false,
     picksMade:0,extraOffered:false,rescueUsed:false,
     specialWaves:rollSpecials(stage),bossAffixes:rollBossAffixes(stage),bossSeen:false,
@@ -1483,6 +1537,7 @@ function buildWave(w){
     return arrangeWave(w,q,special);
   }
   var n=11+w*2; /* 13 .. 39 per wave, 15 waves ≈ 400 monsters a stage */
+  if(G.trial)n+=2;              /* trial: denser waves offset the school bonus */
   if(w>=11&&w<=13)n+=3;              /* mid-game peak carries the pressure */
   if(w===14)n=Math.round(n*0.72);    /* pre-boss breather wave: fewer, slower */
   for(i=0;i<n;i++){
@@ -1491,6 +1546,12 @@ function buildWave(w){
     var bomberP=(G.stage<=1?w>=8:w>=4)?0.11:0;
     var tankP=w>=5?0.14:0;
     var eliteP=(G.stage<=1?w>=11:w>=9)?0.06:0;
+    if(G.trial){                /* seeded composition bias for today */
+      if(G.trial.cfg.bias==='fast'&&fastP>0)fastP+=0.14;
+      if(G.trial.cfg.bias==='bomber'&&bomberP>0)bomberP+=0.13;
+      if(G.trial.cfg.bias==='tank'&&tankP>0)tankP+=0.13;
+      if(G.trial.cfg.bias==='elite'&&eliteP>0)eliteP+=0.07;
+    }
     if(roll<fastP)t='fast';
     else if(roll<fastP+bomberP)t='bomber';
     else if(roll<fastP+bomberP+tankP)t='tank';
@@ -1742,6 +1803,7 @@ function fireSwords(){
 function damageEnemy(e,dmg,opts){
   if(e.dead)return;
   opts=opts||{};
+  dmg*=trialSchoolMul(opts.source);   /* daily trial: today's school +50% */
   var crit=opts.forceCrit||(opts.canCrit&&Math.random()<critChance());
   if(e.freeze>0&&subLv('iceShatter')>0)dmg*=1+0.6*subLv('iceShatter');
   if(crit){
@@ -2415,7 +2477,7 @@ function update(dt){
       var inside=z.shape==='wall'
         ?(Math.abs(e.x-z.x)<z.w/2+e.r*.5&&Math.abs(e.y-z.y)<z.h/2+e.r*.6)
         :(Math.hypot(e.x-z.x,e.y-z.y)<z.r+e.r);
-      if(inside){e.burn=Math.max(e.burn,.6);e.burnDps=z.dps;e.burnSource=z.source}
+      if(inside){e.burn=Math.max(e.burn,.6);e.burnDps=z.dps*trialSchoolMul(z.source);e.burnSource=z.source}
     });
     if(z.shape==='wall'){
       if(Math.random()<dt*40)G.particles.push({x:z.x+rand(-z.w,z.w)/2,y:z.y+rand(-6,10),vx:rand(-14,14),vy:-95,life:.5,max:.5,color:choice(['#f28a3c','#e05545','#ffe9a8']),r:3.2});
@@ -3115,7 +3177,9 @@ function drawEnemy(e){
 /* ================= HUD / UI ================= */
 function updateHud(){
   if(!G)return;
-  $('stageLabel').textContent=chapterInfo(G.stage).name+' · 第 '+G.stage+' 关 '+stageName(G.stage)+' · '+realmName();
+  $('stageLabel').textContent=G.trial
+    ?'每日试炼 · '+G.trial.cfg.school+' +50%'+(G.trial.double?' · 双倍':'')
+    :chapterInfo(G.stage).name+' · 第 '+G.stage+' 关 '+stageName(G.stage)+' · '+realmName();
   $('barrierText').textContent=Math.ceil(G.barrier)+' / '+G.barrierMax+(G.barrierShield>0?' · 盾 '+Math.ceil(G.barrierShield):'');
   stageEl.classList.toggle('low',G.barrier<=G.barrierMax*.3&&G.state==='playing');
   var bf=$('barrierFill');
@@ -3526,9 +3590,10 @@ function settle(win){
   G.rewardL=G.lingshiDrop+G.wave*2+(win?60:15);
   G.doubled=false;
   meta.xiuwei+=G.rewardX;meta.lingshi+=G.rewardL;
-  if(win)meta.stage=Math.max(meta.stage,G.stage+1);
+  var isTrial=!!G.trial;
+  if(win&&!isTrial)meta.stage=Math.max(meta.stage,G.stage+1);
   /* star rating by barrier remaining; keep the best per stage */
-  G.starsEarned=win?starsForBarrier(G.barrier/G.barrierMax):0;
+  G.starsEarned=(win&&!isTrial)?starsForBarrier(G.barrier/G.barrierMax):0;
   G.starsBest=meta.stars[G.stage]||0;
   G.starsNewBest=false;
   if(win&&G.starsEarned>G.starsBest){
@@ -3537,10 +3602,30 @@ function settle(win){
   var discipleBefore=unlockedDiscipleCount();
   ensureDiscipleUnlocks();
   G.discipleJustUnlocked=unlockedDiscipleCount()>discipleBefore;
-  G.treasureDrop=rollTreasureDrop(win);
+  G.trialBonus=null;
+  if(isTrial){
+    if(meta.daily.date===G.trial.date)
+      meta.daily.bestWave=Math.max(meta.daily.bestWave,win?15:G.wave);
+    if(win){
+      var firstClear=meta.daily.date===G.trial.date&&!meta.daily.cleared;
+      if(firstClear){meta.daily.cleared=1;meta.dailyClears++}
+      /* bonus exactly once: first clear, plus the one ad replay at double */
+      if(firstClear||G.trial.double){
+        var tcfg=G.trial.cfg,tmul=G.trial.double?2:1;
+        meta.lingshi+=tcfg.rewardLingshi*tmul;
+        G.trialBonus={lingshi:tcfg.rewardLingshi*tmul,shards:tcfg.rewardShards*tmul,
+          double:!!G.trial.double,notes:grantShards(tcfg.rewardShards*tmul)};
+      }
+    }
+    G.treasureDrop=null;
+  }else G.treasureDrop=rollTreasureDrop(win);
   saveMeta();
   var starsEl=$('resultStars');
-  if(win){
+  if(isTrial){
+    starsEl.innerHTML=(win?'试 炼 通 关':'试 炼 未 竟')
+      +'<small>每日试炼 · '+G.trial.cfg.name+' · '+G.trial.cfg.school+' +50%'
+      +' · 今日最佳第 '+Math.max(meta.daily.bestWave,G.wave)+' 波</small>';
+  }else if(win){
     starsEl.innerHTML=starText(G.starsEarned).split('').map(function(ch){
       return ch==='★'?ch:'<span class="off">☆</span>';
     }).join('')
@@ -3552,11 +3637,23 @@ function settle(win){
     starsEl.innerHTML='<span class="off">☆☆☆</span><small>通关按结界剩余评星：70% 三星 / 35% 两星 / 通关一星'
       +(G.starsBest?' · 本关历史最佳 '+G.starsBest+' 星':'')+'</small>';
   }
-  $('resultTreasure').innerHTML=treasureDropHtml(G.treasureDrop);
-  $('resultSeal').textContent=win?'守山成功':'山门失守';
+  $('resultTreasure').innerHTML=isTrial
+    ?(G.trialBonus
+      ?'<div class="rt-title">试 炼 奖 励'+(G.trialBonus.double?' · 双 倍':'')+'</div>'
+        +'灵石 <b>+'+G.trialBonus.lingshi+'</b> · 法宝碎片 <b>+'+G.trialBonus.shards+'</b><br>'
+        +G.trialBonus.notes.join('<br>')
+        +(G.trialBonus.double?'<br>今日试炼奖励已领完，明日刷新新试炼。'
+                              :'<br>还可看广告再打一次，拿双倍试炼奖励（每日一次）。')
+      :win?'<div class="rt-title">试 炼 奖 励</div>今日试炼奖励已领取，明日刷新新试炼。'
+          :'<div class="rt-title">试 炼 奖 励</div>未通关不发首通奖励——失败可免费重试，今日最佳第 '
+            +meta.daily.bestWave+' 波。')
+    :treasureDropHtml(G.treasureDrop);
+  $('resultSeal').textContent=isTrial?(win?'试炼通关':'试炼未竟'):(win?'守山成功':'山门失守');
   $('resultTitle').textContent=win?'山门无恙':'妖兽破门';
-  $('resultText').textContent=win
-    ?'十五波妖兽尽退，妖王授首。第 '+(G.stage+1)+' 关「'+stageName(G.stage+1)+'」妖兽更强，先回首页把资源花掉再战。'
+  $('resultText').textContent=isTrial
+    ?(win?'今日试炼已破，'+G.trial.cfg.school+'加成名不虚传。明日换新题、新加成，记得回来。'
+         :'试炼妖兽更密，结界先破了。换上今日加成的'+G.trial.cfg.school+'功法再试，失败不扣次数。')
+    :win?'十五波妖兽尽退，妖王授首。第 '+(G.stage+1)+' 关「'+stageName(G.stage+1)+'」妖兽更强，先回首页把资源花掉再战。'
     :'结界破碎，弟子退守内山。本局资源已入账——回首页突破境界、强化飞剑，变强后再来。';
   $('rKills').textContent=G.kills;
   $('rWave').textContent=G.wave+' / 15';
@@ -3573,9 +3670,17 @@ function settle(win){
     $('doubleBtn').textContent='看模拟广告 · 修为灵石双倍';
     $('doubleNote').textContent='模拟广告 · 3 秒 · 不看也可正常领取';
   }
-  $('againBtn').textContent=win?'直接进入第 '+(G.stage+1)+' 关':'不强化，再战本关';
-  $('againBtn').className=win?'btn btn-main':'btn btn-ghost';
-  $('resultMenuBtn').className=win?'btn btn-ghost':'btn btn-main';
+  if(isTrial){
+    $('againBtn').textContent=!win?'免费重试今日试炼'
+      :trialCanAdReplay()?'看广告 · 再打一次拿双倍奖励':'回首页 · 看七日目标';
+    $('againBtn').className=win&&trialCanAdReplay()?'btn btn-gold':'btn btn-ghost';
+    $('resultMenuBtn').className='btn btn-ghost';
+  }else{
+    $('againBtn').textContent=win?'直接进入第 '+(G.stage+1)+' 关':'不强化，再战本关';
+    $('againBtn').className=win?'btn btn-main':'btn btn-ghost';
+    $('resultMenuBtn').className=win?'btn btn-ghost':'btn btn-main';
+  }
+  renderNextStepBtn();
   showOverlay('resultOverlay');
   sfx(win?'win':'lose');
   updateHud();
@@ -3589,16 +3694,24 @@ function winGame(){
 function loseGame(){settle(false)}
 
 /* ---------- flow ---------- */
-function startGame(stage){
+function startGame(stage,trial){
   ensureDiscipleUnlocks();
   hideStreak();
   G=newGame(stage);
+  if(trial){
+    G.trial=trial;
+    G.specialWaves=trial.cfg.specials;
+    G.bossAffixes=trial.cfg.affixes.slice();
+  }
   G.synergies=SYNERGIES.filter(synergyActive).map(function(syn){return syn.id});
   $('homeOverlay').classList.remove('open');
   $('panelOverlay').classList.remove('open');
   showOverlay(null);
   var sp=G.specialWaves;
-  banner('守 住 山 门',chapterInfo(stage).name+' · 第 '+stage+' 关 '+stageName(stage)
+  if(G.trial)banner('每 日 试 炼',G.trial.cfg.name+' · 今日'+G.trial.cfg.school+' +50% · '
+    +G.trial.cfg.biasLabel+' · 第5波'+SPECIALS[sp[5]].name+' / 第10波'+SPECIALS[sp[10]].name
+    +(G.trial.double?' · 双倍奖励':' · 首通有奖'));
+  else banner('守 住 山 门',chapterInfo(stage).name+' · 第 '+stage+' 关 '+stageName(stage)
     +' · 预告：第5波'+SPECIALS[sp[5]].name+' / 第10波'+SPECIALS[sp[10]].name+' / 第15波妖王');
   updateHud();
 }
@@ -3611,6 +3724,256 @@ function toMenu(){
   $('homeScroll').scrollTop=0;
   renderHome();
   updateHud();
+}
+
+/* ---------- daily trial （每日试炼） + seven-day goals （七日开山） + next step ----------
+   Retention hooks: a date-seeded trial (same all day, new tomorrow) and a
+   7-day goal list unlocked by account age. Rewards are granted exactly once:
+   first trial clear per day, one ad replay for double, each goal once. */
+function seedRng(str){
+  var h=2166136261;
+  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}
+  var a=h>>>0;
+  return function(){
+    a|=0;a=a+0x6D2B79F5|0;
+    var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+var TRIAL_SCHOOLS=[
+  {school:'剑修',color:'#72D7C8',hint:'飞剑与剑气纵横伤害 +50%，选剑修功法最划算'},
+  {school:'雷法',color:'#A78AF2',hint:'五雷符与引雷诀伤害 +50%，选雷法功法最划算'},
+  {school:'火法',color:'#F18A4B',hint:'烈火符与焚天符伤害 +50%，选火法功法最划算'},
+  {school:'冰法',color:'#79BFEA',hint:'霜冻新星伤害 +50%，寒冰减速照常生效，选冰法功法最划算'}
+];
+var TRIAL_BIAS={
+  fast:{label:'疾风妖成群',tip:'疾风妖占比大涨，寒冰减速最管用'},
+  bomber:{label:'爆裂妖混编',tip:'爆裂妖占比大涨，别让它们贴门自爆'},
+  tank:{label:'山魈压阵',tip:'山魈占比大涨，穿透与暴击融血更快'},
+  elite:{label:'精英频出',tip:'精英妖将占比大涨，雷法标记强杀'}
+};
+var TRIAL_NAMES=['雷泽','寒潭','赤岩','雾松','青石','暮色','雪夜'];
+/* Pure function of (date, stage): same day = same trial for everyone,
+   tomorrow = a different draw. Stage only scales difficulty/reward. */
+function dailyConfig(dateStr,stage){
+  var rng=seedRng('shou-shan-trial-'+dateStr);
+  var pick=function(arr){return arr[Math.floor(rng()*arr.length)]};
+  var school=pick(TRIAL_SCHOOLS);
+  var bias=pick(Object.keys(TRIAL_BIAS));
+  var keys=['fastTide','bomberTide','eliteLead'];
+  var sp5=pick(keys),sp10=pick(keys.filter(function(k){return k!==sp5}));
+  var affixKeys=Object.keys(BOSS_AFFIXES);
+  var affixes=[pick(affixKeys)];
+  if(stage>=3&&rng()<0.5){
+    var second=pick(affixKeys.filter(function(k){return k!==affixes[0]}));
+    affixes.push(second);
+  }
+  return {date:dateStr,stage:stage,name:pick(TRIAL_NAMES)+'试炼',
+    school:school.school,schoolColor:school.color,schoolHint:school.hint,
+    bias:bias,biasLabel:TRIAL_BIAS[bias].label,biasTip:TRIAL_BIAS[bias].tip,
+    specials:{5:sp5,10:sp10},affixes:affixes,
+    rewardLingshi:100+stage*50,rewardShards:2};
+}
+function ensureDaily(){
+  if(meta.daily.date!==todayKey()){
+    meta.daily={date:todayKey(),cleared:0,bestWave:0,adReplayUsed:0,stage:0};
+    saveMeta();
+  }
+  return meta.daily;
+}
+function trialStage(){var d=ensureDaily();return d.stage>0?d.stage:meta.stage}
+function todayTrial(){return dailyConfig(todayKey(),trialStage())}
+function trialCanAdReplay(){var d=ensureDaily();return !!d.cleared&&!d.adReplayUsed}
+function schoolOfSource(source){
+  if(!source)return '';
+  if(source.indexOf('（剑修）')>=0||source.indexOf('剑修弟子')>=0)return '剑修';
+  if(source.indexOf('（雷法）')>=0||source.indexOf('雷修弟子')>=0)return '雷法';
+  if(source.indexOf('（火法）')>=0)return '火法';
+  if(source.indexOf('（冰法）')>=0)return '冰法';
+  return '';
+}
+function trialSchoolMul(source){
+  return (G&&G.trial&&schoolOfSource(source)===G.trial.cfg.school)?1.5:1;
+}
+/* Grant n treasure shards toward the closest-to-complete treasure,
+   synthesizing (and auto-equipping) when a set completes. */
+function grantShards(n){
+  var notes=[];
+  for(var i=0;i<n;i++){
+    var unowned=TREASURES.filter(function(t){return !meta.treasures[t.id]});
+    if(!unowned.length){meta.lingshi+=80;notes.push('法宝已集齐，碎片折灵石 +80');continue}
+    var target=unowned.slice().sort(function(a,b){return (meta.shards[b.id]||0)-(meta.shards[a.id]||0)})[0];
+    meta.shards[target.id]=(meta.shards[target.id]||0)+1;
+    if(meta.shards[target.id]>=SHARDS_NEED){
+      meta.shards[target.id]-=SHARDS_NEED;
+      var synth=grantTreasureWhole(target.id,'synth');
+      notes.push('碎片集齐，合成法宝「'+target.name+'」'+(synth.autoEquipped?'（已自动装备）':'（去法宝页装备）'));
+    }else notes.push('「'+target.name+'」碎片 '+meta.shards[target.id]+' / '+SHARDS_NEED);
+  }
+  return notes;
+}
+function startTrial(doubleReward,isRestart){
+  var d=ensureDaily();
+  if(!isRestart){
+    if(d.cleared&&!doubleReward){toast('今日试炼已通关，明日再来');return}
+    if(doubleReward&&!trialCanAdReplay()){toast('今日广告再打机会已用完');return}
+  }
+  if(!d.stage){d.stage=meta.stage;saveMeta()}
+  var cfg=dailyConfig(todayKey(),d.stage);
+  startGame(cfg.stage,{date:todayKey(),cfg:cfg,double:!!doubleReward});
+}
+function doTrialAdReplay(){
+  if(!trialCanAdReplay()){toast('今日广告再打机会已用完，明日再来');return}
+  $('panelOverlay').classList.remove('open');currentPanel=null;
+  playAd(function(){
+    startTrial(true);                     /* start first: it checks the freq cap */
+    var d=ensureDaily();
+    d.adReplayUsed=1;saveMeta();          /* freq control: counted at start */
+  },{noCount:true,creative:{glyph:'试',title:'每日试炼 · 双倍奖励',desc:'看完再打一次今日试炼，通关奖励双倍'}});
+}
+/* ---- seven-day goals: unlocked by account day, claimable once each ---- */
+function accountDay(){
+  var parts=String(meta.firstDay||todayKey()).split('-');
+  var first=new Date(+parts[0],(+parts[1]||1)-1,+parts[2]||1);
+  var now=new Date();now.setHours(0,0,0,0);
+  return Math.max(1,Math.floor((now-first)/86400000)+1);
+}
+var SEVEN_GOALS=[
+  {day:1,name:'通关第 1 关',reward:{lingshi:120},
+   done:function(){return highestClearedStage()>=1},
+   prog:function(){return highestClearedStage()>=1?'已通关':'当前第 '+meta.stage+' 关'}},
+  {day:2,name:'突破练气二层',reward:{lingshi:150},
+   done:function(){return meta.realm>=1},
+   prog:function(){return '当前 '+realmName()}},
+  {day:3,name:'飞剑强化至 2 级',reward:{shards:1},
+   done:function(){return meta.swordLv>=2},
+   prog:function(){return '飞剑 Lv.'+meta.swordLv+' / 2'}},
+  {day:4,name:'通关第 3 关',reward:{lingshi:260},
+   done:function(){return highestClearedStage()>=3},
+   prog:function(){return '已通关至第 '+highestClearedStage()+' 关'}},
+  {day:5,name:'拥有 2 件法宝',reward:{shards:2},
+   done:function(){return ownedTreasureCount()>=2},
+   prog:function(){return '已拥有 '+ownedTreasureCount()+' / 2 件'}},
+  {day:6,name:'通关 1 次每日试炼',reward:{lingshi:320},
+   done:function(){return meta.dailyClears>=1},
+   prog:function(){return '已通关试炼 '+meta.dailyClears+' 次'}},
+  {day:7,name:'通关第 5 关 · 打完第一章',reward:{lingshi:400,shards:3},
+   done:function(){return highestClearedStage()>=5},
+   prog:function(){return '已通关至第 '+highestClearedStage()+' 关'}}
+];
+function sevenRewardText(r){
+  var parts=[];
+  if(r.lingshi)parts.push('灵石 +'+r.lingshi);
+  if(r.shards)parts.push('法宝碎片 +'+r.shards);
+  return parts.join(' · ');
+}
+function sevenState(goal){
+  if(meta.sevenClaimed[goal.day])return 'claimed';
+  if(accountDay()<goal.day)return 'locked';
+  return goal.done()?'claimable':'doing';
+}
+function sevenClaimableCount(){
+  return SEVEN_GOALS.filter(function(g){return sevenState(g)==='claimable'}).length;
+}
+function sevenHtml(){
+  var day=accountDay();
+  var h='<div class="up-row"><span class="g" style="background:#D9AD58">七</span><div class="info">'
+    +'<div class="n">七日开山目标<span>开山第 '+Math.min(day,7)+' 天'+(day>7?'（已过七日，未领的仍可领）':'')+'</span></div>'
+    +'<div class="d">每天解锁一个目标，完成即可领取灵石与法宝碎片</div></div></div>';
+  h+=SEVEN_GOALS.map(function(g){
+    var st=sevenState(g);
+    var right=st==='claimed'?'<span class="st">已领取</span>'
+      :st==='claimable'?'<button class="up-btn gold" data-act="seven:'+g.day+'">领取</button>'
+      :st==='locked'?'<span class="st">第 '+g.day+' 天解锁</span>'
+      :'<span class="st">进行中</span>';
+    return '<div class="seven-row'+(st==='claimed'?' done':st==='locked'?' locked':'')+'">'
+      +'<span class="day">第<b>'+g.day+'</b>天</span>'
+      +'<div class="info"><div class="n">'+g.name+'</div>'
+      +'<div class="d">'+g.prog()+' · 奖励 '+sevenRewardText(g.reward)+'</div></div>'
+      +right+'</div>';
+  }).join('');
+  return h;
+}
+function claimSeven(day){
+  var goal=SEVEN_GOALS.filter(function(g){return g.day===day})[0];
+  if(!goal||sevenState(goal)!=='claimable')return;
+  meta.sevenClaimed[day]=1;
+  var notes=[];
+  if(goal.reward.lingshi){meta.lingshi+=goal.reward.lingshi;notes.push('灵石 +'+goal.reward.lingshi)}
+  if(goal.reward.shards)notes=notes.concat(grantShards(goal.reward.shards));
+  saveMeta();renderHome();
+  if(currentPanel&&$('panelOverlay').classList.contains('open'))openPanel(currentPanel);
+  pulsePill('pillLingshi');
+  toast('七日目标达成：'+notes.join(' · '));
+  beep(880,.16,'sine',.05,320);
+}
+/* ---- next step: one concrete suggestion from real state ---- */
+function nextStep(){
+  if(meta.realm<REALMS.length-1&&meta.xiuwei>=realmCost())
+    return {kind:'tab',tab:'xiulian',card:0,
+      btn:'下一步 · 去突破'+REALMS[meta.realm+1],
+      sub:'修为 '+fmt(meta.xiuwei)+' 已够突破（需 '+fmt(realmCost())+'），攻击永久提升',
+      goal:'目标：<b>突破'+REALMS[meta.realm+1]+'</b>（修为已够，点这里去修炼）'};
+  if(meta.lingshi>=swordCost())
+    return {kind:'tab',tab:'xiulian',card:1,
+      btn:'下一步 · 强化飞剑至 Lv.'+(meta.swordLv+1),
+      sub:'灵石 '+fmt(meta.lingshi)+' 已够强化（需 '+fmt(swordCost())+'），飞剑攻击 +12%',
+      goal:'目标：<b>强化飞剑至 Lv.'+(meta.swordLv+1)+'</b>（灵石已够，点这里去修炼）'};
+  var near=TREASURES.filter(function(t){return !meta.treasures[t.id]&&(meta.shards[t.id]||0)===SHARDS_NEED-1})[0];
+  if(near)
+    return {kind:'start',
+      btn:'下一步 · 再打一关凑法宝',
+      sub:'「'+near.name+'」只差 1 片碎片，通关必掉 2–3 片即可合成',
+      goal:'目标：<b>再得 1 片合成「'+near.name+'」</b>（点这里开打）'};
+  return {kind:'start',
+    btn:'下一步 · 挑战第 '+meta.stage+' 关',
+    sub:'资源还不够强化，先守山攒修为与灵石',
+    goal:'目标：<b>通关第 '+meta.stage+' 关「'+stageName(meta.stage)+'」</b>（点这里开打）'};
+}
+function goNextStep(){
+  var ns=nextStep();
+  if(ns.kind==='start'){startGame(meta.stage);return}
+  toMenu();switchTab(ns.tab);
+  var cards=document.querySelectorAll('#xiulianCards .sys-card');
+  if(cards[ns.card])cards[ns.card].classList.add('guide-hl');
+  toast(ns.btn.replace('下一步 · ',''));
+}
+function renderNextStepBtn(){
+  var ns=nextStep(),btn=$('nextStepBtn');
+  btn.innerHTML=ns.btn+'<small>'+ns.sub+'</small>';
+}
+function trialPanelHtml(){
+  var d=ensureDaily(),cfg=todayTrial();
+  var status=d.cleared
+    ?(d.adReplayUsed?'今日已通关，广告再打也已用完 · 明日刷新新试炼'
+                     :'今日已通关 · 还可看广告再打一次拿双倍奖励')
+    :'今日未通关'+(d.bestWave?' · 最佳到达第 '+d.bestWave+' 波':'')+' · 失败可免费重试';
+  var h='<h2>每 日 试 炼</h2><div class="sheet-sub">'+cfg.date+' · '+cfg.name
+    +' · 全服同题，明日换题</div>'+sheetRes()
+    +'<div class="trial-fact"><span>今日流派加成</span><b style="color:'+cfg.schoolColor+'">'
+    +cfg.school+' +50%</b></div>'
+    +'<div class="trial-fact"><span>加成说明</span><b>'+cfg.schoolHint+'</b></div>'
+    +'<div class="trial-fact"><span>妖兽构成</span><b>'+cfg.biasLabel+' · 第5波'+SPECIALS[cfg.specials[5]].name
+    +' / 第10波'+SPECIALS[cfg.specials[10]].name+'</b></div>'
+    +'<div class="trial-fact"><span>构成提示</span><b>'+cfg.biasTip+'</b></div>'
+    +'<div class="trial-fact"><span>妖王词缀</span><b>'
+    +cfg.affixes.map(function(a){return BOSS_AFFIXES[a].name+'（'+BOSS_AFFIXES[a].desc+'）'}).join(' · ')+'</b></div>'
+    +'<div class="trial-fact"><span>试炼强度</span><b>第 '+cfg.stage+' 关强度 · 守住 15 波斩妖王</b></div>'
+    +'<div class="trial-fact"><span>首通奖励</span><b>灵石 +'+cfg.rewardLingshi+' · 法宝碎片 +'+cfg.rewardShards
+    +'（另有正常结算）</b></div>'
+    +'<div class="trial-fact"><span>今日状态</span><b>'+status+'</b></div>';
+  if(!d.cleared)
+    h+='<button class="btn btn-main" data-act="trial-start">开始今日试炼</button>'
+      +'<div class="ad-note" style="text-align:center">首通奖励每日只发一次 · 失败不扣次数，可重试</div>';
+  else if(!d.adReplayUsed)
+    h+='<button class="btn btn-gold" data-act="trial-ad">看模拟广告 · 再打一次拿双倍奖励</button>'
+      +'<div class="ad-note" style="text-align:center">模拟广告 · 3 秒 · 每日仅一次，开始计次；通关得灵石 +'
+      +(cfg.rewardLingshi*2)+' · 碎片 +'+(cfg.rewardShards*2)+'</div>';
+  else
+    h+='<button class="btn btn-ghost" disabled>今日试炼已完成 · 明日再来</button>';
+  h+='<div style="margin-top:14px;text-align:left">'+sevenHtml()+'</div>'+closeBtn();
+  return h;
 }
 
 /* ---------- home ---------- */
@@ -3670,6 +4033,12 @@ function renderHome(){
   $('homeStageLine').innerHTML=ch.name+' · 第 '+meta.stage+' 关 '+stageName(meta.stage)
     +(stageStars?' <span class="stars">'+starText(stageStars)+'</span>':'');
   $('weakPreview').innerHTML=weaknessPreview(meta.stage).text;
+  $('goalLine').innerHTML=nextStep().goal;
+  var td=ensureDaily(),tcfg=todayTrial();
+  $('trialSub').textContent=td.cleared
+    ?(td.adReplayUsed?'今日已完成 · 明日再来':'今日已通关 · 广告再打双倍')
+    :'今日'+tcfg.school+' +50% · 首通灵石 +'+tcfg.rewardLingshi;
+  $('trialDot').classList.toggle('show',!td.cleared||trialCanAdReplay()||sevenClaimableCount()>0);
   /* sweep stays hidden until a stage is cleared, then a single small button */
   var sweepStage=highestClearedStage(),sweepBtn=$('sweepBtn');
   if(sweepStage>=1){
@@ -3697,13 +4066,13 @@ function switchTab(tab){
 function updateNavDots(){
   var cave=cavePending();
   var dots={
-    shanmen:false,
+    shanmen:!ensureDaily().cleared||sevenClaimableCount()>0,
     xiulian:(meta.realm<REALMS.length-1&&meta.xiuwei>=realmCost())
       ||meta.lingshi>=swordCost()||meta.lingshi>=barrierCost()
       ||meta.lingshi>=skillCost(Math.min(meta.thunderLv,meta.iceLv)),
     fabao:ownedTreasureCount()>0&&!equippedTreasure(),
     dizi:DISCIPLES.some(function(d){return discipleUnlocked(d.id)&&meta.lingshi>=discipleCost(d.id)}),
-    dongfu:cave.xiuwei>=10||cave.lingshi>=5
+    dongfu:cave.xiuwei>=10||cave.lingshi>=5||sevenClaimableCount()>0
   };
   Object.keys(dots).forEach(function(k){
     var el=$('dot-'+k);if(el)el.classList.toggle('show',!!dots[k]);
@@ -3793,7 +4162,8 @@ function renderPages(){
          :'<div class="lack">刚领取过，稍后再来，或先去守山</div>')
     +'</div></div><button class="up-btn" data-act="cave" '+(has?'':'disabled')+'>领取</button></div>'
     +'<button class="btn btn-gold" data-act="caveAd" '+(has?'':'disabled')+'>看广告 · 洞府收益双倍领取</button>'
-    +'<div class="ad-note">模拟广告 · 3 秒 · 不看也可正常领取</div>');
+    +'<div class="ad-note">模拟广告 · 3 秒 · 不看也可正常领取</div>')
+    +sysCard(sevenHtml());
 }
 function sheetRes(){
   return '<div class="sheet-res"><span>修为 <b>'+fmt(meta.xiuwei)+'</b></span><span>灵石 <b>'+fmt(meta.lingshi)+'</b></span><span>战力 <b>'+fmt(powerOf())+'</b></span></div>';
@@ -3974,6 +4344,8 @@ function openPanel(name){
   }else if(name==='circle'){
     if(!meta.circleSeen){meta.circleSeen=1;saveMeta();renderHome()}
     h=circlePanelHtml();
+  }else if(name==='trial'){
+    h=trialPanelHtml();
   }else if(name==='howto'){
     h='<h2>玩法</h2><div class="sheet-sub">一条主线：强化 → 守山 → 得资源 → 再强化</div>'
       +'<div class="up-row"><span class="g" style="background:#1d6a5e">一</span><div class="info"><div class="n">首页强化</div><div class="d">看境界、战力和当前关卡，用已有资源先变强</div></div></div>'
@@ -4031,6 +4403,9 @@ function doUpgrade(act){
 
 /* ---------- events ---------- */
 $('homeStartBtn').addEventListener('click',function(){startGame(meta.stage)});
+$('trialBtn').addEventListener('click',function(){openPanel('trial')});
+$('goalLine').addEventListener('click',function(){goNextStep()});
+$('nextStepBtn').addEventListener('click',function(){goNextStep()});
 $('sweepBtn').addEventListener('click',function(){doSweep()});
 $('circleBtn').addEventListener('click',function(){circleTab='posts';openPanel('circle')});
 document.querySelectorAll('.nav-tab').forEach(function(el){
@@ -4068,6 +4443,9 @@ function handleAct(act){
     saveMeta();openPanel('circle');
   }
   else if(act==='howto'){openPanel('howto')}
+  else if(act==='trial-start'){$('panelOverlay').classList.remove('open');currentPanel=null;startTrial(false)}
+  else if(act==='trial-ad'){doTrialAdReplay()}
+  else if(act.indexOf('seven:')===0){claimSeven(+act.slice(6))}
   else if(act==='sweep-again'){doSweep()}
   else if(act.indexOf('disciple:')===0){
     var did=act.slice(9);
@@ -4099,7 +4477,7 @@ $('pauseBtn').addEventListener('click',function(){
   if(G&&G.state==='playing'){G.state='paused';showOverlay('pauseOverlay')}
 });
 $('resumeBtn').addEventListener('click',function(){if(G){G.state='playing';showOverlay(null)}});
-$('restartBtn').addEventListener('click',function(){startGame(G.stage)});
+$('restartBtn').addEventListener('click',function(){if(G.trial)startTrial(G.trial.double,true);else startGame(G.stage)});
 $('quitBtn').addEventListener('click',toMenu);
 /* ---------- speed: only 1x / 1.5x, 1.5x ad-unlocked once per day ---------- */
 function todayKey(){
@@ -4224,10 +4602,17 @@ $('doubleBtn').addEventListener('click',function(){
     $('rReward').textContent='+'+fmt(G.rewardX);
     $('rLingshi').textContent='+'+fmt(G.rewardL);
     $('resultUse').textContent='现有修为 '+fmt(meta.xiuwei)+'（突破需 '+fmt(realmCost())+'）· 灵石 '+fmt(meta.lingshi)+'（强化飞剑需 '+fmt(swordCost())+'）';
+    renderNextStepBtn();
     btn.disabled=true;btn.textContent='修为灵石已双倍';
   });
 });
 $('againBtn').addEventListener('click',function(){
+  if(G.trial){
+    if(!G.win)startTrial(G.trial.double,true);
+    else if(trialCanAdReplay())doTrialAdReplay();
+    else{toMenu();openPanel('trial')}
+    return;
+  }
   startGame(G.win?G.stage+1:G.stage);
 });
 $('resultMenuBtn').addEventListener('click',function(){
