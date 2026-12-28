@@ -409,7 +409,7 @@
   .wave-capsule b{font-size:14px;color:var(--gold-l);font-variant-numeric:tabular-nums;white-space:nowrap}
   #wavePips{display:flex;gap:3px;flex:1;min-width:0;margin-left:2px}
   #wavePips i{flex:1;height:5px;border-radius:3px;background:rgba(231,226,207,.16);width:auto}
-  #wavePips i.done{background:#72D7C8}
+  #wavePips i.done{background:#5F8A76}
   #wavePips i.now{background:var(--gold-l)}
   #wavePips i.boss{background:rgba(230,99,78,.4)}
   #wavePips i.boss.now{background:var(--cinnabar)}
@@ -419,8 +419,8 @@
   .bars{margin-top:8px}
   .bar-wrap{font-size:12px;color:var(--txt-lo)}
   .bar{height:10px;background:rgba(231,226,207,.12);border:1px solid rgba(231,226,207,.16)}
-  #barrierFill{background:linear-gradient(90deg,#72D7C8,#B9EBDD)}
-  #barrierFill.low{background:linear-gradient(90deg,var(--cinnabar),#F18A4B)}
+  #barrierFill{background:linear-gradient(90deg,#5F8A76,#B9EBDD)}
+  #barrierFill.low{background:linear-gradient(90deg,var(--cinnabar),#B06A3E)}
   #xpFill{background:linear-gradient(90deg,var(--copper),var(--gold-l))}
   .hud-stats{font-size:12px;color:var(--txt-lo)}
   .hud-stats .hud-hint{margin-left:auto;color:var(--celadon)}
@@ -502,7 +502,7 @@
   .rb-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
   .rb-realm{font-size:13px;font-weight:800;color:var(--txt-hi);white-space:nowrap}
   .rb-bar{display:block;height:6px;border-radius:3px;background:rgba(231,226,207,.16);overflow:hidden}
-  .rb-bar i{display:block;height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,#72D7C8,var(--gold-l));transition:width .3s}
+  .rb-bar i{display:block;height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,#5F8A76,var(--gold-l));transition:width .3s}
   .rb-xiuwei{white-space:nowrap}.rb-xiuwei b{color:#fff}
   .res-pill{flex:.85;border-radius:12px;background:rgba(16,40,45,.72);border-color:var(--panel-line);color:var(--txt-lo);justify-content:center}
   .res-pill .ic{border-radius:8px}
@@ -549,7 +549,7 @@
     box-shadow:inset 0 0 0 2px rgba(16,40,45,.22),0 5px 12px rgba(0,0,0,.3)}
   .entry .n{font-size:15px}
   .entry .d{font-size:11.5px;color:var(--txt-lo)}
-  .entry .badge{background:#72D7C8;color:#0E2E2A;border-radius:6px}
+  .entry .badge{background:#5F8A76;color:#0E2E2A;border-radius:6px}
   .entry.can{border-color:rgba(114,215,200,.8);box-shadow:0 0 0 1px rgba(114,215,200,.35)}
   .secondary .entry{min-height:92px;padding:10px 2px 8px}
   .secondary .entry .g{width:36px;height:36px;font-size:19px;margin-bottom:5px}
@@ -575,7 +575,7 @@
   .up-btn{min-height:52px;border-radius:12px;background:linear-gradient(180deg,#2E6B63,var(--dai))}
   .up-btn:active{transform:scale(.96)}
   .up-btn.gold{background:linear-gradient(180deg,#E8C574,#B77C32);color:#33240A}
-  .progress>i{background:linear-gradient(90deg,#72D7C8,#2E7D6B)}
+  .progress>i{background:linear-gradient(90deg,#5F8A76,#2E7D6B)}
   .lack{color:#B03A2E}
   /* treasure grid */
   .treasure-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -744,11 +744,16 @@
     background:linear-gradient(180deg,#F5D58A,#D9AD58);color:#33240A;font-size:12px;font-weight:800;
     display:flex;align-items:center;justify-content:center;border:2px solid #10282D;letter-spacing:0}
   #ultWrap{flex:1 1 auto;min-width:0}
-  /* speed button with ad mark when 1.5x is locked */
+  /* speed button: lock badge until stage 2 is cleared (permanent unlock, no ad) */
   #speedBtn{position:relative;flex:0 0 60px;font-size:14px;font-weight:700}
-  #speedBtn .ad-mark{position:absolute;top:-7px;right:-5px;font-size:9.5px;font-weight:800;letter-spacing:0;
-    background:linear-gradient(180deg,#F5D58A,#D9AD58);color:#33240A;border-radius:999px;padding:1px 6px;
+  #speedBtn.locked{opacity:.72}
+  #speedBtn .lock-mark{position:absolute;top:-7px;right:-5px;font-size:9.5px;font-weight:800;letter-spacing:0;
+    background:#5A6B62;color:#E7E2CF;border-radius:999px;padding:1px 6px;
     border:1.5px solid #10282D;line-height:1.35}
+  /* voluntary ad entries stay visually secondary to the main next step */
+  .btn-ad-optional{min-height:44px;font-size:14px;letter-spacing:.04em;color:#6B5A34;
+    background:rgba(255,255,255,.28);border:1.5px dashed rgba(160,124,44,.55);box-shadow:none}
+  .btn-ad-optional:disabled{opacity:.5}
   /* learned-skills popup */
   #skillsOverlay .panel{text-align:left;max-height:92%}
   #skillsOverlay h2{text-align:center}
@@ -833,6 +838,203 @@
   .trial-fact{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;font-size:13.5px;
     border-bottom:1px solid rgba(23,63,58,.12);color:var(--dark-sub)}
   .trial-fact b{color:var(--dark-txt);text-align:right}
+
+  /* ===== 水墨山门 · 宣纸肌理 / 朱砂印章 / 铜金细线 (final art layer) =====
+     No purple-blue gradients, no glass, no glow stacking, no web-card look:
+     flat ink, paper grain, hairline copper rules, square seals, press travel. */
+  :root{--ink:#1C2622;--ink2:#2A3833;--paper:#EFE6CC;--paper2:#E3D6B4;
+    --copper:#A87F3F;--copper-l:#C9A45C;--cinnabar:#A63A2C;--mist:#A9B8A6;
+    --txt-hi:#F2EAD2;--txt-lo:#B4BFA9;--dark-txt:#26332C;--dark-sub:#5A6A5E;
+    --panel-line:#7A8468;--card-line:#9A8558;
+    --serif:"STKaiti","KaiTi","STSong","Songti SC","SimSun",serif;
+    --paper-grain:
+      radial-gradient(rgba(60,48,28,.10) .6px,transparent .8px),
+      radial-gradient(rgba(255,252,240,.20) .6px,transparent .9px),
+      repeating-linear-gradient(93deg,rgba(90,72,40,.035) 0 1px,transparent 1px 7px),
+      repeating-linear-gradient(3deg,rgba(90,72,40,.028) 0 1px,transparent 1px 9px);
+    --ink-grain:
+      radial-gradient(rgba(242,234,210,.07) .6px,transparent .9px),
+      radial-gradient(rgba(0,0,0,.16) .7px,transparent 1px),
+      repeating-linear-gradient(94deg,rgba(242,234,210,.025) 0 1px,transparent 1px 8px)}
+  body{background:#141D1A;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+  .backdrop{background:var(--ink-grain),#141D1A;background-size:7px 7px,11px 11px,auto}
+  .backdrop::after{font-family:var(--serif);color:rgba(242,234,210,.05)}
+  #shell{background:var(--ink-grain),#1C2622;background-size:7px 7px,11px 11px,auto;box-shadow:none}
+  /* HUD / controls: flat ink bars, copper hairlines */
+  #hud,#controls{background:var(--ink-grain),#1C2622;background-size:7px 7px,11px 11px,auto;
+    border-color:rgba(168,127,63,.55)}
+  .hud-title{font-family:var(--serif);color:var(--txt-hi);letter-spacing:.22em}
+  .hud-sub,.hud-stats,.bar-wrap{color:var(--txt-lo)}
+  .icon-btn,#skillBtn,#circleBtn{border-radius:3px;background:transparent;
+    border:1px solid rgba(168,127,63,.75);color:var(--txt-hi);box-shadow:none}
+  .icon-btn:active,#skillBtn:active,#circleBtn:active{transform:translateY(2px)}
+  #skillBtn{font-family:var(--serif);background:rgba(242,234,210,.05)}
+  #skillCount{border-radius:2px;background:var(--cinnabar);color:#F6ECD4;border:1px solid #141D1A}
+  .wave-capsule{border-radius:3px;background:transparent;border:1px solid rgba(168,127,63,.5)}
+  .wave-capsule b{color:var(--copper-l)}
+  #wavePips i{border-radius:0;background:rgba(242,234,210,.18)}
+  #wavePips i.done{background:#7FA08A}#wavePips i.now{background:var(--copper-l)}
+  #wavePips i.special{background:rgba(168,127,63,.55)}#wavePips i.special.now{background:var(--copper-l)}
+  #wavePips i.special.done{background:#8A6F3E}
+  .bar{border-radius:2px;background:rgba(242,234,210,.10);border:1px solid rgba(242,234,210,.22)}
+  .bar>i{border-radius:0}
+  #barrierFill{background:#7FA08A}#barrierFill.low{background:var(--cinnabar)}
+  #xpFill{background:var(--copper-l)}
+  #ultWrap{border-radius:3px;background:transparent;border:1px solid rgba(168,127,63,.6);color:var(--txt-hi)}
+  #ultWrap .ult-bar{border-radius:2px;background:rgba(242,234,210,.12)}
+  #ultFill{border-radius:0;background:var(--copper-l)}
+  #ultWrap.ready{animation:none;border-color:var(--cinnabar)}
+  #ultWrap.ready #ultFill{background:var(--cinnabar);animation:none}
+  #ultWrap.ready .ult-top span:last-child{color:#E8A294}
+  /* banner / streak: calligraphy + seal, no glow */
+  #banner{font-family:var(--serif);color:var(--txt-hi);text-shadow:2px 2px 0 rgba(10,14,12,.85)}
+  #banner .big{display:inline-block;padding:2px 18px 4px;letter-spacing:.3em;text-indent:.3em;
+    border-top:1px solid rgba(201,164,92,.8);border-bottom:1px solid rgba(201,164,92,.8)}
+  #banner .small{color:#D8DCC8;letter-spacing:.18em}
+  #banner.boss .big{color:#F2EAD2;background:rgba(166,58,44,.88);border-color:#E8C9A8;
+    text-shadow:none;box-shadow:none}
+  #banner.boss .small{color:#F2EAD2}
+  #streakTag{border-radius:2px;background:rgba(28,38,34,.92);border:1px solid var(--copper);
+    color:var(--copper-l);font-family:var(--serif);text-shadow:none}
+  #streakTag.milestone{font-size:19px;padding:7px 20px;background:var(--cinnabar);color:#F6ECD4;
+    border-color:#E8C9A8;animation:streakSeal .55s ease}
+  @keyframes streakSeal{0%{transform:translateX(-50%) scale(1.5) rotate(-3deg);opacity:0}
+    45%{transform:translateX(-50%) scale(1) rotate(-1deg);opacity:1}
+    100%{transform:translateX(-50%) scale(1) rotate(0)}}
+  #bossBar{border-radius:3px;background:rgba(28,38,34,.92);border:1px solid rgba(166,58,44,.8)}
+  #bossBar .name{font-family:var(--serif);color:var(--txt-hi);text-shadow:none}
+  #bossAffix{border-radius:2px;background:var(--cinnabar);color:#F6ECD4}
+  #bossFill{background:var(--cinnabar)}
+  #stage.low::after{animation:none;box-shadow:inset 0 0 0 3px rgba(166,58,44,.8)}
+  .bar.low-shake{animation:none;border-color:var(--cinnabar)}
+  #xpBarWrap.pulse{animation:none;border-color:var(--copper-l)}
+  /* overlays / panels: rice paper sheets with ink rules */
+  .overlay,#panelOverlay{background:rgba(16,22,19,.78);backdrop-filter:none}
+  .panel,.sheet{background:var(--paper-grain),linear-gradient(178deg,#F2E9D2,#E7D9B8);
+    background-size:6px 6px,9px 9px,auto,auto,auto;color:var(--dark-txt);
+    border:1px solid #6E5C38;border-radius:3px;box-shadow:0 0 0 4px rgba(28,38,34,.35),inset 0 0 0 1px rgba(110,92,56,.35)}
+  .sheet{border-radius:3px 3px 0 0;border-top:3px solid var(--ink)}
+  .panel h1,.panel h2,.sheet h2,.page-title{font-family:var(--serif);color:var(--ink);letter-spacing:.2em}
+  .panel p,.sheet .sheet-sub{color:var(--dark-sub)}
+  .seal{border-radius:2px;background:var(--cinnabar);color:#F6ECD4;font-family:var(--serif);
+    transform:rotate(-2deg);box-shadow:none}
+  /* buttons: ink base + copper hairline + press travel */
+  .btn,.up-btn,#homeStartBtn,#sweepBtn,#trialBtn{border-radius:3px;box-shadow:none;
+    transition:transform .06s ease}
+  .btn:active,.up-btn:active,#homeStartBtn:active,#sweepBtn:active,#trialBtn:active,
+  .entry:active,.card:active,.nav-tab:active,.like-btn:active{transform:translateY(2px)}
+  .btn-main,.up-btn,#circlePostBtn,.circle-tab.on{background:var(--ink);color:#F2EAD2;
+    border:1px solid var(--copper);box-shadow:inset 0 0 0 1px rgba(201,164,92,.25)}
+  .btn-gold,.up-btn.gold{background:#8A6A34;color:#FBF3DC;border:1px solid #5E4718;box-shadow:none}
+  .btn-ghost{background:transparent;color:var(--dark-txt);border:1px solid #7A8468;box-shadow:none}
+  .btn-ad-optional{background:transparent;color:#6B5A34;border:1px dashed #9A8558;box-shadow:none}
+  .up-btn:disabled{background:#CFC4A6;color:#7A7460;border-color:#A99B78}
+  #homeStartBtn{background:var(--cinnabar);color:#FBF3DC;border:1px solid #6E2418;
+    font-family:var(--serif);letter-spacing:.34em;text-indent:.34em;
+    box-shadow:inset 0 0 0 1px rgba(251,243,220,.35)}
+  #sweepBtn,#trialBtn{background:transparent;border:1px solid rgba(201,164,92,.8);color:var(--txt-hi)}
+  #trialBtn small{color:var(--txt-lo)}
+  /* cards: paper, ink border, school color only as a small accent */
+  .card{background:var(--paper-grain),#F2E9D2;background-size:6px 6px,9px 9px,auto,auto,auto;
+    border:1px solid #6E5C38;border-left:4px solid var(--school);border-top:1px solid #6E5C38;
+    border-radius:3px;box-shadow:none;color:var(--dark-txt)}
+  .card.sub-card{background:var(--paper-grain),#EDE0BE;background-size:6px 6px,9px 9px,auto,auto,auto;
+    border-style:dashed;border-width:1px;border-left:4px dashed var(--school)}
+  .card.rare{box-shadow:inset 0 0 0 1px rgba(166,58,44,.65)}
+  .card.evo,.card.evo-now{box-shadow:inset 0 0 0 2px var(--copper);background:var(--paper-grain),#F4E8C4;
+    background-size:6px 6px,9px 9px,auto,auto,auto}
+  .card .glyph{clip-path:none;border-radius:3px;background:transparent!important;box-shadow:none;
+    border:1.5px solid var(--school);color:var(--ink)}
+  .card .glyph svg{width:34px;height:34px;display:block}
+  .card .name{font-family:var(--serif);color:var(--ink);letter-spacing:.08em}
+  .card .desc{color:var(--dark-sub)}
+  .card .school-tag,.card .sub-tag{border-radius:2px;background:transparent!important;
+    border:1px solid var(--school);color:var(--dark-txt)}
+  .card .syn-line{border-top:1px solid rgba(110,92,56,.4);color:#6B5A34}
+  .card .syn-line.hot,.card .syn-line.evo-line{background:rgba(166,58,44,.10);color:#8A3226;border-radius:2px}
+  .card .evo-badge{border-radius:2px;background:var(--cinnabar);color:#F6ECD4;border:1px solid #6E2418;
+    box-shadow:none;transform:rotate(-2deg)}
+  #schoolProgress{background:transparent;border:1px solid rgba(110,92,56,.45);border-radius:3px}
+  .sp-chip{border-radius:2px;background:transparent;border:1px solid rgba(110,92,56,.4)}
+  .sp-chip i{border-radius:0}
+  /* result / analysis / treasure: ruled paper blocks */
+  .result-grid div{background:transparent;border:1px solid rgba(110,92,56,.4);border-radius:3px}
+  #resultTreasure,#resultAnalysis,.build-score,.syn-row,.skills-empty{
+    background:rgba(168,127,63,.10);border:1px solid #9A8558;border-radius:3px;box-shadow:none}
+  #resultStars{color:var(--copper);text-shadow:none;font-family:var(--serif)}
+  .skill-row,.post,.rank-row,.treasure-cell,.sys-card,.guide,.reward-preview,.chapter-card{
+    background:var(--paper-grain),#EFE6CC;background-size:6px 6px,9px 9px,auto,auto,auto;
+    border:1px solid #9A8558;border-radius:3px;box-shadow:none}
+  .post.official,.rank-row.me{background:rgba(168,127,63,.14)}
+  .skill-row .g,.up-row .g,.treasure-cell .g,.entry .g,.nav-tab .nav-glyph,.rb-glyph,.res-pill .ic,.post .p-ava{
+    border-radius:3px;background:transparent!important;box-shadow:none;
+    border:1.5px solid var(--copper);color:var(--ink);font-family:var(--serif)}
+  .skill-row .g svg{width:26px;height:26px;display:block}
+  .skill-row .n .school{border-radius:2px;background:transparent!important;border:1px solid #9A8558;color:var(--dark-txt)}
+  .progress{border-radius:2px;background:rgba(38,51,44,.14)}
+  .progress>i{border-radius:0;background:#7FA08A}
+  .like-btn,.circle-tab{border-radius:3px;background:transparent;box-shadow:none}
+  .like-btn.liked{background:var(--cinnabar);color:#F6ECD4;border-color:#6E2418}
+  #circleInput{border-radius:3px;background:#F7F0DA;border:1px solid #9A8558}
+  .post .p-realm{border-radius:2px}
+  .seven-row .day{border-radius:3px;background:transparent;border:1px solid #9A8558}
+  /* home: ink wash + grain, chapter tints stay in ink family */
+  #homeOverlay,#homeOverlay[data-theme="1"],#homeOverlay[data-theme="2"],#homeOverlay[data-theme="3"]{
+    background:var(--ink-grain),linear-gradient(178deg,#232F2A 0%,#1C2622 55%,#161F1B 100%);
+    background-size:7px 7px,11px 11px,auto,auto}
+  #homeOverlay[data-theme="1"]{background:var(--ink-grain),linear-gradient(178deg,#2E2620 0%,#211B16 60%,#181310 100%);
+    background-size:7px 7px,11px 11px,auto,auto}
+  #homeOverlay[data-theme="2"]{background:var(--ink-grain),linear-gradient(178deg,#27313A 0%,#1E262C 60%,#161C20 100%);
+    background-size:7px 7px,11px 11px,auto,auto}
+  #homeOverlay[data-theme="3"]{background:var(--ink-grain),linear-gradient(178deg,#26282E 0%,#1D1F24 60%,#14161A 100%);
+    background-size:7px 7px,11px 11px,auto,auto}
+  .realm-badge,.res-pill{border-radius:3px;background:rgba(20,28,24,.72);border:1px solid rgba(168,127,63,.6)}
+  .rb-glyph{color:var(--copper-l)}
+  .res-pill .ic{color:var(--copper-l)}
+  .rb-bar{border-radius:2px}.rb-bar i{border-radius:0;background:var(--copper-l)}
+  .hero-scene{border-radius:3px;border:1px solid rgba(201,164,92,.75);box-shadow:none;background:#232F2A;
+    outline:1px solid rgba(201,164,92,.28);outline-offset:-7px}
+  #page-shanmen .hero h1{font-family:var(--serif);color:#F2EAD2;letter-spacing:.34em;text-indent:.34em;
+    text-shadow:2px 2px 0 rgba(16,22,19,.9)}
+  #page-shanmen .hero h1::after{content:"守山";position:absolute;top:2px;right:12%;
+    font-size:13px;letter-spacing:.18em;text-indent:.18em;line-height:1.25;padding:4px 5px 3px;
+    background:var(--cinnabar);color:#F6ECD4;transform:rotate(4deg)}
+  .stage-line{font-family:var(--serif);color:var(--txt-hi)}
+  .weak-line{color:var(--txt-lo)}.weak-line b{color:var(--copper-l)}
+  .goal-line{color:var(--txt-lo)}.goal-line b{color:var(--copper-l)}
+  .entry{border-radius:3px;background:rgba(20,28,24,.55);border:1px solid rgba(168,127,63,.55);
+    box-shadow:none;color:var(--txt-hi)}
+  .entry .g{color:var(--copper-l)}
+  .entry.can{border-color:var(--copper-l);box-shadow:none}
+  .entry .badge{border-radius:2px;background:var(--cinnabar);color:#F6ECD4}
+  .entry .guide-tag{border-radius:2px;animation:none}
+  .home-nav{background:var(--ink-grain),#18211D;background-size:7px 7px,11px 11px,auto;
+    border-top:1px solid rgba(168,127,63,.6)}
+  .nav-tab{border-radius:3px;color:var(--txt-lo)}
+  .nav-tab .nav-glyph{color:var(--copper-l);opacity:.75}
+  .nav-tab.on{background:rgba(201,164,92,.10);color:var(--copper-l)}
+  .nav-tab.on .nav-glyph{opacity:1;box-shadow:none;border-color:var(--cinnabar);color:#E8A294}
+  .nav-dot{border-radius:2px;background:var(--cinnabar)}
+  .nav-tab.guide-hl{animation:none;background:rgba(166,58,44,.16);color:#E8A294}
+  .sys-card.guide-hl{box-shadow:inset 0 0 0 2px var(--cinnabar)}
+  .sys-card.guide-hl .up-btn{animation:none}
+  .page-title{color:var(--txt-hi)}
+  .page-sub{color:var(--txt-lo)}
+  .page-howto{background:transparent;color:var(--txt-hi);border:1px solid rgba(201,164,92,.6)}
+  /* ad creative: ink poster, no gradient */
+  .ad-box{border-radius:3px;background:#18211D;border:1px solid #7A8468}
+  .ad-creative{background:var(--ink-grain),#1C2622;background-size:7px 7px,11px 11px,auto}
+  .ad-creative .glyph{font-family:var(--serif);color:var(--copper-l)}
+  .ad-tag{border-radius:2px;background:var(--cinnabar);color:#F6ECD4}
+  .ad-progress>i{background:var(--copper-l)}
+  #toast{border-radius:3px;background:rgba(28,38,34,.96);color:var(--txt-hi);
+    border:1px solid var(--copper);box-shadow:none;font-family:var(--serif)}
+  .skill-chip{border-radius:2px;background:transparent}
+  .skill-chip.syn-chip{background:var(--cinnabar);color:#F6ECD4;border-color:#6E2418;animation:none}
+  #speedBtn .lock-mark{border-radius:2px;background:#46524B;color:#E7E2CF}
+  #circleDot{border-radius:2px;box-shadow:none}
+  @media (prefers-reduced-motion:reduce){#streakTag.milestone{animation:none}}
+
 </style>
 </head>
 <body>
@@ -887,20 +1089,6 @@
       </div>
     </section>
 
-    <!-- extra skill (optional ad, after first pick) -->
-    <section class="overlay" id="extraOverlay">
-      <div class="panel">
-        <span class="seal">机缘</span>
-        <h2>天降机缘</h2>
-        <p>首门功法已定。愿意的话，看一则模拟广告，可再随机多得一门功法；不看也完全不影响通关。</p>
-        <div class="btn-row">
-          <button class="btn btn-main" id="extraDecline">不用了，继续守山</button>
-          <button class="btn btn-gold" id="extraAdBtn">看模拟广告 · 多拿一门功法</button>
-        </div>
-        <div class="ad-note">模拟广告 · 3 秒 · 本局仅此一次机会</div>
-      </div>
-    </section>
-
     <!-- rescue -->
     <section class="overlay" id="rescueOverlay">
       <div class="panel">
@@ -921,6 +1109,8 @@
         <h2>暂 停</h2>
         <p>妖兽潮暂退，喘口气。</p>
         <button class="btn btn-main" id="resumeBtn">继续守山</button>
+        <button class="btn btn-ad-optional" id="extraSkillBtn">机缘 · 自愿看广告多拿一门功法</button>
+        <div class="ad-note" id="extraSkillNote">选定首门功法后可用 · 本局 1 次 · 不看不影响通关</div>
         <button class="btn btn-ghost" id="soundToggleBtn">音效：开 · 点击关闭</button>
         <button class="btn btn-ghost" id="restartBtn">重新开始本关</button>
         <button class="btn btn-ghost" id="quitBtn">返回山门</button>
@@ -944,10 +1134,10 @@
         <div id="resultAnalysis"></div>
         <p id="resultUse" style="font-size:12.5px;color:#7a6a3a;margin-top:8px"></p>
         <button class="btn btn-main" id="nextStepBtn">下一步</button>
-        <button class="btn btn-gold" id="doubleBtn">看模拟广告 · 修为灵石双倍</button>
         <button class="btn btn-main" id="resultMenuBtn">回首页强化</button>
         <button class="btn btn-ghost" id="againBtn">下一关</button>
-        <div class="ad-note" id="doubleNote">模拟广告 · 3 秒 · 不看也可正常领取</div>
+        <button class="btn btn-ad-optional" id="doubleBtn">自愿看模拟广告 · 修为灵石双倍</button>
+        <div class="ad-note" id="doubleNote">完全自愿 · 模拟广告 3 秒 · 不看也可正常领取全部奖励</div>
       </div>
     </section>
 
@@ -958,20 +1148,6 @@
         <div class="skills-sub" id="skillsSub">本局构筑一览 · 查看时战斗暂停</div>
         <div id="skillsList"></div>
         <button class="btn btn-main" id="skillsCloseBtn">关闭 · 继续守山</button>
-      </div>
-    </section>
-
-    <!-- 1.5x speed unlock -->
-    <section class="overlay" id="speedOverlay" aria-label="倍速解锁">
-      <div class="panel">
-        <span class="seal">疾风</span>
-        <h2>1.5× 倍速</h2>
-        <p>看一则模拟广告（3 秒），解锁<b>今日</b> 1.5× 倍速；今日之内再切换不再弹广告。不看则保持 1×，不影响战斗。</p>
-        <div class="btn-row">
-          <button class="btn btn-main" id="speedDeclineBtn">不看 · 保持 1×</button>
-          <button class="btn btn-gold" id="speedWatchBtn">看模拟广告 · 解锁</button>
-        </div>
-        <div class="ad-note">模拟广告 · 3 秒 · 每日首次切换时出现</div>
       </div>
     </section>
 
@@ -1001,93 +1177,108 @@
               <span class="rb-bar"><i id="resXiuweiFill"></i></span>
               <span class="rb-xiuwei">修为 <b id="homeXiuwei">0</b></span></span>
           </div>
-          <div class="res-pill" id="pillLingshi" title="灵石"><span class="ic" style="background:#D9AD58;color:#10282D">石</span><b id="homeLingshi">0</b></div>
-          <div class="res-pill power" id="pillPower" title="战力"><span class="ic" style="background:#E6634E">战</span><b id="homePower">0</b></div>
+          <div class="res-pill" id="pillLingshi" title="灵石"><span class="ic">石</span><b id="homeLingshi">0</b></div>
+          <div class="res-pill power" id="pillPower" title="战力"><span class="ic">战</span><b id="homePower">0</b></div>
           <button id="circleBtn" aria-label="打开游戏圈">游戏圈<span id="circleDot"></span></button>
         </div>
         <div class="home-page on" id="page-shanmen">
         <div class="hero">
           <div class="hero-scene" aria-hidden="true">
-          <svg viewBox="0 0 380 208" preserveAspectRatio="xMidYMid slice" role="img" aria-label="御剑弟子守在青云宗山门前">
+          <svg viewBox="0 118 380 392" preserveAspectRatio="xMidYMid meet" role="img" aria-label="云海之间，御剑弟子守在青云宗山门牌坊前">
             <defs>
-              <linearGradient id="hsSky" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#10282D"/><stop offset=".55" stop-color="#234B4A"/><stop offset="1" stop-color="#2E5F57"/>
-              </linearGradient>
-              <linearGradient id="hsGate" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#4A3623"/><stop offset="1" stop-color="#241A10"/>
-              </linearGradient>
-              <linearGradient id="hsRobe" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#F5F0DC"/><stop offset="1" stop-color="#CFC7A8"/>
-              </linearGradient>
-              <radialGradient id="hsVig" cx=".5" cy=".45" r=".75">
-                <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#04100F" stop-opacity=".55"/>
-              </radialGradient>
+              <pattern id="hsGrain" width="9" height="9" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="3" r=".7" fill="#F2EAD2" opacity=".16"/>
+                <circle cx="7" cy="8" r=".6" fill="#0E1512" opacity=".35"/>
+                <path d="M0 6 L9 5" stroke="#F2EAD2" stroke-width=".4" opacity=".08"/>
+              </pattern>
             </defs>
-            <rect width="380" height="208" fill="url(#hsSky)"/>
-            <circle cx="322" cy="34" r="19" fill="#F5D58A"/>
-            <circle cx="322" cy="34" r="30" fill="#F5D58A" opacity=".14"/>
-            <path d="M0 118 L52 66 L96 100 L140 56 L196 104 L246 70 L300 108 L344 78 L380 104 L380 208 L0 208Z" fill="#1A3838" opacity=".85"/>
-            <path d="M0 150 L64 104 L124 136 L188 96 L258 140 L318 108 L380 142 L380 208 L0 208Z" fill="#142B30"/>
-            <ellipse cx="82" cy="72" rx="66" ry="10" fill="#E7E2CF" opacity=".14"/>
-            <ellipse cx="292" cy="96" rx="78" ry="11" fill="#E7E2CF" opacity=".11"/>
-            <!-- paifang gate -->
+            <rect width="380" height="560" fill="#232F2A"/>
+            <!-- 纸月与星点（落在各比例裁切都可见的安全区内） -->
+            <circle cx="320" cy="212" r="25" fill="#EFE6CC"/>
+            <circle cx="311" cy="205" r="4.5" fill="#D8CBA6" opacity=".7"/>
+            <circle cx="329" cy="220" r="3.6" fill="#D8CBA6" opacity=".6"/>
+            <g fill="#F2EAD2" opacity=".55">
+              <circle cx="46" cy="176" r="1.6"/><circle cx="108" cy="158" r="1.3"/>
+              <circle cx="196" cy="182" r="1.5"/><circle cx="252" cy="162" r="1.3"/>
+              <circle cx="70" cy="222" r="1.2"/><circle cx="352" cy="268" r="1.4"/>
+            </g>
+            <!-- 远山多层墨色剪影 -->
+            <path d="M0 300 L58 216 L104 264 L158 192 L214 262 L268 208 L326 266 L380 222 L380 560 L0 560Z" fill="#33443C" opacity=".72"/>
+            <path d="M0 348 L70 268 L128 318 L196 250 L262 320 L322 276 L380 318 L380 560 L0 560Z" fill="#27362F" opacity=".88"/>
+            <!-- 云海 -->
+            <g fill="#EFE6CC">
+              <ellipse cx="86" cy="322" rx="104" ry="14" opacity=".20"/>
+              <ellipse cx="292" cy="348" rx="118" ry="16" opacity=".16"/>
+              <ellipse cx="140" cy="378" rx="140" ry="14" opacity=".12"/>
+              <ellipse cx="330" cy="300" rx="72" ry="11" opacity=".18"/>
+            </g>
+            <path d="M0 424 L64 356 L132 402 L206 344 L282 404 L338 368 L380 400 L380 560 L0 560Z" fill="#1C2622"/>
+            <!-- 松枝框景 -->
+            <g stroke="#101713" stroke-width="5" stroke-linecap="round" fill="none">
+              <path d="M-6 232 Q54 212 92 226"/><path d="M386 262 Q330 244 296 256"/>
+            </g>
+            <g stroke="#2E463A" stroke-width="2.4" stroke-linecap="round">
+              <path d="M28 224 L14 246 M46 218 L38 244 M66 218 L64 244 M84 224 L92 246"/>
+              <path d="M352 252 L366 274 M334 246 L342 272 M314 248 L316 272"/>
+            </g>
+            <!-- 剑光轨迹 -->
+            <path d="M34 392 Q120 306 214 322 Q308 338 354 272" fill="none" stroke="#C9A45C" stroke-width="2.2" opacity=".75"/>
+            <path d="M26 414 Q118 336 208 348 Q300 360 346 304" fill="none" stroke="#EFE6CC" stroke-width="1.4" opacity=".45"/>
+            <!-- 山门牌坊（牌匾居中，不被遮挡） -->
             <g>
-              <rect x="118" y="72" width="13" height="118" fill="url(#hsGate)"/>
-              <rect x="249" y="72" width="13" height="118" fill="url(#hsGate)"/>
-              <rect x="152" y="92" width="10" height="98" fill="url(#hsGate)"/>
-              <rect x="218" y="92" width="10" height="98" fill="url(#hsGate)"/>
-              <path d="M84 74 Q190 40 296 74 Q190 59 84 74Z" fill="#10282D"/>
-              <path d="M84 74 Q190 40 296 74" fill="none" stroke="#D9AD58" stroke-width="2.4"/>
-              <path d="M116 100 Q190 78 264 100 Q190 90 116 100Z" fill="#1A3838"/>
-              <rect x="156" y="70" width="68" height="23" rx="4" fill="#E7E2CF" stroke="#947B49"/>
-              <text x="190" y="87" text-anchor="middle" font-size="16" letter-spacing="4" fill="#203B38" font-family="STKaiti,KaiTi,serif" font-weight="700">青云宗</text>
-              <circle cx="124" cy="136" r="14" fill="#F18A4B" opacity=".26"/>
-              <rect x="117" y="126" width="14" height="20" rx="6" fill="#F18A4B"/>
-              <circle cx="256" cy="136" r="14" fill="#F18A4B" opacity=".26"/>
-              <rect x="249" y="126" width="14" height="20" rx="6" fill="#F18A4B"/>
+              <rect x="104" y="372" width="14" height="68" fill="#171310"/>
+              <rect x="262" y="372" width="14" height="68" fill="#171310"/>
+              <rect x="146" y="394" width="10" height="46" fill="#1E1812"/>
+              <rect x="224" y="394" width="10" height="46" fill="#1E1812"/>
+              <rect x="99" y="436" width="24" height="7" fill="#101713"/>
+              <rect x="257" y="436" width="24" height="7" fill="#101713"/>
+              <rect x="142" y="436" width="18" height="7" fill="#101713"/>
+              <rect x="220" y="436" width="18" height="7" fill="#101713"/>
+              <path d="M62 378 Q190 336 318 378 Q190 358 62 378Z" fill="#101713"/>
+              <path d="M62 378 Q190 336 318 378" fill="none" stroke="#A87F3F" stroke-width="2.4"/>
+              <path d="M96 410 Q190 382 284 410 Q190 396 96 410Z" fill="#141D1A"/>
+              <rect x="152" y="366" width="76" height="27" fill="#EFE6CC" stroke="#A87F3F"/>
+              <text x="190" y="386" text-anchor="middle" font-size="18" letter-spacing="5" fill="#26332C" font-family="STKaiti,KaiTi,STSong,serif" font-weight="700">青云宗</text>
+              <g>
+                <rect x="102" y="404" width="16" height="24" fill="#A63A2C"/>
+                <rect x="262" y="404" width="16" height="24" fill="#A63A2C"/>
+                <path d="M110 404 L110 394 M270 404 L270 394" stroke="#A87F3F" stroke-width="2"/>
+                <circle cx="110" cy="416" r="4" fill="#F2C98A"/><circle cx="270" cy="416" r="4" fill="#F2C98A"/>
+              </g>
             </g>
-            <!-- barrier arc (12-18% light curtain) -->
-            <path d="M52 196 Q190 58 328 196" fill="rgba(114,215,200,.13)" stroke="rgba(114,215,200,.55)" stroke-width="2.4"/>
-            <path d="M72 196 Q190 82 308 196" fill="none" stroke="rgba(245,213,138,.4)" stroke-width="1.6" stroke-dasharray="5 7"/>
-            <!-- fan of thin flying swords (24-36 long, 3-5 wide, short trails) -->
-            <g stroke="#72D7C8" stroke-width="1.6" stroke-linecap="round" opacity=".65">
-              <path d="M190 66 L190 84"/><path d="M146 72 L156 88"/><path d="M234 72 L224 88"/>
-              <path d="M108 92 L124 102"/><path d="M272 92 L256 102"/>
+            <!-- 石阶 -->
+            <g stroke="#46524B" stroke-width="2">
+              <path d="M138 500 L242 500 M128 486 L252 486 M150 514 L230 514"/>
             </g>
-            <g fill="#DFF5EE" stroke="#72D7C8" stroke-width="1">
-              <path d="M190 34 L191.8 62 L190 66 L188.2 62Z"/>
-              <path d="M134 44 L147 70 L144.5 72 L131.5 48Z"/>
-              <path d="M246 44 L248.5 48 L235.5 72 L233 70Z"/>
-              <path d="M86 74 L109 94 L106.5 96.5 L83.5 77.5Z"/>
-              <path d="M294 74 L296.5 77.5 L273.5 96.5 L271 94Z"/>
-            </g>
-            <g fill="#D9AD58"><rect x="185" y="66" width="10" height="3.4" rx="1.6"/>
-              <rect x="140" y="71" width="10" height="3.4" rx="1.6" transform="rotate(28 145 73)"/>
-              <rect x="230" y="71" width="10" height="3.4" rx="1.6" transform="rotate(-28 235 73)"/></g>
-            <!-- disciples at the sides -->
+            <!-- 御剑人影：牌坊左上方完整可见 -->
             <g>
-              <path d="M104 150 Q118 168 120 196 L88 196 Q90 168 104 150Z" fill="#2E7D6B"/>
-              <circle cx="104" cy="142" r="10" fill="#F2CFAE"/><path d="M94 140 A10 10 0 0 1 114 140Z" fill="#10282D"/><circle cx="104" cy="130" r="4.4" fill="#10282D"/>
-              <path d="M276 150 Q290 168 292 196 L260 196 Q262 168 276 150Z" fill="#5A4390"/>
-              <circle cx="276" cy="142" r="10" fill="#F2CFAE"/><path d="M266 140 A10 10 0 0 1 286 140Z" fill="#10282D"/><circle cx="276" cy="130" r="4.4" fill="#10282D"/>
+              <path d="M58 348 L202 312 L206 319 L68 356Z" fill="#EFE6CC" stroke="#A87F3F"/>
+              <path d="M118 322 Q84 330 62 356 Q94 350 116 340Z" fill="#A63A2C" opacity=".92"/>
+              <path d="M128 282 Q147 312 153 342 L103 342 Q109 312 128 282Z" fill="#EFE6CC"/>
+              <path d="M128 282 L140 310 L128 327 L116 310Z" fill="#2A3833"/>
+              <rect x="110" y="324" width="36" height="6" fill="#A87F3F"/>
+              <path d="M116 298 Q86 288 68 304 Q92 312 114 312Z" fill="#DCD0AE"/>
+              <path d="M140 298 Q172 284 190 296 Q164 310 142 312Z" fill="#DCD0AE"/>
+              <circle cx="128" cy="268" r="13" fill="#E8C9A8"/>
+              <path d="M115 266 A13 13 0 0 1 141 266Z" fill="#141D1A"/>
+              <circle cx="128" cy="253" r="5.5" fill="#141D1A"/>
+              <path d="M119 251 L139 257" stroke="#A87F3F" stroke-width="2.6" stroke-linecap="round"/>
             </g>
-            <!-- protagonist, sword in hand, ~92px -->
-            <g>
-              <ellipse cx="190" cy="198" rx="46" ry="8" fill="#72D7C8" opacity=".22"/>
-              <ellipse cx="190" cy="198" rx="46" ry="8" fill="none" stroke="#72D7C8" stroke-width="1.8" opacity=".7"/>
-              <path d="M190 124 Q212 148 218 196 L162 196 Q168 148 190 124Z" fill="url(#hsRobe)"/>
-              <path d="M190 124 L202 150 L190 164 L178 150Z" fill="#234B4A"/>
-              <rect x="172" y="158" width="36" height="6" fill="#D9AD58"/>
-              <path d="M180 136 L154 116" stroke="#E7E2CF" stroke-width="10" stroke-linecap="round"/>
-              <path d="M200 136 L226 118" stroke="#E7E2CF" stroke-width="10" stroke-linecap="round"/>
-              <path d="M226 118 L258 86 L261 89 L231 123Z" fill="#DFF5EE" stroke="#72D7C8"/>
-              <circle cx="190" cy="110" r="15" fill="#F2CFAE"/>
-              <path d="M175 108 A15 15 0 0 1 205 108Z" fill="#10282D"/>
-              <circle cx="190" cy="93" r="6.4" fill="#10282D"/>
-              <path d="M181 91 L200 97" stroke="#D9AD58" stroke-width="2.6" stroke-linecap="round"/>
-              <circle cx="184" cy="112" r="2" fill="#10282D"/><circle cx="196" cy="112" r="2" fill="#10282D"/>
+            <!-- 两侧弟子剪影 -->
+            <path d="M36 444 L344 444" stroke="#A87F3F" stroke-width="1.6" opacity=".55"/>
+            <g fill="#101713">
+              <path d="M78 411 Q89 426 91 442 L65 442 Q67 426 78 411Z"/>
+              <circle cx="78" cy="404" r="8"/>
+              <path d="M302 411 Q313 426 315 442 L289 442 Q291 426 302 411Z"/>
+              <circle cx="302" cy="404" r="8"/>
             </g>
-            <rect width="380" height="208" fill="url(#hsVig)"/>
+            <!-- 朱砂小印 + 宣纸噪点 -->
+            <g transform="rotate(4 340 406)">
+              <rect x="324" y="390" width="32" height="32" fill="#A63A2C"/>
+              <text x="340" y="404" text-anchor="middle" font-size="13" fill="#F6ECD4" font-family="STKaiti,KaiTi,serif">守</text>
+              <text x="340" y="419" text-anchor="middle" font-size="13" fill="#F6ECD4" font-family="STKaiti,KaiTi,serif">山</text>
+            </g>
+            <rect width="380" height="560" fill="url(#hsGrain)"/>
           </svg>
           <h1>守住山门</h1>
           </div>
@@ -1130,9 +1321,9 @@
       </div>
         <nav class="home-nav" aria-label="主导航">
           <button class="nav-tab on" data-tab="shanmen"><span class="nav-glyph" style="background:#2E7D6B">门</span>山门<span class="nav-dot" id="dot-shanmen"></span></button>
-          <button class="nav-tab" data-tab="xiulian"><span class="nav-glyph" style="background:#72D7C8">修</span>修炼<span class="nav-dot" id="dot-xiulian"></span></button>
+          <button class="nav-tab" data-tab="xiulian"><span class="nav-glyph" style="background:#5F8A76">修</span>修炼<span class="nav-dot" id="dot-xiulian"></span></button>
           <button class="nav-tab" data-tab="fabao"><span class="nav-glyph" style="background:#D9AD58">宝</span>法宝<span class="nav-dot" id="dot-fabao"></span></button>
-          <button class="nav-tab" data-tab="dizi"><span class="nav-glyph" style="background:#A78AF2">弟</span>弟子<span class="nav-dot" id="dot-dizi"></span></button>
+          <button class="nav-tab" data-tab="dizi"><span class="nav-glyph" style="background:#7A6A8A">弟</span>弟子<span class="nav-dot" id="dot-dizi"></span></button>
           <button class="nav-tab" data-tab="dongfu"><span class="nav-glyph" style="background:#6D9C8C">洞</span>洞府<span class="nav-dot" id="dot-dongfu"></span></button>
         </nav>
     </section>
@@ -1189,32 +1380,45 @@ function realmOf(stage){return REALMS[Math.min(REALMS.length-1,stage-1)]}
 
 /* ---------- skills ---------- */
 var SKILLS=[
- {id:'split', glyph:'分',name:'飞剑分裂',color:'#72D7C8',desc:'飞剑数量 +1（最高4级）',rare:false,max:4},
+ {id:'split', glyph:'分',name:'飞剑分裂',color:'#5F8A76',desc:'飞剑数量 +1（最高4级）',rare:false,max:4},
  {id:'damage',glyph:'锋',name:'御剑诀',  color:'#b03a2e',desc:'飞剑伤害 +28%',rare:false},
- {id:'haste', glyph:'疾',name:'疾风剑意',color:'#72D7C8',desc:'攻击速度 +22%',rare:false},
- {id:'pierce',glyph:'穿',name:'剑气穿透',color:'#72D7C8',desc:'飞剑可穿透 +1 只妖（最高3级）',rare:true,max:3},
- {id:'thunder',glyph:'雷',name:'五雷符', color:'#6a4a9e',desc:'周期连锁闪电，跳跃更多',rare:true},
- {id:'fire',  glyph:'火',name:'烈火符',  color:'#c2512c',desc:'周期火球，范围燃烧',rare:false},
- {id:'ice',   glyph:'冰',name:'寒冰诀',  color:'#2c7ea8',desc:'妖兽减速，飞剑可冰冻',rare:false,max:5},
+ {id:'haste', glyph:'疾',name:'疾风剑意',color:'#5F8A76',desc:'攻击速度 +22%',rare:false},
+ {id:'pierce',glyph:'穿',name:'剑气穿透',color:'#5F8A76',desc:'飞剑可穿透 +1 只妖（最高3级）',rare:true,max:3},
+ {id:'thunder',glyph:'雷',name:'五雷符', color:'#66587A',desc:'周期连锁闪电，跳跃更多',rare:true},
+ {id:'fire',  glyph:'火',name:'烈火符',  color:'#A65A38',desc:'周期火球，范围燃烧',rare:false},
+ {id:'ice',   glyph:'冰',name:'寒冰诀',  color:'#587A86',desc:'妖兽减速，飞剑可冰冻',rare:false,max:5},
  {id:'crit',  glyph:'暴',name:'破军星',  color:'#a07c2c',desc:'暴击率 +14%（双倍伤害）',rare:false,max:6},
  {id:'repair',glyph:'守',name:'护山诀',color:'#D8B766',desc:'修复结界 40 点，上限 +14',rare:false},
- {id:'sweep', glyph:'纵',name:'剑气纵横',color:'#72D7C8',desc:'周期横扫全屏剑气，横排妖兽全吃',rare:true,max:5},
- {id:'mark',  glyph:'引',name:'引雷诀',  color:'#7a4ac8',desc:'标记最强妖兽，天雷锁定劈下',rare:true,max:5},
- {id:'wall',  glyph:'焚',name:'焚天符',  color:'#b03a1e',desc:'在妖群中立起火墙，持续燃烧',rare:false,max:5},
- {id:'nova',  glyph:'霜',name:'霜冻新星',color:'#79BFEA',desc:'结界前冰爆，冻结贴近的妖兽',rare:false,max:5},
- {id:'heart', glyph:'心',name:'剑心通明',color:'#72D7C8',desc:'暴击叠剑心：攻速与暴伤层层涨',rare:true,max:4},
+ {id:'sweep', glyph:'纵',name:'剑气纵横',color:'#5F8A76',desc:'周期横扫全屏剑气，横排妖兽全吃',rare:true,max:5},
+ {id:'mark',  glyph:'引',name:'引雷诀',  color:'#66587A',desc:'标记最强妖兽，天雷锁定劈下',rare:true,max:5},
+ {id:'wall',  glyph:'焚',name:'焚天符',  color:'#9A4632',desc:'在妖群中立起火墙，持续燃烧',rare:false,max:5},
+ {id:'nova',  glyph:'霜',name:'霜冻新星',color:'#6E8A96',desc:'结界前冰爆，冻结贴近的妖兽',rare:false,max:5},
+ {id:'heart', glyph:'心',name:'剑心通明',color:'#5F8A76',desc:'暴击叠剑心：攻速与暴伤层层涨',rare:true,max:4},
  {id:'gangqi',glyph:'罡',name:'护体罡气',color:'#D8B766',desc:'结界周期回血，满血转护盾',rare:false,max:5}
 ];
 var skillById={};SKILLS.forEach(function(s){skillById[s.id]=s});
+/* Hand-drawn line icons, one stroke weight for every school. */
+function schoolIcon(school,color){
+  var paths={
+    '剑修':'<path d="M24 4 L28 29 L24 35 L20 29 Z"/><path d="M15 36 L33 36"/><path d="M24 36 L24 44"/>',
+    '雷法':'<path d="M27 4 L14 27 L23 27 L19 44 L35 20 L26 20 Z"/>',
+    '火法':'<path d="M24 4 Q34 16 33 27 Q32 38 24 42 Q15 38 15 28 Q15 19 20 12 Q21 19 25 21 Q23 12 24 4Z"/>',
+    '冰法':'<path d="M24 5 L24 43 M8 14 L40 34 M40 14 L8 34 M24 5 L18 12 M24 5 L30 12 M24 43 L18 36 M24 43 L30 36"/>',
+    '护山':'<path d="M24 5 L39 11 L39 24 Q39 37 24 44 Q9 37 9 24 L9 11 Z"/><path d="M24 13 L32 16 L32 24 Q32 32 24 36 Q16 32 16 24 L16 16 Z"/>'
+  };
+  return '<svg viewBox="0 0 48 48" fill="none" stroke="'+color+'" stroke-width="2.4" '
+    +'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    +(paths[school]||paths['护山'])+'</svg>';
+}
 var SCHOOLS={split:'剑修',damage:'剑修',haste:'剑修',pierce:'剑修',crit:'剑修',sweep:'剑修',heart:'剑修',
   thunder:'雷法',mark:'雷法',fire:'火法',wall:'火法',ice:'冰法',nova:'冰法',repair:'护山',gangqi:'护山'};
 SKILLS.forEach(function(s){s.school=SCHOOLS[s.id]});
 var SYNERGIES=[
- {id:'thunderSword',name:'雷剑',combo:['split','thunder'],desc:'飞剑命中引连锁闪电',color:'#A78AF2'},
- {id:'iceFire',name:'冰火两重',combo:['fire','ice'],desc:'燃烧与冰冻相遇时爆裂',color:'#F18A4B'},
+ {id:'thunderSword',name:'雷剑',combo:['split','thunder'],desc:'飞剑命中引连锁闪电',color:'#7A6A8A'},
+ {id:'iceFire',name:'冰火两重',combo:['fire','ice'],desc:'燃烧与冰冻相遇时爆裂',color:'#B06A3E'},
  {id:'armorHeart',name:'破甲剑心',combo:['pierce','crit'],desc:'暴击三倍 · 穿透越打越痛',color:'#F5D58A'},
- {id:'swordSky',name:'剑气凌霄',combo:['sweep','heart'],desc:'横扫剑气必暴击 · 剑心叠层翻倍',color:'#72D7C8'},
- {id:'thunderPrison',name:'九霄雷狱',combo:['mark','thunder'],desc:'引雷落点再跳连锁闪电',color:'#A78AF2'},
+ {id:'swordSky',name:'剑气凌霄',combo:['sweep','heart'],desc:'横扫剑气必暴击 · 剑心叠层翻倍',color:'#5F8A76'},
+ {id:'thunderPrison',name:'九霄雷狱',combo:['mark','thunder'],desc:'引雷落点再跳连锁闪电',color:'#7A6A8A'},
  {id:'steamBurst',name:'蒸汽爆裂',combo:['wall','nova'],desc:'霜冻新星点爆燃烧中的妖兽',color:'#FFD9B0'}
 ];
 function hexA(hex,a){
@@ -1328,9 +1532,9 @@ function ownedSubList(){
 /* ---------- treasures （法宝：局外收集，装备改变打法） ---------- */
 var TREASURES=[
  {id:'qingming',glyph:'匣',name:'青冥剑匣',color:'#14665a',desc:'开局飞剑 +1，剑阵成型快一截',how:'首次通关必掉'},
- {id:'leichi',  glyph:'印',name:'雷池印',  color:'#6a4a9e',desc:'每 6 秒引天雷劈最前妖兽 · 天劫落雷更密',how:'通关掉碎片合成（5 片）'},
- {id:'xuanbing',glyph:'镜',name:'玄冰镜',  color:'#2c7ea8',desc:'每 7 秒寒潮冻结结界前的妖兽',how:'通关掉碎片合成（5 片）'},
- {id:'lihuo',   glyph:'珠',name:'离火珠',  color:'#c2512c',desc:'击杀妖兽爆燃溅射周围妖群',how:'通关掉碎片合成（5 片）'},
+ {id:'leichi',  glyph:'印',name:'雷池印',  color:'#66587A',desc:'每 6 秒引天雷劈最前妖兽 · 天劫落雷更密',how:'通关掉碎片合成（5 片）'},
+ {id:'xuanbing',glyph:'镜',name:'玄冰镜',  color:'#587A86',desc:'每 7 秒寒潮冻结结界前的妖兽',how:'通关掉碎片合成（5 片）'},
+ {id:'lihuo',   glyph:'珠',name:'离火珠',  color:'#A65A38',desc:'击杀妖兽爆燃溅射周围妖群',how:'通关掉碎片合成（5 片）'},
  {id:'hushan',  glyph:'盘',name:'护山阵盘',color:'#4a7d4f',desc:'结界跌破 35% 时自动张开护盾（每局 1 次）',how:'通关掉碎片合成（5 片）'},
  {id:'juling',  glyph:'葫',name:'聚灵葫芦',color:'#a07c2c',desc:'灵气获取 +35%，升级三选一来得更快',how:'通关掉碎片合成（5 片）'}
 ];
@@ -1344,7 +1548,7 @@ function ownedTreasureCount(){return TREASURES.filter(function(t){return meta.tr
 var DISCIPLES=[
  {id:'qingfeng',glyph:'锋',name:'青锋',title:'剑修弟子',color:'#14665a',robe:'#2a7a6e',
   desc:'站山门左侧，自动放小飞剑点杀最前妖兽',unlockText:'开局即随你守山'},
- {id:'zidian',glyph:'紫',name:'紫电',title:'雷修弟子',color:'#6a4a9e',robe:'#5a4390',
+ {id:'zidian',glyph:'紫',name:'紫电',title:'雷修弟子',color:'#66587A',robe:'#5a4390',
   desc:'站山门右侧，周期引连锁闪电劈妖群',unlockText:'通关第 2 关后下山助战'}
 ];
 var discipleById={};DISCIPLES.forEach(function(d){discipleById[d.id]=d});
@@ -1401,38 +1605,56 @@ function sweepYield(stage){
   return {xiuwei:Math.round(estX*0.7*mul),lingshi:Math.round(estL*0.7*mul),
     count:count,mul:mul,shardChance:Math.max(0.15,0.4-count*0.05)};
 }
+/* One readable mechanic per chapter (cycles every 3 chapters), each with a
+   counter school. All three are real combat rules, not recolors:
+   shield = elite/tank carry a breakable shield, consecutive hits break it
+   faster and sword-school multi-hits break it fastest;
+   wind = more fast demons + periodic collective gust, ice slow counters;
+   miasma = more bombers, death leaves a miasma pool that drifts to the gate,
+   ticks barrier damage and slows flying swords, fire burns it away. */
+var CHAPTER_MECHANICS=[
+ {id:'shield',name:'妖气护盾',counter:'剑修克制',
+  desc:'精英/山魈带妖气护盾，先破盾再伤本体；连续命中破盾更快，剑修多段占优'},
+ {id:'wind',name:'疾风夜袭',counter:'冰法克制',
+  desc:'疾风妖比例提升，妖群周期性集体加速；冰法减速/冻结克制'},
+ {id:'miasma',name:'爆裂瘴气',counter:'火法克制',
+  desc:'爆裂妖增多，死亡留瘴气区飘向结界、持续伤结界并减速飞剑；火法焚烧清除'}
+];
+function chapterMechanic(stage){
+  return CHAPTER_MECHANICS[(chapterOf(stage)-1)%CHAPTER_MECHANICS.length];
+}
 var WEAK_BY_SPECIAL={
  fastTide:{counter:'冰法克制'},
  bomberTide:{counter:'冰法冻结克制'},
  eliteLead:{counter:'雷法克制'}
 };
 function weaknessPreview(stage){
-  var sp=rollSpecials(stage);
-  return {specials:sp,
-    text:'本关 <b>'+SPECIALS[sp[5]].name+'</b> + <b>'+SPECIALS[sp[10]].name+'</b> · '+WEAK_BY_SPECIAL[sp[5]].counter};
+  var sp=rollSpecials(stage),mech=chapterMechanic(stage);
+  return {specials:sp,mechanic:mech,
+    text:'<b>'+mech.name+'</b> '+mech.counter+' · '+SPECIALS[sp[5]].name+'+'+SPECIALS[sp[10]].name};
 }
 
 /* ---------- enemy types ---------- */
 var TYPES={
-  xiao:  {r:17,hp:20, speed:60,dmg:6, xp:1,body:'#5da85f',dark:'#35703c',horn:'#e8dcc0',name:'小妖'},
-  fast:  {r:15,hp:15, speed:102,dmg:5, xp:1,body:'#9a6ac8',dark:'#65419a',horn:'#e8dcc0',name:'疾风妖'},
-  bomber:{r:19,hp:32, speed:68,dmg:18,xp:2,body:'#e08a3c',dark:'#a85a1e',horn:'#5a3a1a',name:'爆裂妖'},
-  tank:  {r:26,hp:105,speed:34,dmg:14,xp:3,body:'#8a6a4a',dark:'#5c422a',horn:'#d8c8a8',name:'山魈'},
-  elite: {r:29,hp:200,speed:44,dmg:16,xp:6,body:'#b03a3a',dark:'#742222',horn:'#f3e5bb',name:'精英妖将'},
-  boss:  {r:46,hp:2700,speed:24,dmg:45,xp:30,body:'#7a2436',dark:'#4a1220',horn:'#f3c96a',name:'妖王·噬月'}
+  xiao:  {r:17,hp:20, speed:60,dmg:6, xp:1,body:'#2E3B32',dark:'#1E2A22',horn:'#E8DCC0',accent:'#7A9A6A',name:'小妖'},
+  fast:  {r:15,hp:15, speed:102,dmg:5, xp:1,body:'#33303E',dark:'#23212C',horn:'#E8DCC0',accent:'#9A8AB0',name:'疾风妖'},
+  bomber:{r:19,hp:32, speed:68,dmg:18,xp:2,body:'#3A2C20',dark:'#281D14',horn:'#8A6A42',accent:'#C97A3E',name:'爆裂妖'},
+  tank:  {r:26,hp:105,speed:34,dmg:14,xp:3,body:'#36302A',dark:'#26221C',horn:'#D8C8A8',accent:'#A87F3F',name:'山魈'},
+  elite: {r:29,hp:200,speed:44,dmg:16,xp:6,body:'#3A2426',dark:'#28181A',horn:'#F3E5BB',accent:'#A63A2C',name:'精英妖将'},
+  boss:  {r:46,hp:2700,speed:24,dmg:45,xp:30,body:'#2C1C22',dark:'#1D1216',horn:'#C9A45C',accent:'#A63A2C',name:'妖王·噬月'}
 };
 
 /* ---------- stage themes / special waves / boss affixes ---------- */
 var THEMES=[
- {name:'青山夜',sky:['#0d333d','#17505a','#2a6a66','#173f3a'],far:'rgba(20,66,72,.75)',near:'rgba(16,54,58,.9)',moon:'#f7ecd0',weather:'leaf',path:'rgba(90,105,95,.55)'},
- {name:'暮色',sky:['#3a2c3e','#7a4a44','#8a5a48','#2c3436'],far:'rgba(74,48,58,.8)',near:'rgba(52,40,48,.92)',moon:'#ffd9a8',weather:'ember',path:'rgba(110,88,76,.55)'},
- {name:'雪夜',sky:['#16283e','#2c4a66','#3a6076','#1c3442'],far:'rgba(44,74,96,.8)',near:'rgba(30,56,74,.92)',moon:'#eaf4ff',weather:'snow',path:'rgba(170,195,210,.5)'},
- {name:'雷泽',sky:['#241c3e','#3e3060','#4a3a6a','#1c2c34'],far:'rgba(58,46,88,.8)',near:'rgba(40,34,64,.92)',moon:'#e2d4ff',weather:'rain',path:'rgba(96,90,120,.55)'}
+ {name:'青山夜',sky:['#232F2A','#2A3833','#33443C','#1C2622'],far:'rgba(62,82,70,.55)',near:'rgba(38,54,46,.88)',moon:'#EFE6CC',weather:'leaf',path:'rgba(120,128,108,.5)'},
+ {name:'暮色',sky:['#2E2620','#3E2F26','#4A382C','#211B16'],far:'rgba(92,70,54,.55)',near:'rgba(56,42,34,.9)',moon:'#EAD9B0',weather:'ember',path:'rgba(128,106,84,.5)'},
+ {name:'雪夜',sky:['#27313A','#313E46','#3A484E','#1E262C'],far:'rgba(84,100,104,.5)',near:'rgba(48,62,66,.9)',moon:'#F2EFE2',weather:'snow',path:'rgba(176,186,178,.48)'},
+ {name:'雷泽',sky:['#26282E','#2E3036','#36383E','#1D1F24'],far:'rgba(76,78,84,.5)',near:'rgba(44,46,52,.9)',moon:'#E8E2CE',weather:'rain',path:'rgba(116,116,112,.5)'}
 ];
 function themeOf(stage){return THEMES[chapterInfo(stage).theme]}
 var SPECIALS={
- fastTide:{name:'疾风潮',tip:'疾风妖成群突袭 · 寒冰减速最管用',color:'#A78AF2'},
- bomberTide:{name:'爆裂潮',tip:'爆裂妖逼近结界会自爆 · 别让它们贴脸',color:'#F18A4B'},
+ fastTide:{name:'疾风潮',tip:'疾风妖成群突袭 · 寒冰减速最管用',color:'#7A6A8A'},
+ bomberTide:{name:'爆裂潮',tip:'爆裂妖逼近结界会自爆 · 别让它们贴脸',color:'#B06A3E'},
  eliteLead:{name:'精英带队',tip:'精英妖将带队压阵 · 雷法与暴击打精英更快',color:'#E6634E'}
 };
 var BOSS_AFFIXES={
@@ -1462,7 +1684,7 @@ function defaultMeta(){
     caveLast:Date.now()-2*3600*1000,upgraded:0,gamesPlayed:0,
     treasures:{},shards:{},equippedTreasure:'',treasureFirstDrop:0,
     stars:{},disciples:{qingfeng:1,zidian:0},sweepDate:'',sweepCount:0,
-    circlePosts:[],circleLikes:{},circleSeen:0,soundOn:true,speedUnlockDate:'',
+    circlePosts:[],circleLikes:{},circleSeen:0,soundOn:true,speedUnlocked:0,
     firstDay:todayKey(),dailyClears:0,
     daily:{date:'',cleared:0,bestWave:0,adReplayUsed:0,stage:0},sevenClaimed:{}};
 }
@@ -1500,7 +1722,11 @@ try{
     if(typeof saved.sweepDate==='string')meta.sweepDate=saved.sweepDate;
     if(typeof saved.sweepCount==='number')meta.sweepCount=Math.max(0,Math.floor(saved.sweepCount));
     if(typeof saved.soundOn==='boolean')meta.soundOn=saved.soundOn;
-    if(typeof saved.speedUnlockDate==='string')meta.speedUnlockDate=saved.speedUnlockDate;
+    /* 1.5x speed: permanent unlock on clearing stage 2. Old saves that
+       already cleared >=2 stages are unlocked automatically; the old
+       daily ad-unlock date no longer counts. */
+    if(saved.speedUnlocked)meta.speedUnlocked=1;
+    if(highestClearedStage()>=2)meta.speedUnlocked=1;
     /* daily trial / seven-day goals: old saves start counting from today */
     if(typeof saved.firstDay==='string'&&saved.firstDay)meta.firstDay=saved.firstDay;
     if(typeof saved.dailyClears==='number')meta.dailyClears=Math.max(0,Math.floor(saved.dailyClears));
@@ -1542,7 +1768,8 @@ function newGame(stage){
     wave:0,waveState:'banner',waveTimer:0.45,spawnQueue:[],spawnTimer:0,
     streak:0,streakT:0,bossIntro:0,synFx:null,warnFx:null,ultGlow:0,ultGlowX:0,ultGlowY:0,
     ultReadyPing:false,xpPulseAt:-9,
-    enemies:[],swords:[],particles:[],texts:[],bolts:[],zones:[],orbs:[],rings:[],ultFx:[],
+    enemies:[],swords:[],particles:[],particlePool:[],texts:[],bolts:[],zones:[],
+    orbs:[],rings:[],ultFx:[],scorch:[],swordMarks:[],fxQuality:1,fxFrameAvg:16,fxFrameN:0,
     kills:0,level:1,xp:0,xpNeed:7,firstPickAt:0,pendingLevels:0,lingshiDrop:0,rewardX:0,rewardL:0,win:false,
     barrier:barrierMaxMeta(),barrierMax:barrierMaxMeta(),
     skills:(function(){var sk={};if(meta.thunderLv>0)sk.thunder=1;if(meta.iceLv>0)sk.ice=1;return sk})() ,
@@ -1552,8 +1779,10 @@ function newGame(stage){
     leichiTimer:3.5,xuanbingTimer:4,lihuoCd:0,lihuoDepth:0,hushanUsed:false,
     barrierShield:0,swordHeartStacks:0,swordHeartTimer:0,treasureDrop:null,
     doubled:false,reward:0,settled:false,trial:null,trialBonus:null,
-    isFirstGame:meta.gamesPlayed===0,adCount:0,freeRefresh:1,adRefreshUsed:false,
-    picksMade:0,extraOffered:false,rescueUsed:false,
+    isFirstGame:meta.gamesPlayed===0,adCount:0,lastAdAt:-999,lastAdKind:'',
+    freeRefresh:1,adRefreshUsed:false,
+    picksMade:0,extraUsed:false,rescueUsed:false,
+    windTimer:9,windT:0,windWarned:false,miasma:[],miasmaTick:0,
     specialWaves:rollSpecials(stage),bossAffixes:rollBossAffixes(stage),bossSeen:false,
     barrierDamageBy:{},barrierDamageTotal:0,damageBy:{},tribStrikes:[],tribWarn:[],
     ultCharge:0,ultHold:0,ultCasts:0,thunderSwordCd:0,synergies:[],pendingAnnounce:null,
@@ -1575,21 +1804,24 @@ function waveHpMul(w){return (1+(w-1)*0.55)*stageMul()*(G.stage===1?0.94:1)}
 function buildWave(w){
   var q=[],i;
   var special=G.specialWaves[w];
+  var mech=chapterMechanic(G.stage).id;
   if(special==='fastTide'){
     for(i=0;i<22;i++)q.push('fast');
-    for(i=0;i<10+w;i++)q.push('xiao');
+    if(mech==='miasma')for(i=0;i<6;i++)q.push('bomber');
+    for(i=0;i<(mech==='miasma'?4:10)+w;i++)q.push('xiao');
     return arrangeWave(w,q,special);
   }
   if(special==='bomberTide'){
-    for(i=0;i<12;i++)q.push('bomber');
-    for(i=0;i<18;i++)q.push('xiao');
-    for(i=0;i<6;i++)q.push('fast');
+    for(i=0;i<(mech==='miasma'?15:12);i++)q.push('bomber');
+    for(i=0;i<(mech==='wind'?12:mech==='miasma'?15:18);i++)q.push('xiao');
+    for(i=0;i<(mech==='wind'?12:6);i++)q.push('fast');
     return arrangeWave(w,q,special);
   }
   if(special==='eliteLead'){
     q.push('elite');if(G.stage>=3)q.push('elite');
-    for(i=0;i<18;i++)q.push('xiao');
-    for(i=0;i<8;i++)q.push('fast');
+    for(i=0;i<(mech==='wind'?12:mech==='miasma'?13:18);i++)q.push('xiao');
+    for(i=0;i<(mech==='wind'?14:8);i++)q.push('fast');
+    if(mech==='miasma')for(i=0;i<5;i++)q.push('bomber');
     for(i=0;i<5;i++)q.push('tank');
     return arrangeWave(w,q,special);
   }
@@ -1600,7 +1832,9 @@ function buildWave(w){
   for(i=0;i<n;i++){
     var roll=Math.random(),t='xiao';
     var fastP=w>=2?0.16:0;
+    if(mech==='wind'&&w>=2)fastP+=0.08;          /* 疾风夜袭：疾风妖比例提升 */
     var bomberP=(G.stage<=1?w>=8:w>=4)?0.11:0;
+    if(mech==='miasma'&&bomberP>0)bomberP+=0.08; /* 爆裂瘴气：爆裂妖增多 */
     var tankP=w>=5?0.14:0;
     var eliteP=(G.stage<=1?w>=11:w>=9)?0.06:0;
     if(G.trial){                /* seeded composition bias for today */
@@ -1721,8 +1955,15 @@ function spawnEnemy(type,opts){
     speed:t.speed*rand(.88,1.12)*(1+(w-1)*0.025)*(1+Math.min(.18,(G.stage-1)*.015))*clamp(H/560,1,1.22),dmg:Math.round(t.dmg*(1+(G.stage-1)*0.07)),xp:t.xp,
     wobble:rand(0,6.28),flash:0,freeze:0,burn:0,burnDps:0,dead:false,hitBy:null,
     slowT:0,slowMul:1,iceFireCd:0,
-    chargeState:0,chargeT:0,shield:0,shieldT:3.5,shieldLife:0,cloneT:6,rageOn:false
+    chargeState:0,chargeT:0,shield:0,shieldT:3.5,shieldLife:0,cloneT:6,rageOn:false,
+    chapterShield:0,shieldCombo:0,shieldHitAt:-9,shieldBroken:false
   });
+  var spawned=G.enemies[G.enemies.length-1];
+  if(chapterMechanic(G.stage).id==='shield'&&(type==='tank'||type==='elite')){
+    /* 妖气护盾：a real extra layer that must be broken before hp drops */
+    spawned.chapterShield=Math.round(hp*(type==='elite'?0.10:0.12));
+    spawned.shield=spawned.chapterShield;
+  }
   if(type==='boss'){
     G.bossSeen=true;G.bossIntro=1.7;G.shake=Math.max(G.shake,3.5);
     var bx=G.enemies[G.enemies.length-1].x,by=G.enemies[G.enemies.length-1].y;
@@ -1857,6 +2098,29 @@ function fireSwords(){
   }
   sfx('shoot');
 }
+function breakChapterShield(e){
+  if(e.chapterShield>0&&!e.shieldBroken){
+    e.shieldBroken=true;
+    G.rings.push({x:e.x,y:e.y,r:8,max:e.r*2.1,life:.4,color:'#5F8A76'});
+    burst(e.x,e.y,'#5F8A76',14,170);
+    G.texts.push({x:e.x,y:e.y-e.r-24,vy:-38,life:1,str:'妖气护盾已破！',crit:true,color:'#5F8A76'});
+    sfx('shield');
+  }
+}
+function spawnMiasma(x,y,burned){
+  if(!G||chapterMechanic(G.stage).id!=='miasma')return;
+  var near=null;
+  G.miasma.forEach(function(z){if(Math.hypot(z.x-x,z.y-y)<42)near=z});
+  if(near){
+    near.life=Math.min(near.maxLife,near.life+2);
+    near.r=Math.min(62,near.r+4);
+    return;
+  }
+  if(G.miasma.length>=10)return; /* pool cap: readable, and barrier dps stays bounded */
+  G.miasma.push({x:x,y:Math.min(y,barrierY()-34),r:burned?38:54,
+    life:burned?3.5:6.5,maxLife:burned?3.5:6.5});
+  G.rings.push({x:x,y:y,r:6,max:burned?40:58,life:.45,color:'#9ACD6A'});
+}
 function damageEnemy(e,dmg,opts){
   if(e.dead)return;
   opts=opts||{};
@@ -1871,10 +2135,21 @@ function damageEnemy(e,dmg,opts){
     }
   }
   if(e.shield>0){
-    var absorbed=Math.min(e.shield,dmg);
-    e.shield-=absorbed;dmg-=absorbed;e.flash=0.09;
-    G.texts.push({x:e.x,y:e.y-e.r-16,vy:-36,life:.7,str:'护盾 -'+Math.round(absorbed),crit:false,color:'#cdb4ff'});
-    if(dmg<=0)return;
+    var src=opts.source||'';
+    var swordHit=src.indexOf('剑修')>=0||src.indexOf('飞剑')>=0
+      ||src.indexOf('剑气')>=0||src.indexOf('万剑')>=0;
+    if(G.time-(e.shieldHitAt==null?-9:e.shieldHitAt)>1.2)e.shieldCombo=0;
+    e.shieldHitAt=G.time;e.shieldCombo=(e.shieldCombo||0)+1;
+    /* consecutive hits chew the shield faster; sword multi-hits chew fastest */
+    var shieldMul=1+Math.min(.72,Math.max(0,e.shieldCombo-1)*(swordHit?.09:.025));
+    var absorbed=Math.min(e.shield,dmg*shieldMul);
+    e.shield-=absorbed;dmg-=absorbed/shieldMul;e.flash=0.09;
+    burst(e.x,e.y,e.chapterShield>0?'#5F8A76':'#cdb4ff',3,105);
+    if(e.shield<=0)breakChapterShield(e);
+    else if(e.shieldCombo===5||e.shieldCombo===10)
+      G.texts.push({x:e.x,y:e.y-e.r-20,vy:-36,life:.8,
+        str:'连续破盾 ×'+e.shieldCombo,crit:false,color:'#5F8A76'});
+    if(dmg<=0.01){sfx('hit');return}
   }
   if(opts.source)G.damageBy[opts.source]=(G.damageBy[opts.source]||0)+Math.min(dmg,e.hp);
   e.hp-=dmg;e.flash=crit?0.15:0.09;e.hitPop=crit?1:0.55;
@@ -1899,7 +2174,8 @@ function damageEnemy(e,dmg,opts){
     G.texts.push({x:e.x+rand(-8,8),y:e.y-e.r-4,vy:-44,life:0.65,size:12,
       str:''+Math.round(dmg),crit:false,color:opts.color||'#ffffff'});
   }
-  burst(e.x,e.y,crit?'#FFD75E':(opts.color||'#cfe8c9'),crit?9:3,crit?170:115);
+  burst(e.x,e.y,crit?'#E8C98A':(opts.color||'#D8DCC8'),crit?14:6,crit?210:140,{shape:'spark'});
+  burst(e.x,e.y,'#26332C',crit?7:3,crit?130:85,{shape:'ink',grav:260});
   if(opts.freezeChance&&Math.random()<opts.freezeChance)e.freeze=Math.max(e.freeze,0.7+0.35*subLv('iceShatter'));
   if(e.hp<=0)killEnemy(e);
   else sfx('hit');
@@ -1919,19 +2195,22 @@ function killEnemy(e){
   if(STREAK_MARKS.indexOf(G.streak)>=0){showStreak(true);sfx('streak')}
   else if(G.streak>=5)showStreak(false);
   var t=TYPES[e.type];
-  var killBurst=e.type==='boss'?34:e.type==='elite'?20:e.type==='tank'?16:11;
-  burst(e.x,e.y,t.body,killBurst,e.type==='boss'?260:175);
-  burst(e.x,e.y,'#f3e5bb',6,130);
-  burst(e.x,e.y,'#72D7C8',4,90); /* soul wisps lifting off the corpse */
+  var killBurst=e.type==='boss'?64:e.type==='elite'?38:e.type==='tank'?30:20;
+  burst(e.x,e.y,t.body,killBurst,e.type==='boss'?300:205,{shape:'ink',grav:240});
+  burst(e.x,e.y,'#EFE6CC',12,150,{shape:'spark'});
+  burst(e.x,e.y,'#8FAE94',10,95,{shape:'wisp',grav:-70}); /* soul wisps lifting off */
   G.rings.push({x:e.x,y:e.y,r:6,max:e.r*2.4,life:.35,color:t.body});
   var orbN=G.orbs.length>60?1:(e.type==='boss'?6:e.type==='elite'?4:e.type==='tank'?3:e.type==='bomber'?2:1);
   for(var i=0;i<orbN;i++)
     G.orbs.push({x:e.x+rand(-10,10),y:e.y+rand(-10,10),vx:rand(-70,70),vy:rand(-90,-10),
-      xp:e.xp/orbN,t:0,phase:rand(0,6.28)});
+      xp:e.xp/orbN,t:0,phase:rand(0,6.28),trail:[]});
   var drop=e.type==='boss'?50:e.type==='elite'?8:e.type==='tank'?2:e.type==='bomber'?1:0;
   if(drop>0){G.lingshiDrop+=drop;
     G.texts.push({x:e.x,y:e.y-e.r-20,vy:-38,life:1.1,str:'灵石 +'+drop,crit:true,color:'#f3c96a'})}
-  if(e.type==='bomber')explode(e.x,e.y,58,16,'#f28a3c',true);
+  if(e.type==='bomber'){
+    explode(e.x,e.y,58,16,'#f28a3c',true);
+    spawnMiasma(e.x,e.y,e.burn>0);
+  }
   /* 离火珠：kill splash, depth+cooldown guarded against chain wipes */
   if(hasTreasure('lihuo')&&G.lihuoDepth===0&&G.lihuoCd<=0&&e.type!=='boss'){
     G.lihuoCd=.35;G.lihuoDepth++;
@@ -1942,20 +2221,59 @@ function killEnemy(e){
   sfx('kill');
 }
 function explode(x,y,r,dmg,color,hurtEnemies,source){
+  if(source&&source.indexOf('火法')>=0&&G.miasma.length){
+    var cleared=0;
+    G.miasma=G.miasma.filter(function(z){
+      var hit=Math.hypot(z.x-x,z.y-y)<r+z.r*.6;
+      if(hit)cleared++;
+      return !hit;
+    });
+    if(cleared)G.texts.push({x:x,y:y-30,vy:-34,life:.95,
+      str:'火法焚瘴'+(cleared>1?' ×'+cleared:''),crit:true,color:'#f2a65a'});
+  }
   G.rings.push({x:x,y:y,r:8,max:r,life:.4,color:color});
-  burst(x,y,color,22,220);burst(x,y,'#ffe9a8',10,150);
+  burst(x,y,color,30,240,{shape:'flame',grav:-120});
+  burst(x,y,'#E8C98A',14,170,{shape:'spark'});
+  if(source&&source.indexOf('火法')>=0)addScorch(x,y,r*.8);
   if(hurtEnemies)G.enemies.slice().forEach(function(e){
     if(!e.dead&&Math.hypot(e.x-x,e.y-y)<r+e.r)
       damageEnemy(e,dmg,{color:color,source:source,fromX:x,fromY:y,kbMul:.7});
   });
 }
-function burst(x,y,color,n,speed){
-  if(G.particles.length>300)return;            /* hard particle budget */
-  if(G.particles.length>230)n=Math.min(n,6);
-  for(var i=0;i<n&&G.particles.length<320;i++){
-    var a=rand(0,6.28),s=rand(speed*.25,speed);
-    G.particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.3,.7),max:.7,color:color,r:rand(1.6,3.6)});
+function fxCap(){return Math.round(600*(G?G.fxQuality:1))}
+function addParticle(x,y,vx,vy,life,color,r,shape,grav){
+  if(!G||G.particles.length>=fxCap())return;
+  var p=G.particlePool.pop()||{};
+  p.x=x;p.y=y;p.vx=vx;p.vy=vy;p.life=life;p.max=life;p.color=color;p.r=r;
+  p.shape=shape||'dot';p.grav=grav==null?150:grav;
+  G.particles.push(p);
+}
+function burst(x,y,color,n,speed,opts){
+  if(!G)return;
+  opts=opts||{};
+  n=Math.max(1,Math.round(n*G.fxQuality));
+  if(G.particles.length>fxCap()*.82)n=Math.min(n,8);
+  for(var i=0;i<n;i++){
+    var a=rand(0,6.28),sp=rand(speed*.25,speed);
+    addParticle(x,y,Math.cos(a)*sp,Math.sin(a)*sp,rand(.3,.75),color,
+      rand(1.6,3.8),opts.shape,opts.grav);
   }
+}
+function addScorch(x,y,r){
+  if(!G)return;
+  G.scorch.push({x:x,y:y,r:r,life:7,maxLife:7});
+  if(G.scorch.length>42)G.scorch.splice(0,G.scorch.length-42);
+}
+function stepParticles(dt){
+  var out=[];
+  for(var i=0;i<G.particles.length;i++){
+    var p=G.particles[i];
+    p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.grav==null?150:p.grav)*dt;
+    p.vx*=Math.max(0,1-1.6*dt);
+    if(p.life>0)out.push(p);
+    else if(G.particlePool.length<640)G.particlePool.push(p);
+  }
+  G.particles=out;
 }
 function lightningChain(start,dmg,jumps,color,source){
   if(!start||start.dead)return;
@@ -2019,8 +2337,9 @@ function castUlt(tx,ty){
   G.flash=Math.max(G.flash,.1);G.shake=Math.max(G.shake,3.2);
   G.ultGlow=.55;G.ultGlowX=tx;G.ultGlowY=ty;G.hitStop=Math.max(G.hitStop,.055);
   G.rings.push({x:tx,y:ty,r:14,max:ULT_R*1.2,life:.45,color:'#ffe9a8'});
-  burst(tx,ty,'#ffe9a8',28,270);burst(tx,ty,'#ffffff',12,190);
-  for(var i=0;i<16;i++){
+  burst(tx,ty,'#E8C98A',44,300,{shape:'spark'});
+  burst(tx,ty,'#F2EAD2',20,210,{shape:'ink',grav:220});
+  for(var i=0;i<32;i++){
     var a=rand(0,6.28),rr=Math.sqrt(Math.random())*ULT_R*.9;
     var lx=clamp(tx+Math.cos(a)*rr,16,W-16),ly=clamp(ty+Math.sin(a)*rr*.8,20,barrierY());
     G.ultFx.push({sx:lx+rand(-46,46),sy:ly-rand(210,320),x:0,y:0,tx:lx,ty:ly,
@@ -2045,8 +2364,11 @@ function updateUlt(dt){
     var p=clamp(f.t/f.dur,0,1),ease=p*p;
     f.x=f.sx+(f.tx-f.sx)*ease;f.y=f.sy+(f.ty-f.sy)*ease;
     if(p>=1){
-      burst(f.tx,f.ty,'#ffe9a8',5,120);
-      G.rings.push({x:f.tx,y:f.ty,r:3,max:26,life:.28,color:'#ffe9a8'});
+      burst(f.tx,f.ty,'#E8C98A',6,130,{shape:'spark'});
+      G.rings.push({x:f.tx,y:f.ty,r:3,max:26,life:.28,color:'#E8C98A'});
+      G.swordMarks.push({x:f.tx,y:f.ty,ang:Math.atan2(f.ty-f.sy,f.tx-f.sx),
+        len:rand(16,30),life:2.6,maxLife:2.6});
+      if(G.swordMarks.length>64)G.swordMarks.splice(0,G.swordMarks.length-64);
       return false;
     }
     return true;
@@ -2076,6 +2398,43 @@ function gainXp(v){
 function update(dt){
   if(!G||G.state!=='playing')return;
   G.time+=dt;
+  /* 疾风夜袭：telegraphed periodic gust, fast demons surge hardest */
+  if(chapterMechanic(G.stage).id==='wind'&&G.waveState==='fighting'){
+    if(G.windT>0)G.windT-=dt;
+    else{
+      G.windTimer-=dt;
+      if(G.windTimer<=1.6&&!G.windWarned){
+        G.windWarned=true;
+        G.texts.push({x:W/2,y:H*.3,vy:-26,life:1.5,size:17,
+          str:'疾风将至 · 妖群要加速了',crit:true,color:'#CDB4FF'});
+        sfx('alarm');
+      }
+      if(G.windTimer<=0){
+        G.windT=2.8;G.windTimer=16;G.windWarned=false;
+        G.texts.push({x:W/2,y:H*.3,vy:-26,life:1.3,size:18,
+          str:'疾风夜袭！',crit:true,color:'#CDB4FF'});
+      }
+    }
+  }
+  /* 爆裂瘴气：pools drift to the gate, then tick barrier damage (capped) */
+  if(G.miasma.length){
+    G.miasmaTick-=dt;
+    var gateCount=0,gateX=W/2;
+    G.miasma=G.miasma.filter(function(z){
+      z.life-=dt;
+      z.y=Math.min(barrierY()-z.r*.35,z.y+13*dt);
+      if(z.y+z.r>=barrierY()-8){gateCount++;gateX=z.x}
+      if(Math.random()<dt*7&&G.particles.length<290)
+        addParticle(z.x+rand(-z.r,z.r)*.7,z.y,rand(-12,12),-42,.55,
+          choice(['#9ACD6A','#7A9A4A','#8A7A6A']),2.8,'wisp',-30);
+      return z.life>0;
+    });
+    if(gateCount&&G.miasmaTick<=0){
+      G.miasmaTick=1.6;
+      hurtBarrier(Math.min(3,gateCount),{x:gateX,type:'bomber'});
+      if(G.state!=='playing')return;
+    }
+  }
   G.thunderSwordCd=Math.max(0,G.thunderSwordCd-dt);
   updateUlt(dt);
   G.shake=Math.max(0,G.shake-dt*26);
@@ -2091,8 +2450,8 @@ function update(dt){
     G.warnFx.t-=dt;
     /* 蓄势：妖气自顶部压下，静默里看得见压力在攒 */
     if(Math.random()<dt*20&&G.particles.length<280)
-      G.particles.push({x:rand(10,W-10),y:rand(-6,26),vx:rand(-14,14),vy:rand(36,80),
-        life:rand(.7,1.2),max:1.2,color:G.warnFx.color,r:rand(1.8,3.2)});
+      addParticle(rand(10,W-10),rand(-6,26),rand(-14,14),rand(36,80),
+        rand(.7,1.2),G.warnFx.color,rand(1.8,3.2),'ink',30);
     if(G.warnFx.t<=0)G.warnFx=null;
   }
   G.player.x=W/2;G.player.orbit+=dt*2.4;
@@ -2160,7 +2519,10 @@ function update(dt){
       st.timer-=dt;
       if(st.target&&!st.target.dead){st.x=st.target.x;st.y=st.target.y}
       if(st.timer>0)return true;
-      G.bolts.push({pts:[{x:st.x+rand(-26,26),y:0},{x:st.x,y:st.y}],life:.22,color:st.color||'#ffe9a8'});
+      G.bolts.push({pts:[{x:st.x+rand(-26,26),y:0},{x:st.x+rand(-14,14),y:st.y*.45},
+        {x:st.x,y:st.y}],life:.3,color:st.color||'#E8C98A',width:7,pillar:true});
+      addScorch(st.x,st.y,(st.r||54)*.85);
+      burst(st.x,st.y,'#E8C98A',18,230,{shape:'spark'});
       explode(st.x,st.y,st.r||54,st.dmg||36*stageMul(),st.color||'#ffe9a8',true,st.source);
       /* 九霄雷狱：引雷落点再跳连锁闪电 */
       if(st.mark&&hasSynergy('thunderPrison')){
@@ -2259,8 +2621,10 @@ function update(dt){
       var novaR=185+14*skillLv('nova')+34*subLv('novaWide'),novaY=barrierY()-96;
       var inNova=G.enemies.filter(function(e){return !e.dead&&Math.hypot(e.x-W/2,e.y-novaY)<novaR+e.r});
       if(inNova.length){
-        G.rings.push({x:W/2,y:novaY,r:16,max:novaR,life:.5,color:'#a8dcf0'});
-        burst(W/2,novaY,'#a8dcf0',30,210);
+        G.rings.push({x:W/2,y:novaY,r:16,max:novaR,life:.5,color:'#9FB8BC'});
+        G.rings.push({x:W/2,y:novaY,r:8,max:novaR*.62,life:.42,color:'#DCE8E2'});
+        burst(W/2,novaY,'#B9CFC9',46,250,{shape:'shard',grav:190});
+        burst(W/2,novaY,'#EFE6CC',16,160,{shape:'spark'});
         G.texts.push({x:W/2,y:novaY-novaR*.55,vy:-30,life:1.05,str:'霜冻新星！',crit:true,color:'#a8dcf0'});
         inNova.slice().forEach(function(e){
           if(e.dead)return;
@@ -2315,7 +2679,8 @@ function update(dt){
     if(G.xuanbingTimer<=0){
       var nearGate=G.enemies.filter(function(e){return !e.dead&&e.y>barrierY()-190});
       if(nearGate.length){
-        G.rings.push({x:W/2,y:barrierY()-70,r:18,max:W*.55,life:.5,color:'#a8dcf0'});
+        G.rings.push({x:W/2,y:barrierY()-70,r:18,max:W*.55,life:.5,color:'#9FB8BC'});
+        burst(W/2,barrierY()-70,'#B9CFC9',30,210,{shape:'shard',grav:170});
         G.texts.push({x:W/2,y:barrierY()-128,vy:-28,life:1.1,str:'玄冰镜 · 寒潮冻结！',crit:true,color:'#a8dcf0'});
         nearGate.forEach(function(e){
           if(e.type==='boss'||e.type==='elite'){e.slowT=Math.max(e.slowT,1.6);e.slowMul=.4}
@@ -2368,9 +2733,17 @@ function update(dt){
     if(e.dead)return;
     e.flash=Math.max(0,e.flash-dt);
     if(e.burn>0){e.burn-=dt;
-      if(e.burnSource)G.damageBy[e.burnSource]=(G.damageBy[e.burnSource]||0)+Math.min(e.burnDps*dt,Math.max(0,e.hp));
-      e.hp-=e.burnDps*dt;
-      if(Math.random()<dt*14)G.particles.push({x:e.x+rand(-e.r,e.r)*.6,y:e.y,vx:0,vy:-60,life:.4,max:.4,color:'#f28a3c',r:2.6});
+      var burnDmg=e.burnDps*dt;
+      if(e.shield>0){
+        var bAbs=Math.min(e.shield,burnDmg);
+        e.shield-=bAbs;burnDmg-=bAbs;
+        if(e.shield<=0)breakChapterShield(e);
+      }
+      if(burnDmg>0){
+        if(e.burnSource)G.damageBy[e.burnSource]=(G.damageBy[e.burnSource]||0)+Math.min(burnDmg,Math.max(0,e.hp));
+        e.hp-=burnDmg;
+      }
+      if(Math.random()<dt*22)addParticle(e.x+rand(-e.r,e.r)*.6,e.y,rand(-16,16),-78,.45,'#C97A3E',2.8,'flame',-90);
       if(e.hp<=0){killEnemy(e);return}}
     e.iceFireCd=Math.max(0,e.iceFireCd-dt);
     if(hasSynergy('iceFire')&&e.burn>0&&e.freeze>0&&e.iceFireCd<=0){
@@ -2383,6 +2756,7 @@ function update(dt){
     }
     if(e.slowT>0)e.slowT-=dt;
     var sp=e.speed*(1-iceSlow)*(e.slowT>0?e.slowMul:1);
+    if(G.windT>0)sp*=e.type==='fast'?1.45:1.22;
     if(e.freeze>0){e.freeze-=dt;sp=0}
     /* boss affixes */
     if(e.type==='boss'){
@@ -2481,9 +2855,21 @@ function update(dt){
       var spd=Math.hypot(s.vx,s.vy),na=cur+clamp(diff,-7*dt,7*dt);
       s.vx=Math.cos(na)*spd;s.vy=Math.sin(na)*spd;
     }
-    s.x+=s.vx*dt;s.y+=s.vy*dt;
-    if(s.kind==='fire'&&Math.random()<.8)
-      G.particles.push({x:s.x,y:s.y,vx:rand(-20,20),vy:rand(-10,40),life:.35,max:.35,color:'#f28a3c',r:3});
+    s.trail=s.trail||[];
+    s.trail.push({x:s.x,y:s.y});
+    if(s.trail.length>11)s.trail.shift();
+    var moveMul=1;
+    if((s.kind==='sword'||s.kind==='discipleSword')&&G.miasma.length){
+      for(var mzI=0;mzI<G.miasma.length;mzI++){
+        if(Math.hypot(s.x-G.miasma[mzI].x,s.y-G.miasma[mzI].y)<G.miasma[mzI].r){
+          moveMul=.55; /* 瘴气滞剑：flying swords drag inside the pool */
+          break;
+        }
+      }
+    }
+    s.x+=s.vx*dt*moveMul;s.y+=s.vy*dt*moveMul;
+    if(s.kind==='fire'&&Math.random()<.9)
+      addParticle(s.x,s.y,rand(-24,24),rand(-16,30),.4,'#C97A3E',3.2,'flame',-70);
     for(var k=0;k<G.enemies.length;k++){
       var e=G.enemies[k];
       if(e.dead||s.hitSet.indexOf(e)>=0)continue;
@@ -2531,6 +2917,22 @@ function update(dt){
   /* zones */
   G.zones=G.zones.filter(function(z){
     z.life-=dt;
+    if(z.source&&z.source.indexOf('火法')>=0&&G.miasma.length){
+      G.miasma=G.miasma.filter(function(mz){
+        var overlap=z.shape==='wall'
+          ?(Math.abs(mz.x-z.x)<z.w/2+mz.r*.6&&Math.abs(mz.y-z.y)<z.h/2+mz.r*.7)
+          :Math.hypot(mz.x-z.x,mz.y-z.y)<z.r+mz.r*.7;
+        if(overlap){
+          mz.life-=dt*3.2;
+          if(Math.random()<dt*9)burst(mz.x,mz.y,'#f2a65a',3,90);
+          if(mz.life<=0){
+            G.texts.push({x:mz.x,y:mz.y-24,vy:-32,life:.9,str:'焚瘴',crit:true,color:'#f2a65a'});
+            return false;
+          }
+        }
+        return mz.life>0;
+      });
+    }
     G.enemies.slice().forEach(function(e){
       if(e.dead)return;
       var inside=z.shape==='wall'
@@ -2539,14 +2941,23 @@ function update(dt){
       if(inside){e.burn=Math.max(e.burn,.6);e.burnDps=z.dps*trialSchoolMul(z.source);e.burnSource=z.source}
     });
     if(z.shape==='wall'){
-      if(Math.random()<dt*40)G.particles.push({x:z.x+rand(-z.w,z.w)/2,y:z.y+rand(-6,10),vx:rand(-14,14),vy:-95,life:.5,max:.5,color:choice(['#f28a3c','#e05545','#ffe9a8']),r:3.2});
-    }else if(Math.random()<dt*22)G.particles.push({x:z.x+rand(-z.r,z.r)*.8,y:z.y+rand(-8,8),vx:0,vy:-70,life:.45,max:.45,color:choice(['#f28a3c','#e05545','#ffe9a8']),r:2.8});
+      if(Math.random()<dt*55)addParticle(z.x+rand(-z.w,z.w)/2,z.y+rand(-6,10),rand(-16,16),-112,.55,
+        choice(['#C97A3E','#A63A2C','#E8C98A']),3.4,'flame',-110);
+      if(Math.random()<dt*2.2)addScorch(z.x+rand(-z.w,z.w)/2,z.y+8,rand(16,30));
+    }else{
+      if(Math.random()<dt*34)addParticle(z.x+rand(-z.r,z.r)*.8,z.y+rand(-8,8),rand(-14,14),-88,.5,
+        choice(['#C97A3E','#A63A2C','#E8C98A']),3,'flame',-100);
+      if(Math.random()<dt*1.6)addScorch(z.x+rand(-z.r,z.r)*.6,z.y+6,rand(14,26));
+    }
     return z.life>0;
   });
   /* soul orbs stream up into the XP bar (HUD top-right), not the player */
   var xpTx=W*.74,xpTy=-34;
   G.orbs=G.orbs.filter(function(o){
     o.t+=dt;
+    o.trail=o.trail||[];
+    o.trail.push({x:o.x,y:o.y});
+    if(o.trail.length>9)o.trail.shift();
     if(o.t<.26){o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=240*dt}
     else{
       var dx=xpTx-o.x,dy=xpTy-o.y,d=Math.hypot(dx,dy)||1,sp=470+o.t*780;
@@ -2557,13 +2968,18 @@ function update(dt){
     return true;
   });
   /* fx */
-  G.particles=G.particles.filter(function(p){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=150*dt;return p.life>0});
+  stepParticles(dt);
+  G.scorch=G.scorch.filter(function(m){m.life-=dt;return m.life>0});
+  G.swordMarks=G.swordMarks.filter(function(m){m.life-=dt;return m.life>0});
   G.texts=G.texts.filter(function(t){t.life-=dt;t.y+=t.vy*dt;
     if(t.pop)t.pop=Math.max(0,t.pop-dt*5);return t.life>0});
   G.bolts=G.bolts.filter(function(b){b.life-=dt;return b.life>0});
   G.rings=G.rings.filter(function(r){r.life-=dt;r.r+=(r.max-r.r)*dt*9;return r.life>0});
   G.clouds.forEach(function(c){c.x+=dt*.008*c.s;if(c.x>1.25)c.x=-.25});
-  if(G.particles.length>320)G.particles.splice(0,G.particles.length-320);
+  if(G.particles.length>fxCap()){
+    var excessP=G.particles.splice(0,G.particles.length-fxCap());
+    excessP.forEach(function(p){if(G.particlePool.length<640)G.particlePool.push(p)});
+  }
   if(G.rings.length>48)G.rings.splice(0,G.rings.length-48);
   if(G.texts.length>44){
     for(var ti=G.texts.length-1;ti>=0&&G.texts.length>44;ti--)
@@ -2605,7 +3021,10 @@ function hurtBarrier(dmg,e){
   G.barrierDamageBy[e.type]=(G.barrierDamageBy[e.type]||0)+dmg;
   G.barrierDamageTotal+=dmg;
   burst(e.x,barrierY(),'#a7e8c9',18,200);
-  if(e.type==='bomber')explode(e.x,barrierY()-8,66,0,'#f28a3c',false);
+  if(e.type==='bomber'){
+    explode(e.x,barrierY()-8,66,0,'#f28a3c',false);
+    spawnMiasma(e.x,barrierY()-30,e.burn>0);
+  }
   if(e.type==='tank'&&e.chargeState===2)G.shake=Math.max(G.shake,4);
   G.texts.push({x:e.x,y:barrierY()-16,vy:-40,life:1,str:'结界 -'+dmg,crit:true,color:'#ff9a7a'});
   sfx('hurt');
@@ -2613,7 +3032,7 @@ function hurtBarrier(dmg,e){
   if(G.barrier<=0){
     G.barrier=0;
     /* rescue: only when barrier first hits zero, once per run, never on the first ever run */
-    if(!G.isFirstGame&&!G.rescueUsed&&G.adCount<4){G.state='rescue';openRescue()}
+    if(!G.isFirstGame&&!G.rescueUsed&&G.adCount<AD_CAP){G.state='rescue';openRescue()}
     else loseGame();
   }
   updateHud();
@@ -2621,7 +3040,7 @@ function hurtBarrier(dmg,e){
 function startWave(w){
   G.wave=w;G.waveState='fighting';G.warnFx=null;
   G.spawnQueue=buildSpawnPlan(w,buildWave(w));G.spawnTimer=0;
-  if(w===1)banner('第 一 波','妖 兽 夜 袭 山 门 · 共 十 五 波');
+  if(w===1)banner('第 一 波',chapterMechanic(G.stage).name+' · '+chapterMechanic(G.stage).desc);
   if(w===8){
     G.tribTimer=2.2;
     G.tribWarn.forEach(function(z,i){G.tribStrikes.push({x:z.x,y:z.y,timer:.25+i*.3})});
@@ -2644,6 +3063,47 @@ function draw(){
   if(G&&G.shake>0)ctx.translate(rand(-G.shake,G.shake),rand(-G.shake,G.shake));
   drawScene();
   if(G){
+    (G.scorch||[]).forEach(function(m){
+      var sa=clamp(m.life/m.maxLife,0,1)*.5;
+      ctx.fillStyle='rgba(18,14,10,'+sa+')';
+      ctx.beginPath();ctx.ellipse(m.x,m.y,m.r,m.r*.42,0,0,6.29);ctx.fill();
+      ctx.strokeStyle='rgba(166,58,44,'+(sa*.8)+')';ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.ellipse(m.x,m.y,m.r*.72,m.r*.3,0,0,6.29);ctx.stroke();
+    });
+    (G.swordMarks||[]).forEach(function(m){
+      var ma=clamp(m.life/m.maxLife,0,1);
+      ctx.strokeStyle='rgba(20,26,22,'+(ma*.85)+')';ctx.lineWidth=2.6;ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(m.x-Math.cos(m.ang)*m.len/2,m.y-Math.sin(m.ang)*m.len/2);
+      ctx.lineTo(m.x+Math.cos(m.ang)*m.len/2,m.y+Math.sin(m.ang)*m.len/2);
+      ctx.stroke();
+      ctx.strokeStyle='rgba(201,164,92,'+(ma*.6)+')';ctx.lineWidth=1.2;
+      ctx.beginPath();
+      ctx.moveTo(m.x-Math.cos(m.ang)*m.len/2,m.y-Math.sin(m.ang)*m.len/2+2.5);
+      ctx.lineTo(m.x+Math.cos(m.ang)*m.len/2,m.y+Math.sin(m.ang)*m.len/2+2.5);
+      ctx.stroke();
+    });
+    (G.miasma||[]).forEach(function(z){
+      var pulse=.5+.5*Math.sin(G.time*4+z.x*.05);
+      var mg=ctx.createRadialGradient(z.x,z.y,4,z.x,z.y,z.r);
+      mg.addColorStop(0,'rgba(154,205,106,'+(.30+.12*pulse)+')');
+      mg.addColorStop(.7,'rgba(122,154,74,.22)');
+      mg.addColorStop(1,'rgba(180,138,200,0)');
+      ctx.fillStyle=mg;ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,6.29);ctx.fill();
+      ctx.strokeStyle='rgba(154,205,106,.75)';ctx.lineWidth=2;
+      ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(z.x,z.y,z.r*.92,0,6.29);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='rgba(220,245,190,.92)';ctx.font='700 15px "STKaiti","KaiTi",serif';ctx.textAlign='center';
+      ctx.fillText('瘴',z.x,z.y+5);
+    });
+    if(G.windT>0||G.windWarned){
+      ctx.strokeStyle=G.windT>0?'rgba(205,180,255,.55)':'rgba(205,180,255,.3)';
+      ctx.lineWidth=2.4;ctx.lineCap='round';
+      for(var wi=0;wi<14;wi++){
+        var wx=((wi*83+G.time*300)%(W+90))-45;
+        var wy=30+(wi*67)%Math.max(80,H-140);
+        ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(wx+36,wy+9);ctx.stroke();
+      }
+    }
     G.zones.forEach(function(z){
       if(z.shape==='wall'){
         var wg=ctx.createLinearGradient(0,z.y-z.h,0,z.y+z.h);
@@ -2661,9 +3121,18 @@ function draw(){
         ctx.stroke();
         return;
       }
-      var g=ctx.createRadialGradient(z.x,z.y,4,z.x,z.y,z.r);
-      g.addColorStop(0,'rgba(242,138,60,.42)');g.addColorStop(1,'rgba(224,85,69,0)');
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,6.29);ctx.fill();
+      ctx.fillStyle='rgba(166,58,44,.16)';
+      ctx.beginPath();ctx.ellipse(z.x,z.y,z.r,z.r*.55,0,0,6.29);ctx.fill();
+      for(var fl=0;fl<9;fl++){
+        var flx=z.x-z.r*.8+fl*(z.r*1.6/8);
+        var flh=z.r*(.5+.34*Math.abs(Math.sin(G.time*8+fl*1.7)));
+        ctx.fillStyle=fl%2?'rgba(201,122,62,.62)':'rgba(166,58,44,.58)';
+        ctx.beginPath();
+        ctx.moveTo(flx-7,z.y+z.r*.28);
+        ctx.quadraticCurveTo(flx-3,z.y-flh*.5,flx+Math.sin(G.time*9+fl)*4,z.y-flh);
+        ctx.quadraticCurveTo(flx+5,z.y-flh*.45,flx+7,z.y+z.r*.28);
+        ctx.closePath();ctx.fill();
+      }
     });
     /* tribulation telegraphs: gold = incoming, red ring shrinks to impact */
     (G.tribWarn||[]).forEach(function(z){
@@ -2693,12 +3162,19 @@ function draw(){
     G.ultFx.forEach(drawUltFx);
     G.orbs.forEach(function(o){
       var juling=hasTreasure('juling');
-      ctx.fillStyle=juling?'rgba(255,233,168,.35)':'rgba(114,215,200,.32)';
+      var trail=o.trail||[];
+      for(var ti2=1;ti2<trail.length;ti2++){
+        ctx.strokeStyle=juling?'rgba(201,164,92,'+(ti2/trail.length*.55)+')'
+          :'rgba(143,174,148,'+(ti2/trail.length*.55)+')';
+        ctx.lineWidth=1+ti2/trail.length*2.4;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(trail[ti2-1].x,trail[ti2-1].y);
+        ctx.lineTo(trail[ti2].x,trail[ti2].y);ctx.stroke();
+      }
+      ctx.fillStyle=juling?'rgba(201,164,92,.30)':'rgba(143,174,148,.30)';
       ctx.beginPath();ctx.arc(o.x,o.y,juling?8:7,0,6.29);ctx.fill();
-      ctx.fillStyle=juling?'#ffe9a8':'#a7e8c9';
-      ctx.shadowColor=juling?'#e9b84c':'#37c8a3';ctx.shadowBlur=juling?12:9;
-      ctx.beginPath();ctx.arc(o.x,o.y,juling?4.6:4,0,6.29);ctx.fill();ctx.shadowBlur=0;
-      ctx.fillStyle='#ffffff';
+      ctx.fillStyle=juling?'#E8C98A':'#B9CFC0';
+      ctx.beginPath();ctx.arc(o.x,o.y,juling?4.6:4,0,6.29);ctx.fill();
+      ctx.fillStyle='#F7F0DA';
       ctx.beginPath();ctx.arc(o.x,o.y,1.7,0,6.29);ctx.fill();
     });
     G.bolts.forEach(drawBolt);
@@ -2707,8 +3183,30 @@ function draw(){
       ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,6.29);ctx.stroke();ctx.globalAlpha=1;
     });
     G.particles.forEach(function(p){
-      ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;
-      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();ctx.globalAlpha=1;
+      var pa=clamp(p.life/p.max,0,1);
+      ctx.globalAlpha=pa;ctx.fillStyle=p.color;ctx.strokeStyle=p.color;
+      if(p.shape==='spark'){
+        ctx.lineWidth=1.8;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(p.x-p.vx*.035,p.y-p.vy*.035);
+        ctx.lineTo(p.x,p.y);ctx.stroke();
+      }else if(p.shape==='flame'){
+        ctx.beginPath();
+        ctx.moveTo(p.x-p.r,p.y+p.r);
+        ctx.quadraticCurveTo(p.x-p.r*.4,p.y-p.r*1.6,p.x,p.y-p.r*2.6);
+        ctx.quadraticCurveTo(p.x+p.r*.5,p.y-p.r*1.4,p.x+p.r,p.y+p.r);
+        ctx.closePath();ctx.fill();
+      }else if(p.shape==='shard'){
+        var sa2=Math.atan2(p.vy,p.vx);
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(sa2);
+        ctx.beginPath();ctx.moveTo(p.r*2.2,0);ctx.lineTo(-p.r,p.r*.8);
+        ctx.lineTo(-p.r*.4,0);ctx.lineTo(-p.r,-p.r*.8);ctx.closePath();ctx.fill();
+        ctx.restore();
+      }else if(p.shape==='wisp'){
+        ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*.8,p.r*1.7,0,0,6.29);ctx.fill();
+      }else{
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();
+      }
+      ctx.globalAlpha=1;
     });
     /* ---- atmosphere layer (under damage text so numbers stay readable) ---- */
     if(G.warnFx){
@@ -2721,13 +3219,18 @@ function draw(){
       ctx.fillRect(-20,-20,W+40,H+40);
     }
     if(G.bossIntro>0){
-      var bossE=G.enemies.filter(function(e){return e.type==='boss'&&!e.dead})[0];
       var bEnv=Math.sin(Math.PI*clamp(1-G.bossIntro/1.7,0,1));
-      var bg=ctx.createRadialGradient(bossE?bossE.x:W/2,bossE?bossE.y:110,80,
-        bossE?bossE.x:W/2,bossE?bossE.y:110,330);
-      bg.addColorStop(0,'rgba(4,8,12,0)');
-      bg.addColorStop(1,'rgba(4,8,12,'+(.58*bEnv)+')');
-      ctx.fillStyle=bg;ctx.fillRect(-20,-20,W+40,H+40);
+      ctx.fillStyle='rgba(10,14,12,'+(.42*bEnv)+')';
+      ctx.fillRect(-20,-20,W+40,H+40);
+      /* ink clouds roll in from the top corners */
+      for(var ci=0;ci<9;ci++){
+        var cx2=(ci%3)*W*.42+(ci<3?-30:W*.08)+Math.sin(G.time*2+ci)*8;
+        var cy2=-26+Math.floor(ci/3)*34+bEnv*36;
+        ctx.fillStyle='rgba(16,22,19,'+(.55*bEnv)+')';
+        ctx.beginPath();ctx.ellipse(cx2,cy2,86-ci*4,26,0,0,6.29);ctx.fill();
+        ctx.fillStyle='rgba(38,51,44,'+(.4*bEnv)+')';
+        ctx.beginPath();ctx.ellipse(cx2+34,cy2+12,58,18,0,0,6.29);ctx.fill();
+      }
     }
     if(G.synFx){
       var sp2=clamp(G.synFx.t/G.synFx.dur,0,1),sEnv=Math.sin(Math.PI*sp2);
@@ -2740,6 +3243,14 @@ function draw(){
       sv.addColorStop(0,hexA(G.synFx.color,0));
       sv.addColorStop(1,hexA(G.synFx.color,.30*sEnv));
       ctx.fillStyle=sv;ctx.fillRect(-20,-20,W+40,H+40);
+      if(G.synFx.glyph){
+        ctx.globalAlpha=.20*sEnv;
+        ctx.fillStyle=G.synFx.color;
+        ctx.font='700 '+Math.round(H*.34)+'px "STKaiti","KaiTi",serif';
+        ctx.textAlign='center';
+        ctx.fillText(G.synFx.glyph,W/2,H*.52);
+        ctx.globalAlpha=1;
+      }
     }
     if(G.ultGlow>0){
       var ug=ctx.createRadialGradient(G.ultGlowX,G.ultGlowY,20,G.ultGlowX,G.ultGlowY,ULT_R*1.9);
@@ -2796,6 +3307,9 @@ function drawScene(){
   /* stars */
   ctx.fillStyle='rgba(255,255,255,.55)';
   for(var i=0;i<36;i++){var sx=(i*97)%W,sy=(i*57)%(H*.34);ctx.fillRect(sx,sy,1.6,1.6)}
+  mountain(H*.27,H*.16,theme.far,0.6);
+  ctx.fillStyle='rgba(239,230,204,.10)';
+  ctx.beginPath();ctx.ellipse(W*.3,H*.3,W*.55,13,0,0,6.29);ctx.fill();
   mountain(H*.34,H*.2,theme.far,1.7);
   /* distant pagoda silhouette */
   (function(){
@@ -2807,7 +3321,21 @@ function drawScene(){
     ctx.fillRect(px-1,py-66,2,10);
     ctx.fillStyle='rgba(255,201,106,.9)';ctx.fillRect(px-2.5,py-38,5,6);
   })();
+  mountain(H*.41,H*.15,theme.near,2.9);
+  ctx.fillStyle='rgba(239,230,204,.08)';
+  ctx.beginPath();ctx.ellipse(W*.72,H*.43,W*.5,12,0,0,6.29);ctx.fill();
   mountain(H*.46,H*.17,theme.near,4.2);
+  /* rice-paper grain: deterministic speckles + fibres, no external texture */
+  ctx.fillStyle='rgba(239,230,204,.10)';
+  for(var gi=0;gi<90;gi++){
+    var gx=(gi*67.3)%W,gy=(gi*41.7)%H;
+    ctx.fillRect(gx,gy,1.3,1.3);
+  }
+  ctx.strokeStyle='rgba(239,230,204,.05)';ctx.lineWidth=1;
+  for(var fi=0;fi<26;fi++){
+    var fx0=(fi*53.1)%W,fy0=(fi*71.3)%H;
+    ctx.beginPath();ctx.moveTo(fx0,fy0);ctx.lineTo(fx0+9,fy0+1.5);ctx.stroke();
+  }
   /* mist bands between ridges */
   ctx.fillStyle='rgba(220,240,232,.1)';
   [0.36,0.5].forEach(function(fy,mi){
@@ -2899,8 +3427,16 @@ function drawScene(){
   grad.addColorStop(1,'rgba('+col+',.5)');
   ctx.fillStyle=grad;ctx.fillRect(6,by-46,W-12,54);
   ctx.strokeStyle='rgba('+col+',.95)';ctx.lineWidth=3;
-  ctx.shadowColor='rgba('+col+',.9)';ctx.shadowBlur=12;
-  ctx.beginPath();ctx.moveTo(6,by);ctx.lineTo(W-6,by);ctx.stroke();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.moveTo(6,by);ctx.lineTo(W-6,by);ctx.stroke();
+  if(G&&G.barrierShield>0){
+    for(var arcI=0;arcI<3;arcI++){
+      var arcP=((G.time*.55+arcI/3)%1);
+      ctx.strokeStyle='rgba(201,164,92,'+(.55*(1-arcP))+')';ctx.lineWidth=2.2;
+      ctx.beginPath();
+      ctx.ellipse(W/2,by+16,W*(.2+.3*arcP),26+44*arcP,0,Math.PI*1.08,Math.PI*1.92);
+      ctx.stroke();
+    }
+  }
   /* runes */
   ctx.fillStyle='rgba(243,229,187,.85)';ctx.font='12px "STKaiti","KaiTi",serif';ctx.textAlign='center';
   var runes='天地玄黄宇宙洪荒日月盈昃辰宿列张';
@@ -2917,18 +3453,18 @@ function roundRect(x,y,w,h,r){
 }
 function drawGate(by){
   var cx=W/2,gy=by+8;
-  ctx.fillStyle='#3a2a1c';
+  ctx.fillStyle='#2A2018';
   ctx.fillRect(cx-118,gy-6,15,58);ctx.fillRect(cx+103,gy-6,15,58);
   ctx.fillRect(cx-66,gy+2,11,50);ctx.fillRect(cx+55,gy+2,11,50);
   /* roofs */
-  ctx.fillStyle='#173f3a';
+  ctx.fillStyle='#1E2A24';
   roof(cx,gy-16,150);roof(cx,gy+8,104);
-  ctx.strokeStyle='#c9a24b';ctx.lineWidth=2;
+  ctx.strokeStyle='#A87F3F';ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(cx-150,gy-8);ctx.quadraticCurveTo(cx,gy-30,cx+150,gy-8);ctx.stroke();
   /* plaque */
-  ctx.fillStyle='#f3e5bb';roundRect(cx-44,gy-4,88,26,5);ctx.fill();
-  ctx.strokeStyle='#a07c2c';ctx.lineWidth=1.5;roundRect(cx-44,gy-4,88,26,5);ctx.stroke();
-  ctx.fillStyle='#173f3a';ctx.font='700 17px "STKaiti","KaiTi",serif';ctx.textAlign='center';
+  ctx.fillStyle='#EFE6CC';roundRect(cx-44,gy-4,88,26,3);ctx.fill();
+  ctx.strokeStyle='#A87F3F';ctx.lineWidth=1.5;roundRect(cx-44,gy-4,88,26,3);ctx.stroke();
+  ctx.fillStyle='#26332C';ctx.font='700 17px "STKaiti","KaiTi",serif';ctx.textAlign='center';
   ctx.fillText('青 云 宗',cx,gy+15);
 }
 function roof(cx,y,half){
@@ -2942,7 +3478,7 @@ function drawPlayer(){
   var x=G.player.x,y=playerY(),t=G.time;
   var bob=Math.sin(t*2.2)*2.5;
   /* casting circle */
-  var col='#a7e8c9';
+  var col='#C9A45C';
   ctx.strokeStyle=col;ctx.globalAlpha=.65;ctx.lineWidth=2;
   ctx.beginPath();ctx.ellipse(x,y+26,44,13,0,0,6.29);ctx.stroke();
   ctx.globalAlpha=.35;
@@ -2953,19 +3489,34 @@ function drawPlayer(){
     ctx.fillStyle=col;ctx.beginPath();
     ctx.arc(x+Math.cos(a)*44,y+26+Math.sin(a)*13,2.2,0,6.29);ctx.fill();
   }
+  /* vermilion ribbons streaming behind the robe */
+  ctx.strokeStyle='#A63A2C';ctx.lineWidth=4;ctx.lineCap='round';
+  for(var rb=-1;rb<=1;rb+=2){
+    ctx.beginPath();ctx.moveTo(x+rb*10,y-14+bob);
+    ctx.quadraticCurveTo(x+rb*30,y+2+Math.sin(t*3.4+rb)*5,
+      x+rb*42,y+18+Math.cos(t*2.8+rb)*6);
+    ctx.stroke();
+  }
   /* robe */
-  ctx.fillStyle='#eef3e6';
+  ctx.fillStyle='#EFE6CC';
   ctx.beginPath();ctx.moveTo(x,y-22+bob);
   ctx.quadraticCurveTo(x+19,y+2+bob,x+23,y+26);
   ctx.lineTo(x-23,y+26);
   ctx.quadraticCurveTo(x-19,y+2+bob,x,y-22+bob);ctx.fill();
-  ctx.fillStyle='#1d6a5e';
+  ctx.fillStyle='#26332C';
   ctx.beginPath();ctx.moveTo(x,y-22+bob);ctx.lineTo(x+10,y+2+bob);ctx.lineTo(x,y+10+bob);ctx.lineTo(x-10,y+2+bob);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#c9a24b';ctx.fillRect(x-13,y+8+bob,26,4);
-  /* sleeves / arms raised casting */
-  ctx.strokeStyle='#eef3e6';ctx.lineWidth=9;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x-8,y-8+bob);ctx.lineTo(x-24,y-24+bob+Math.sin(t*3)*2);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(x+8,y-8+bob);ctx.lineTo(x+24,y-24+bob+Math.cos(t*3)*2);ctx.stroke();
+  ctx.fillStyle='#A87F3F';ctx.fillRect(x-13,y+8+bob,26,4);
+  /* wide sleeves raised casting, cloth tails trailing with the motion */
+  ctx.strokeStyle='#EFE6CC';ctx.lineWidth=10;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x-8,y-8+bob);
+  ctx.quadraticCurveTo(x-20,y-18+bob,x-25,y-26+bob+Math.sin(t*3)*2.5);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+8,y-8+bob);
+  ctx.quadraticCurveTo(x+20,y-18+bob,x+25,y-26+bob+Math.cos(t*3)*2.5);ctx.stroke();
+  ctx.strokeStyle='rgba(239,230,204,.8)';ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(x-22,y-14+bob);
+  ctx.quadraticCurveTo(x-30,y-2+Math.sin(t*3.6)*4,x-34,y+10+Math.cos(t*3)*4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+22,y-14+bob);
+  ctx.quadraticCurveTo(x+30,y-2+Math.cos(t*3.6)*4,x+34,y+10+Math.sin(t*3)*4);ctx.stroke();
   /* head */
   ctx.fillStyle='#f2cfae';ctx.beginPath();ctx.arc(x,y-32+bob,12,0,6.29);ctx.fill();
   ctx.fillStyle='#22302c';
@@ -2979,12 +3530,10 @@ function drawPlayer(){
   var ultPct=clamp(G.ultCharge/ULT_NEED,0,1);
   ctx.strokeStyle='rgba(231,226,207,.25)';ctx.lineWidth=4;ctx.lineCap='round';
   ctx.beginPath();ctx.arc(x,y-58+bob,15,Math.PI*.85,Math.PI*2.15);ctx.stroke();
-  ctx.strokeStyle=ultPct>=1?'#F5D58A':'#D9AD58';
-  ctx.shadowColor='#D9AD58';ctx.shadowBlur=ultPct>=1?10:0;
+  ctx.strokeStyle=ultPct>=1?'#A63A2C':'#A87F3F';ctx.lineWidth=ultPct>=1?5:4;
   ctx.beginPath();ctx.arc(x,y-58+bob,15,Math.PI*.85,Math.PI*(.85+1.3*ultPct));ctx.stroke();
-  ctx.shadowBlur=0;
   if(ultPct>=1){
-    ctx.fillStyle='#F5D58A';ctx.font='800 11px "PingFang SC",sans-serif';ctx.textAlign='center';
+    ctx.fillStyle='#E8C98A';ctx.font='800 11px "PingFang SC",sans-serif';ctx.textAlign='center';
     ctx.fillText('万剑待发',x,y-80+bob);
   }
   /* orbiting swords */
@@ -2992,7 +3541,7 @@ function drawPlayer(){
   for(var s=0;s<n;s++){
     var oa=G.player.orbit+s*(6.28/n);
     var sx=x+Math.cos(oa)*36,sy=y-18+bob+Math.sin(oa)*15;
-    drawSwordShape(sx,sy,oa+Math.PI/2,15,hasSynergy('thunderSword')?'#e2d4ff':hasSynergy('iceFire')?'#ffd9b0':'#dff2e4');
+    drawSwordShape(sx,sy,oa+Math.PI/2,15,hasSynergy('thunderSword')?'#CFC4D8':hasSynergy('iceFire')?'#E8C9A0':'#EFE6CC');
   }
 }
 function drawDisciples(){
@@ -3010,11 +3559,20 @@ function drawDisciples(){
     ctx.quadraticCurveTo(x+14,y+2+bob,x+16,y+20);ctx.lineTo(x-16,y+20);
     ctx.quadraticCurveTo(x-14,y+2+bob,x,y-16+bob);ctx.fill();
     ctx.fillStyle='#f3e5bb';ctx.fillRect(x-9,y+5+bob,18,3.4);
-    /* raised arm casting */
+    /* raised arm casting, sleeve tail + ribbon streaming */
     ctx.strokeStyle=sp.d.robe;ctx.lineWidth=7;ctx.lineCap='round';
     var dir=i===0?-1:1;
     ctx.beginPath();ctx.moveTo(x+dir*6,y-6+bob);
-    ctx.lineTo(x+dir*17,y-19+bob+Math.sin(G.time*3.2+i)*2);ctx.stroke();
+    ctx.quadraticCurveTo(x+dir*13,y-14+bob,
+      x+dir*18,y-20+bob+Math.sin(G.time*3.2+i)*2);ctx.stroke();
+    ctx.strokeStyle='rgba(239,230,204,.75)';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(x+dir*14,y-10+bob);
+    ctx.quadraticCurveTo(x+dir*22,y+Math.sin(G.time*3.8+i)*3,
+      x+dir*26,y+12+Math.cos(G.time*3+i)*3);ctx.stroke();
+    ctx.strokeStyle='#A63A2C';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(x-dir*7,y-10+bob);
+    ctx.quadraticCurveTo(x-dir*18,y+Math.cos(G.time*3.4+i)*4,
+      x-dir*24,y+13+Math.sin(G.time*2.9+i)*4);ctx.stroke();
     /* head */
     ctx.fillStyle='#f2cfae';ctx.beginPath();ctx.arc(x,y-24+bob,9,0,6.29);ctx.fill();
     ctx.fillStyle='#22302c';
@@ -3027,7 +3585,7 @@ function drawDisciples(){
     else{
       ctx.save();ctx.translate(ox,oy);ctx.rotate(Math.sin(G.time*4)*.25);
       ctx.fillStyle='#f3e5bb';roundRect(-5,-9,10,18,2);ctx.fill();
-      ctx.fillStyle='#6a4a9e';ctx.font='700 11px "STKaiti","KaiTi",serif';ctx.textAlign='center';
+      ctx.fillStyle='#66587A';ctx.font='700 11px "STKaiti","KaiTi",serif';ctx.textAlign='center';
       ctx.fillText('雷',0,4);ctx.restore();
     }
     /* name + level */
@@ -3039,22 +3597,22 @@ function drawDisciples(){
 }
 function drawSwordShape(x,y,ang,len,color){
   ctx.save();ctx.translate(x,y);ctx.rotate(ang);
-  ctx.shadowColor=color;ctx.shadowBlur=7;
   ctx.fillStyle=color;
   ctx.beginPath();ctx.moveTo(0,-len);ctx.lineTo(2.4,2);ctx.lineTo(0,5);ctx.lineTo(-2.4,2);ctx.closePath();ctx.fill();
-  ctx.shadowBlur=0;ctx.fillStyle='#c9a24b';ctx.fillRect(-5,4,10,2.6);
-  ctx.fillStyle='#5c422a';ctx.fillRect(-1.6,6.6,3.2,6);
+  ctx.strokeStyle='rgba(28,38,34,.75)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,-len);ctx.lineTo(0,4);ctx.stroke();
+  ctx.fillStyle='#A87F3F';ctx.fillRect(-5,4,10,2.6);
+  ctx.fillStyle='#4A3623';ctx.fillRect(-1.6,6.6,3.2,6);
   ctx.restore();
 }
 function drawSword(s){
   if(s.kind==='wave'){
     ctx.save();
-    ctx.shadowColor='#a7e8c9';ctx.shadowBlur=14;
-    ctx.strokeStyle='rgba(220,255,235,.95)';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.strokeStyle='rgba(242,234,210,.95)';ctx.lineWidth=4;ctx.lineCap='round';
     ctx.beginPath();
     ctx.ellipse(W/2,s.y+34,W*.4,44,0,Math.PI*1.12,Math.PI*1.88);
     ctx.stroke();
-    ctx.strokeStyle='rgba(87,216,180,.55)';ctx.lineWidth=11;
+    ctx.strokeStyle='rgba(95,138,118,.45)';ctx.lineWidth=10;
     ctx.beginPath();
     ctx.ellipse(W/2,s.y+40,W*.4,44,0,Math.PI*1.16,Math.PI*1.84);
     ctx.stroke();
@@ -3062,30 +3620,58 @@ function drawSword(s){
     return;
   }
   var ang=Math.atan2(s.vy,s.vx)+Math.PI/2;
+  /* fading sword-light trail */
+  var sTrail=s.trail||[];
+  for(var sti=1;sti<sTrail.length;sti++){
+    var sta=sti/sTrail.length;
+    ctx.strokeStyle=s.kind==='fire'
+      ?'rgba(201,122,62,'+(sta*.6)+')'
+      :'rgba(201,164,92,'+(sta*.65)+')';
+    ctx.lineWidth=1+sta*3.2;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(sTrail[sti-1].x,sTrail[sti-1].y);
+    ctx.lineTo(sTrail[sti].x,sTrail[sti].y);ctx.stroke();
+  }
   if(s.kind==='fire'){
-    ctx.fillStyle='rgba(242,138,60,.35)';ctx.beginPath();ctx.arc(s.x,s.y,15,0,6.29);ctx.fill();
-    ctx.fillStyle='#f28a3c';ctx.shadowColor='#f28a3c';ctx.shadowBlur=14;
-    ctx.beginPath();ctx.arc(s.x,s.y,9,0,6.29);ctx.fill();ctx.shadowBlur=0;
-    ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(s.x,s.y,4.5,0,6.29);ctx.fill();
+    ctx.fillStyle='rgba(201,122,62,.30)';ctx.beginPath();ctx.arc(s.x,s.y,15,0,6.29);ctx.fill();
+    ctx.fillStyle='#C97A3E';
+    ctx.beginPath();
+    ctx.moveTo(s.x-8,s.y+8);
+    ctx.quadraticCurveTo(s.x-6,s.y-8,s.x,s.y-17);
+    ctx.quadraticCurveTo(s.x+7,s.y-7,s.x+8,s.y+8);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle='#E8C98A';ctx.beginPath();ctx.arc(s.x,s.y+2,4.5,0,6.29);ctx.fill();
   }else{
-    ctx.strokeStyle=s.kind==='discipleSword'?'rgba(167,232,201,.55)':'rgba(190,240,215,.4)';ctx.lineWidth=3;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(s.x-s.vx*.032,s.y-s.vy*.032);ctx.lineTo(s.x,s.y);ctx.stroke();
-    drawSwordShape(s.x,s.y,ang,s.kind==='discipleSword'?18:26,s.kind==='discipleSword'?'#c9f2dc':'#eaf7ee');
+    drawSwordShape(s.x,s.y,ang,s.kind==='discipleSword'?18:26,
+      s.kind==='discipleSword'?'#DCE8D8':'#F2EAD2');
   }
 }
 function drawUltFx(f){
   if(f.t<0)return;
   var ang=Math.atan2(f.ty-f.sy,f.tx-f.sx)+Math.PI/2;
-  ctx.strokeStyle='rgba(255,233,168,.45)';ctx.lineWidth=3;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(f.x-(f.tx-f.sx)*.12,f.y-(f.ty-f.sy)*.12);ctx.lineTo(f.x,f.y);ctx.stroke();
-  drawSwordShape(f.x,f.y,ang,19,'#fff3cf');
+  ctx.strokeStyle='rgba(201,164,92,.30)';ctx.lineWidth=5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(f.x-(f.tx-f.sx)*.3,f.y-(f.ty-f.sy)*.3);ctx.lineTo(f.x,f.y);ctx.stroke();
+  ctx.strokeStyle='rgba(242,234,210,.75)';ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(f.x-(f.tx-f.sx)*.18,f.y-(f.ty-f.sy)*.18);ctx.lineTo(f.x,f.y);ctx.stroke();
+  drawSwordShape(f.x,f.y,ang,19,'#F2EAD2');
 }
 function drawBolt(b){
-  ctx.save();ctx.globalAlpha=clamp(b.life*5,0,1);
+  ctx.save();ctx.globalAlpha=clamp(b.life*4,0,1);
+  var baseW=b.width||4;
+  /* forked side branches off each segment midpoint */
+  ctx.strokeStyle=b.color;ctx.lineWidth=1.6;ctx.lineCap='round';
+  for(var bi=1;bi<b.pts.length;bi++){
+    var bp=b.pts[bi],bq=b.pts[bi-1];
+    var bmx=(bp.x+bq.x)/2,bmy=(bp.y+bq.y)/2;
+    var bdir=((bi*37)%2)?1:-1;
+    ctx.beginPath();ctx.moveTo(bmx,bmy);
+    ctx.lineTo(bmx+bdir*rand(14,30),bmy+rand(10,26));
+    ctx.lineTo(bmx+bdir*rand(26,44),bmy+rand(26,48));
+    ctx.stroke();
+  }
   for(var pass=0;pass<2;pass++){
-    ctx.strokeStyle=pass===0?'rgba(255,255,255,.9)':b.color;
-    ctx.lineWidth=pass===0?1.8:4;ctx.shadowColor=b.color;ctx.shadowBlur=pass===0?0:12;
-    ctx.lineJoin='round';ctx.beginPath();
+    ctx.strokeStyle=pass===0?'rgba(247,240,218,.95)':b.color;
+    ctx.lineWidth=pass===0?Math.max(1.6,baseW*.42):baseW;
+    ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
     for(var i=0;i<b.pts.length;i++){
       var p=b.pts[i];
       if(i===0)ctx.moveTo(p.x,p.y);
@@ -3117,7 +3703,7 @@ function drawEnemy(e){
   }
   /* fast demon speed streaks */
   if(e.type==='fast'){
-    ctx.strokeStyle='rgba(205,180,255,.55)';ctx.lineWidth=2.4;ctx.lineCap='round';
+    ctx.strokeStyle='rgba(220,214,196,.55)';ctx.lineWidth=2.4;ctx.lineCap='round';
     for(var fs=-1;fs<=1;fs++){
       ctx.beginPath();ctx.moveTo(e.x+fs*r*.55,e.y-r-4-Math.abs(fs)*4);
       ctx.lineTo(e.x+fs*r*.55,e.y-r-20-Math.abs(fs)*4);ctx.stroke();
@@ -3129,8 +3715,9 @@ function drawEnemy(e){
     ctx.beginPath();ctx.arc(e.x,e.y,r*1.22,0,6.29);ctx.stroke();
   }
   if(e.shield>0){
-    ctx.fillStyle='rgba(160,130,255,.16)';ctx.beginPath();ctx.arc(e.x,e.y,r*1.32,0,6.29);ctx.fill();
-    ctx.strokeStyle='rgba(205,180,255,.9)';ctx.lineWidth=2.5;
+    var shieldCol=e.chapterShield>0?'143,174,148':'201,164,92';
+    ctx.fillStyle='rgba('+shieldCol+',.16)';ctx.beginPath();ctx.arc(e.x,e.y,r*1.32,0,6.29);ctx.fill();
+    ctx.strokeStyle='rgba('+shieldCol+',.92)';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(e.x,e.y,r*1.32,G.time*1.6,G.time*1.6+4.4);ctx.stroke();
     ctx.beginPath();ctx.arc(e.x,e.y,r*1.32,G.time*1.6+4.8,G.time*1.6+6.1);ctx.stroke();
   }
@@ -3155,9 +3742,13 @@ function drawEnemy(e){
   ctx.beginPath();ctx.ellipse(0,0,r,r*1.02,0,0,6.29);ctx.fill();
   ctx.fillStyle=e.flash>0?'#fff':t.dark;
   ctx.globalAlpha=.35;ctx.beginPath();ctx.ellipse(0,r*.45,r*.72,r*.5,0,0,6.29);ctx.fill();ctx.globalAlpha=1;
-  /* belly */
-  ctx.fillStyle='rgba(253,246,224,.75)';
-  ctx.beginPath();ctx.ellipse(0,r*.34,r*.48,r*.42,0,0,6.29);ctx.fill();
+  /* pale rim light so the silhouette separates from the dark ground */
+  ctx.strokeStyle='rgba(239,230,204,.5)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(0,0,r,r*1.02,0,Math.PI*1.08,Math.PI*1.62);ctx.stroke();
+  /* belly: the one muted type-accent patch on the ink silhouette */
+  ctx.fillStyle=e.flash>0?'#fff':(t.accent||'#8A9A84');
+  ctx.globalAlpha=e.flash>0?1:.82;
+  ctx.beginPath();ctx.ellipse(0,r*.34,r*.48,r*.42,0,0,6.29);ctx.fill();ctx.globalAlpha=1;
   if(e.type==='tank'){
     /* iron chest plate: reads as the siege unit */
     ctx.fillStyle=e.chargeState===1?'#8a4a2c':'#5c5c66';
@@ -3220,10 +3811,30 @@ function drawEnemy(e){
   ctx.beginPath();ctx.moveTo(-r*.85,-r*.05);ctx.lineTo(-r*1.12,r*.42+swing);ctx.stroke();
   ctx.beginPath();ctx.moveTo(r*.85,-r*.05);ctx.lineTo(r*1.12,r*.42-swing);ctx.stroke();
   if(e.freeze>0){
-    ctx.strokeStyle='rgba(200,240,255,.9)';ctx.lineWidth=2;
+    ctx.fillStyle='rgba(185,207,201,.28)';
+    ctx.beginPath();ctx.ellipse(0,0,r*1.08,r*1.12,0,0,6.29);ctx.fill();
+    ctx.strokeStyle='rgba(220,232,226,.95)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(0,0,r*1.12,0,6.29);ctx.stroke();
+    /* ice cracks spidering across the shell */
+    ctx.lineWidth=1.6;
+    for(var ck=0;ck<5;ck++){
+      var ca=ck*1.27+e.wobble*.1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ca)*r*.2,Math.sin(ca)*r*.2);
+      ctx.lineTo(Math.cos(ca+.4)*r*.62,Math.sin(ca+.4)*r*.62);
+      ctx.lineTo(Math.cos(ca+.15)*r*1.02,Math.sin(ca+.15)*r*1.02);
+      ctx.stroke();
+    }
   }
   ctx.restore();
+  /* shield bar (chapter shield / boss shield) above the hp bar */
+  if(e.shield>0&&e.type!=='boss'){
+    var sw2=Math.max(30,r*1.7),sMax=e.chapterShield>0?e.chapterShield:e.maxHp*.08;
+    var sPct=clamp(e.shield/sMax,0,1);
+    ctx.fillStyle='rgba(0,0,0,.5)';roundRect(e.x-sw2/2,e.y-r-21,sw2,5,2.5);ctx.fill();
+    ctx.fillStyle=e.chapterShield>0?'#5F8A76':'#CDB4FF';
+    if(sPct>0){roundRect(e.x-sw2/2,e.y-r-21,sw2*sPct,5,2.5);ctx.fill()}
+  }
   /* hp bar */
   if(e.hp<e.maxHp&&e.type!=='boss'){
     var w=Math.max(30,r*1.7),pct=clamp(e.hp/e.maxHp,0,1);
@@ -3274,7 +3885,7 @@ function updateHud(){
   $('ultWrap').className=G.ultCharge>=ULT_NEED?'ready':'';
 }
 function showOverlay(id){
-  ['levelOverlay','extraOverlay','rescueOverlay','pauseOverlay','resultOverlay','skillsOverlay','speedOverlay'].forEach(function(o){
+  ['levelOverlay','rescueOverlay','pauseOverlay','resultOverlay','skillsOverlay'].forEach(function(o){
     $(o).classList.toggle('open',o===id);
   });
 }
@@ -3292,7 +3903,7 @@ function renderSkillsPanel(){
   }else{
     owned.forEach(function(sk){
       var mySubs=subsOwned.filter(function(x){return x.parent.id===sk.id});
-      html+='<div class="skill-row"><span class="g" style="background:'+sk.color+'">'+sk.glyph+'</span>'
+      html+='<div class="skill-row"><span class="g" style="border-color:'+sk.color+'">'+schoolIcon(sk.school,sk.color)+'</span>'
         +'<div class="info"><div class="n">'+sk.name+'<span class="lv">Lv.'+skillLv(sk.id)+'</span>'
         +'<span class="school" style="background:'+sk.color+'">'+sk.school+'</span></div>'
         +'<div class="d">'+sk.desc+'</div>'
@@ -3383,7 +3994,7 @@ function rollSkills(){
   return shuffled(out);
 }
 var SCHOOL_ORDER=['剑修','雷法','火法','冰法','护山'];
-var SCHOOL_COLORS={'剑修':'#72D7C8','雷法':'#A78AF2','火法':'#F18A4B','冰法':'#79BFEA','护山':'#D8B766'};
+var SCHOOL_COLORS={'剑修':'#5F8A76','雷法':'#7A6A8A','火法':'#B06A3E','冰法':'#6E8A96','护山':'#D8B766'};
 function renderSchoolProgress(){
   var counts={};SCHOOL_ORDER.forEach(function(k){counts[k]=0});
   SKILLS.forEach(function(sk){counts[sk.school]+=skillLv(sk.id)});
@@ -3415,20 +4026,23 @@ function renderSchoolProgress(){
 }
 function updateRefreshBtn(){
   var btn=$('refreshBtn'),note=$('refreshNote');
+  btn.disabled=false;
   if(G.freeRefresh>0){
     btn.style.display='block';btn.className='btn btn-ghost';
     btn.textContent='免费刷新功法（本局剩 '+G.freeRefresh+' 次）';
-    note.textContent=G.stage<=1?'本局免费刷新 1 次 · 第 1 关不设广告刷新':'免费刷新用完后，本局还可看 1 次模拟广告刷新';
+    note.textContent=G.stage<=1?'本局免费刷新 1 次 · 第 1 关不设广告刷新':'免费刷新用完后，可自愿看 1 次模拟广告刷新';
   }else if(G.stage<=1){
     btn.style.display='none';note.textContent='免费刷新已用 · 第 1 关不设广告刷新入口';
   }else if(G.adRefreshUsed){
-    btn.style.display='none';note.textContent='本局刷新已用完（免费 1 次 + 模拟广告 1 次）';
-  }else if(G.adCount>=4){
-    btn.style.display='none';note.textContent='本局模拟广告机会已达上限（4 次）';
+    btn.style.display='none';note.textContent='本局刷新已用完（免费 1 次 + 自愿广告 1 次）';
+  }else if(G.adCount>=AD_CAP){
+    btn.style.display='none';note.textContent='本局模拟广告已达上限（'+AD_CAP+' 次）· 直接选功法继续';
   }else{
-    btn.style.display='block';btn.className='btn btn-gold';
-    btn.textContent='看模拟广告 · 刷新功法（本局 1 次）';
-    note.textContent='模拟广告 · 3 秒';
+    var gate=adGate('refresh');
+    btn.style.display='block';btn.className='btn btn-ad-optional';
+    btn.disabled=!gate.ok;
+    btn.textContent=gate.ok?'自愿看模拟广告 · 刷新功法（本局 1 次）':'自愿刷新 · 广告间隔中';
+    note.textContent=gate.ok?'完全自愿 · 模拟广告 3 秒 · 不看也能选功法':gate.text+' · 不看也能选功法';
   }
 }
 function openLevelUp(){
@@ -3452,7 +4066,7 @@ function renderSkillCards(list){
       btn.className='card sub-card school-'+parent.school;
       btn.style.animationDelay=(cardIdx*70)+'ms';
       btn.style.setProperty('--school',parent.color);
-      btn.innerHTML='<span class="glyph" style="background:'+parent.color+'">'+parent.glyph+'</span>'+
+      btn.innerHTML='<span class="glyph">'+schoolIcon(parent.school,parent.color)+'</span>'+
         '<div class="card-info"><span class="sub-tag">子修 · '+parent.name+'</span>'+
         '<div class="name">'+sub.name+'</div>'+
         '<div class="lv">'+parent.school+'分支 · '+(slv>0?'Lv.'+slv+' → Lv.'+(slv+1):'新子修')+'</div>'+
@@ -3467,7 +4081,7 @@ function renderSkillCards(list){
       btn.style.animationDelay=(cardIdx*70)+'ms';
       btn.style.setProperty('--school',s.color);
       btn.innerHTML=(hint&&hint.evoNow?'<span class="evo-badge">立即进化 · '+hint.syn.name+'</span>':'')
-        +'<span class="glyph" style="background:'+s.color+'">'+s.glyph+'</span>'+
+        +'<span class="glyph">'+schoolIcon(s.school,s.color)+'</span>'+
         '<div class="card-info"><span class="school-tag" style="background:'+s.color+'">'+s.school+'</span>'+
         '<div class="name">'+s.name+'</div>'+
         '<div class="lv">'+(s.rare?'稀有 · ':'')+(lv>0?'Lv.'+lv+' → Lv.'+(lv+1):'新功法 · 后续解锁子修')+'</div>'+
@@ -3483,8 +4097,9 @@ function showSynergyAnnounce(list){
   var col=list[0].color||'#F5D58A';
   banner('进 化 · '+list.map(function(syn){return syn.name}).join('、'),
     list.map(function(syn){return syn.desc}).join('　'));
-  G.synFx={color:col,t:0,dur:1.15};   /* school-colour wash, never a white flash */
-  burst(G.player.x,playerY()-34,col,34,230);
+  G.synFx={color:col,t:0,dur:1.35,
+    glyph:(skillById[list[0].combo[0]]||{}).glyph||'进'};
+  burst(G.player.x,playerY()-34,col,52,260,{shape:'spark'});
   burst(G.player.x,playerY()-34,'#ffe9a8',18,180);
   [90,150,220].forEach(function(mx,i){
     G.rings.push({x:G.player.x,y:playerY()-20,r:10+i*16,max:mx,life:.55+i*.12,color:col});
@@ -3525,15 +4140,8 @@ function pickCard(card){
   G.picksMade++;
   G.pendingLevels--;
   if(G.pendingLevels>0){G.pendingAnnounce=announce.length?announce:null;openLevelUp();return}
-  /* optional ad point: after the first pick, offer one extra random skill */
-  if(G.picksMade===1&&!G.extraOffered&&G.adCount<4){
-    G.extraOffered=true;
-    G.pendingAnnounce=announce.length?announce:null;
-    G.state='extra';
-    showOverlay('extraOverlay');
-    updateHud();
-    return;
-  }
+  /* No auto ad popup: the extra-skill ad lives in the pause menu and only
+     opens when the player taps it there. */
   finishPick(announce);
 }
 
@@ -3544,9 +4152,32 @@ var AD_CREATIVES=[
  {glyph:'剑',title:'诛仙剑 · 限时',desc:'上古神兵，今日免费试用'}
 ];
 var adCallback=null,adTimer=null;
+var AD_CAP=3,AD_GAP_SEC=45;
+function adGate(kind){
+  if(!G||G.state==='menu')return{ok:true};
+  if(G.adCount>=AD_CAP)
+    return{ok:false,reason:'cap',wait:0,text:'本局模拟广告已达上限（'+AD_CAP+' 次）'};
+  if(kind!=='rescue'){
+    var wait=Math.ceil(AD_GAP_SEC-(G.time-(G.lastAdAt==null?-999:G.lastAdAt)));
+    if(wait>0&&wait<=AD_GAP_SEC)
+      return{ok:false,reason:'gap',wait:wait,
+        text:'广告间隔中 · 再战斗约 '+wait+' 秒后可自愿开启'};
+  }
+  return{ok:true};
+}
 function playAd(onDone,opts){
   opts=opts||{};
-  if(!opts.noCount&&G&&G.state!=='menu')G.adCount++;
+  var counted=!opts.noCount&&G&&G.state!=='menu';
+  if(counted){
+    var gate=adGate(opts.kind);
+    if(!gate.ok){
+      if(opts.onBlocked)opts.onBlocked(gate);else toast(gate.text);
+      return false;
+    }
+    G.adCount++;
+    if(opts.kind!=='rescue')G.lastAdAt=G.time;
+    G.lastAdKind=opts.kind||'';
+  }
   var c=opts.creative||choice(AD_CREATIVES);
   $('adGlyph').textContent=c.glyph;$('adTitle').textContent=c.title;$('adDesc').textContent=c.desc;
   $('adOverlay').classList.add('open');
@@ -3566,6 +4197,7 @@ function playAd(onDone,opts){
       if(cb)cb();
     }
   },60);
+  return true;
 }
 
 /* ---------- rescue / end ---------- */
@@ -3699,6 +4331,7 @@ function resultAnalysisHtml(win){
     +'<div>子修构筑：'+(subsOwned.length?('<b>'+subsOwned.map(function(x){return x.parent.name+'·'+x.sub.name+' Lv.'+x.lv}).join('、')+'</b>'):'本局未深化子修——下局试试把一门功法修到底')+'</div>'
     +'<div>结界承伤：'+(topType?('<b>'+TYPES[topType].name+'</b> 打得最狠，占结界伤害 <b>'+pct(topDmg,total)+'%</b>'):'结界未受损，妖兽没能贴门')+'</div>'
     +'<div>主要伤害功法：'+(topSrc?('<b>'+topSrc+'</b>，占总输出 <b>'+pct(topSrcDmg,dmgTotal)+'%</b>'):'暂无')+'</div>'
+    +'<div>本章机制：<b>'+chapterMechanic(G.stage).name+'</b> · '+chapterMechanic(G.stage).desc+'</div>'
     +'<div>结界剩余：<b>'+Math.ceil(G.barrier)+' / '+G.barrierMax+'（'+barrierPct+'%）</b> · '+barrierEval+'</div>'
     +'<div class="ra-tip">下局建议：'+tip+'</div>';
 }
@@ -3772,6 +4405,10 @@ function settle(win){
   var discipleBefore=unlockedDiscipleCount();
   ensureDiscipleUnlocks();
   G.discipleJustUnlocked=unlockedDiscipleCount()>discipleBefore;
+  G.speedJustUnlocked=false;
+  if(win&&!isTrial&&G.stage>=2&&!meta.speedUnlocked&&highestClearedStage()>=2){
+    meta.speedUnlocked=1;G.speedJustUnlocked=true;updateSpeedBtn();
+  }
   G.trialBonus=null;
   if(isTrial){
     if(meta.daily.date===G.trial.date)
@@ -3802,7 +4439,8 @@ function settle(win){
     +'<small>'+chapterInfo(G.stage).name+' · 第 '+G.stage+' 关 '+G.starsEarned+' 星'
     +'（结界剩余 '+Math.round(G.barrier/G.barrierMax*100)+'% · 70% 三星 / 35% 两星）'
     +(G.starsNewBest?' · 新纪录！':' · 历史最佳 '+G.starsBest+' 星')
-    +(G.discipleJustUnlocked?' · 雷修弟子紫电已下山助战！':'')+'</small>';
+    +(G.discipleJustUnlocked?' · 雷修弟子紫电已下山助战！':'')
+    +(G.speedJustUnlocked?' · 1.5× 倍速已永久解锁！':'')+'</small>';
   }else{
     starsEl.innerHTML='<span class="off">☆☆☆</span><small>通关按结界剩余评星：70% 三星 / 35% 两星 / 通关一星'
       +(G.starsBest?' · 本关历史最佳 '+G.starsBest+' 星':'')+'</small>';
@@ -3831,14 +4469,20 @@ function settle(win){
   $('rLingshi').textContent='+'+fmt(G.rewardL);
   $('resultAnalysis').innerHTML=resultAnalysisHtml(win);
   $('resultUse').textContent='现有修为 '+fmt(meta.xiuwei)+'（突破需 '+fmt(realmCost())+'）· 灵石 '+fmt(meta.lingshi)+'（强化飞剑需 '+fmt(swordCost())+'）';
-  if(G.adCount>=4){
+  var doubleGate=adGate('double');
+  if(G.adCount>=AD_CAP){
     $('doubleBtn').disabled=true;
-    $('doubleBtn').textContent='本局模拟广告机会已用完（上限 4 次）';
-    $('doubleNote').textContent='不看广告也可正常领取全部奖励';
+    $('doubleBtn').textContent='本局模拟广告已达上限（'+AD_CAP+' 次）';
+    $('doubleNote').textContent='奖励已正常入账 · 不看广告不损失任何奖励';
+  }else if(!doubleGate.ok){
+    $('doubleBtn').disabled=true;
+    $('doubleBtn').textContent='自愿双倍 · 广告间隔中';
+    $('doubleNote').textContent=doubleGate.text+' · 奖励已正常入账，不看不损失';
   }else{
     $('doubleBtn').disabled=false;
-    $('doubleBtn').textContent='看模拟广告 · 修为灵石双倍';
-    $('doubleNote').textContent='模拟广告 · 3 秒 · 不看也可正常领取';
+    $('doubleBtn').textContent='自愿看模拟广告 · 修为灵石双倍';
+    $('doubleNote').textContent='完全自愿 · 模拟广告 3 秒 · 不看也可正常领取全部奖励'
+      +' · 本局广告 '+G.adCount+'/'+AD_CAP;
   }
   if(isTrial){
     $('againBtn').textContent=!win?'免费重试今日试炼'
@@ -3852,6 +4496,8 @@ function settle(win){
   }
   renderNextStepBtn();
   showOverlay('resultOverlay');
+  if(G.speedJustUnlocked)
+    setTimeout(function(){toast('1.5× 倍速已永久解锁 · 点右上角倍速按钮切换')},450);
   sfx(win?'win':'lose');
   updateHud();
 }
@@ -3866,6 +4512,7 @@ function loseGame(){settle(false)}
 /* ---------- flow ---------- */
 function startGame(stage,trial){
   ensureDiscipleUnlocks();
+  updateSpeedBtn();
   hideStreak();
   G=newGame(stage);
   if(trial){
@@ -3882,11 +4529,13 @@ function startGame(stage,trial){
     +G.trial.cfg.biasLabel+' · 第5波'+SPECIALS[sp[5]].name+' / 第10波'+SPECIALS[sp[10]].name
     +(G.trial.double?' · 双倍奖励':' · 首通有奖'));
   else banner('守 住 山 门',chapterInfo(stage).name+' · 第 '+stage+' 关 '+stageName(stage)
+    +' · '+chapterMechanic(stage).name+'（'+chapterMechanic(stage).counter+'）'
     +' · 预告：第5波'+SPECIALS[sp[5]].name+' / 第10波'+SPECIALS[sp[10]].name+' / 第15波妖王');
   updateHud();
 }
 function toMenu(){
   hideStreak();
+  updateSpeedBtn();
   G=newGame(meta.stage);G.state='menu';
   showOverlay(null);
   $('panelOverlay').classList.remove('open');
@@ -3912,10 +4561,10 @@ function seedRng(str){
   };
 }
 var TRIAL_SCHOOLS=[
-  {school:'剑修',color:'#72D7C8',hint:'飞剑与剑气纵横伤害 +50%，选剑修功法最划算'},
-  {school:'雷法',color:'#A78AF2',hint:'五雷符与引雷诀伤害 +50%，选雷法功法最划算'},
-  {school:'火法',color:'#F18A4B',hint:'烈火符与焚天符伤害 +50%，选火法功法最划算'},
-  {school:'冰法',color:'#79BFEA',hint:'霜冻新星伤害 +50%，寒冰减速照常生效，选冰法功法最划算'}
+  {school:'剑修',color:'#5F8A76',hint:'飞剑与剑气纵横伤害 +50%，选剑修功法最划算'},
+  {school:'雷法',color:'#7A6A8A',hint:'五雷符与引雷诀伤害 +50%，选雷法功法最划算'},
+  {school:'火法',color:'#B06A3E',hint:'烈火符与焚天符伤害 +50%，选火法功法最划算'},
+  {school:'冰法',color:'#6E8A96',hint:'霜冻新星伤害 +50%，寒冰减速照常生效，选冰法功法最划算'}
 ];
 var TRIAL_BIAS={
   fast:{label:'疾风妖成群',tip:'疾风妖占比大涨，寒冰减速最管用'},
@@ -4206,7 +4855,9 @@ function renderHome(){
   var stageStars=meta.stars[meta.stage]||0;
   $('homeStageLine').innerHTML=ch.name+' · 第 '+meta.stage+' 关 '+stageName(meta.stage)
     +(stageStars?' <span class="stars">'+starText(stageStars)+'</span>':'');
-  $('weakPreview').innerHTML=weaknessPreview(meta.stage).text;
+  var weak=weaknessPreview(meta.stage);
+  $('weakPreview').innerHTML=weak.text;
+  $('weakPreview').title=weak.mechanic.desc;
   $('goalLine').innerHTML=nextStep().goal;
   var td=ensureDaily(),tcfg=todayTrial();
   $('trialSub').textContent=td.cleared
@@ -4266,7 +4917,7 @@ function renderPages(){
   ensureDiscipleUnlocks();
   /* 修炼：境界 / 飞剑 / 结界 / 功法，各一张卡 */
   var maxed=meta.realm>=REALMS.length-1,rc=realmCost(),canRealm=!maxed&&meta.xiuwei>=rc;
-  var realmCard='<div class="up-row"><span class="g" style="background:#72D7C8">境</span><div class="info">'
+  var realmCard='<div class="up-row"><span class="g" style="background:#5F8A76">境</span><div class="info">'
     +'<div class="n">境界突破<span>'+realmName()+(maxed?'':' → '+REALMS[meta.realm+1])+'</span></div>'
     +'<div class="d">飞剑攻击 <b>'+baseAttack().toFixed(1)+'</b>'+(maxed?'（已至最高境界）':' → <b>'+(12.5*(1+(meta.realm+1)*0.15)*(1+meta.swordLv*0.09)).toFixed(1)+'</b>，结界血量 +5')
     +'<div class="progress"><i style="width:'+(maxed?100:clamp(meta.xiuwei/rc*100,0,100))+'%"></i></div>'
@@ -4281,9 +4932,9 @@ function renderPages(){
       +(!can?'<div class="lack">还差 '+fmt(cost-meta.lingshi)+' 灵石</div>':'')
       +'</div></div><button class="up-btn" data-act="'+act+'" '+(can?'':'disabled')+'>强化<small>'+fmt(cost)+' 灵石</small></button></div>';
   }
-  var swordCard=gearCard('sword','剑','#72D7C8','飞剑强化',meta.swordLv,baseAttack().toFixed(1),
+  var swordCard=gearCard('sword','剑','#5F8A76','飞剑强化',meta.swordLv,baseAttack().toFixed(1),
     (12.5*(1+meta.realm*0.15)*(1+(meta.swordLv+1)*0.09)).toFixed(1),'飞剑攻击（每级 +9%）',swordCost());
-  var barrierCard=gearCard('barrier','界','#79BFEA','结界强化',meta.barrierLv,barrierMaxMeta(),barrierMaxMeta()+12,'结界血量上限（每级 +12）',barrierCost());
+  var barrierCard=gearCard('barrier','界','#6E8A96','结界强化',meta.barrierLv,barrierMaxMeta(),barrierMaxMeta()+12,'结界血量上限（每级 +12）',barrierCost());
   function skillRow(key,glyph,color,title,lv,desc){
     var c=skillCost(lv),canS=meta.lingshi>=c;
     return '<div class="up-row"><span class="g" style="background:'+color+'">'+glyph+'</span><div class="info">'
@@ -4291,9 +4942,9 @@ function renderPages(){
       +(!canS?'<div class="lack">还差 '+fmt(c-meta.lingshi)+' 灵石</div>':'')
       +'</div></div><button class="up-btn" data-act="'+key+'" '+(canS?'':'disabled')+'>升级<small>'+fmt(c)+' 灵石</small></button></div>';
   }
-  var skillsCard=skillRow('thunder','雷','#A78AF2','五雷符',meta.thunderLv,
+  var skillsCard=skillRow('thunder','雷','#7A6A8A','五雷符',meta.thunderLv,
       meta.thunderLv===0?'升级后每局开局自带五雷符，周期连锁闪电劈妖':'开局自带五雷符 · 闪电伤害 +'+Math.round(meta.thunderLv*20)+'% → +'+Math.round((meta.thunderLv+1)*20)+'%')
-    +skillRow('ice','冰','#79BFEA','寒冰诀',meta.iceLv,
+    +skillRow('ice','冰','#6E8A96','寒冰诀',meta.iceLv,
       meta.iceLv===0?'升级后每局开局自带寒冰诀，全场妖兽减速':'开局自带寒冰诀 · 减速与冰冻更强（当前额外减速 '+Math.round(meta.iceLv*3)+'%）')
     +'<div class="ad-note">局内 15 门功法各有 2 个子修分支，三选一时深化或开新</div>';
   $('xiulianCards').innerHTML=sysCard(realmCard,meta.upgraded===0)+sysCard(swordCard)+sysCard(barrierCard)+sysCard(skillsCard);
@@ -4341,8 +4992,8 @@ function renderPages(){
     +(has?'<br>已闭关约 '+Math.floor(cave.mins/60)+' 小时 '+(cave.mins%60)+' 分（最多累计 8 小时）'
          :'<div class="lack">刚领取过，稍后再来，或先去守山</div>')
     +'</div></div><button class="up-btn" data-act="cave" '+(has?'':'disabled')+'>领取</button></div>'
-    +'<button class="btn btn-gold" data-act="caveAd" '+(has?'':'disabled')+'>看广告 · 洞府收益双倍领取</button>'
-    +'<div class="ad-note">模拟广告 · 3 秒 · 不看也可正常领取</div>')
+    +'<button class="btn btn-ad-optional" data-act="caveAd" '+(has?'':'disabled')+'>自愿看广告 · 洞府收益双倍领取</button>'
+    +'<div class="ad-note">完全自愿 · 模拟广告 3 秒 · 不看也可正常领取</div>')
     +sysCard(sevenHtml());
 }
 function sheetRes(){
@@ -4363,15 +5014,15 @@ var CIRCLE_OFFICIAL=[
 var CIRCLE_PLAYERS=[
  {id:'p1',name:'御剑乘风',realm:'筑基中期',glyph:'剑',color:'#14665a',likes:342,
   body:'青冥剑匣开局多一把飞剑太香了，前三波清怪速度肉眼可见，剑阵成型比以前快一整波。首通必掉这个设计好评。'},
- {id:'p2',name:'雷池钓鱼翁',realm:'练气九层',glyph:'雷',color:'#6a4a9e',likes:218,
+ {id:'p2',name:'雷池钓鱼翁',realm:'练气九层',glyph:'雷',color:'#66587A',likes:218,
   body:'引雷诀+五雷符进化九霄雷狱之后，妖王护盾刚开就被标记劈碎，连锁还顺手清了小妖。雷法这版站起来了。'},
  {id:'p3',name:'山门守夜人',realm:'筑基初期',glyph:'守',color:'#4a7d4f',likes:187,
   body:'护山阵盘救了我一命：结界剩一丝血自动张盾，硬扛住山魈蓄力撞门。打高关卡必带，输出法宝先放一放。'},
- {id:'p4',name:'冰火两重天',realm:'练气七层',glyph:'冰',color:'#2c7ea8',likes:156,
+ {id:'p4',name:'冰火两重天',realm:'练气七层',glyph:'冰',color:'#587A86',likes:156,
   body:'以前玩冰火两重（烈火符+寒冰诀），现在试了焚天符+霜冻新星的蒸汽爆裂，火墙铺在妖群中间再冰爆，满屏蒸汽，爽感翻倍。'},
  {id:'p5',name:'剑心通明本明',realm:'练气八层',glyph:'心',color:'#a07c2c',likes:129,
   body:'剑心叠满 8 层攻速起飞，配剑气纵横横扫必暴击，一波疾风潮直接蒸发。就是没暴击时叠层会掉，别贪护山诀。'},
- {id:'p6',name:'聚灵葫芦娃',realm:'练气六层',glyph:'葫',color:'#c2512c',likes:98,
+ {id:'p6',name:'聚灵葫芦娃',realm:'练气六层',glyph:'葫',color:'#A65A38',likes:98,
   body:'聚灵葫芦灵气 +35%，一局能多选一到两次功法，凑协同快很多。新手先用它滚雪球，后期再换输出法宝。'}
 ];
 var CIRCLE_RANK=[
@@ -4446,7 +5097,7 @@ function openPanel(name){
     var now=isSword?baseAttack().toFixed(1):barrierMaxMeta();
     var next=isSword?(12.5*(1+meta.realm*0.15)*(1+(meta.swordLv+1)*0.09)).toFixed(1):barrierMaxMeta()+12;
     h='<h2>'+(isSword?'飞剑强化':'结界强化')+'</h2><div class="sheet-sub">消耗灵石强化，下一局立刻生效</div>'+sheetRes()
-      +'<div class="up-row"><span class="g" style="background:'+(isSword?'#b03a2e':'#2c7ea8')+'">'+(isSword?'剑':'界')+'</span><div class="info">'
+      +'<div class="up-row"><span class="g" style="background:'+(isSword?'#b03a2e':'#587A86')+'">'+(isSword?'剑':'界')+'</span><div class="info">'
       +'<div class="n">'+(isSword?'飞剑':'山门结界')+'<span>Lv.'+lv+'</span></div>'
       +'<div class="d">'+(isSword?'飞剑攻击':'结界血量上限')+' <b>'+now+'</b> → <b>'+next+'</b>'+(isSword?'（每级 +9%）':'（每级 +12）')
       +(!can2?'<div class="lack">还差 '+fmt(cost2-meta.lingshi)+' 灵石 · 击杀精英妖、妖王掉落灵石</div>':'')
@@ -4462,9 +5113,9 @@ function openPanel(name){
         +'</div></div><button class="up-btn" data-act="'+key+'" '+(canS?'':'disabled')+'>升级<small>'+fmt(c)+' 灵石</small></button></div>';
     }
     h='<h2>功法</h2><div class="sheet-sub">消耗灵石升级功法，局内开局自带 1 级、效果更强</div>'+sheetRes()
-      +skillRow('thunder','雷','#6a4a9e','五雷符',meta.thunderLv,
+      +skillRow('thunder','雷','#66587A','五雷符',meta.thunderLv,
         meta.thunderLv===0?'升级后每局开局自带五雷符，周期连锁闪电劈妖':'开局自带五雷符 · 闪电伤害 +'+Math.round(meta.thunderLv*20)+'% → +'+Math.round((meta.thunderLv+1)*20)+'%')
-      +skillRow('ice','冰','#2c7ea8','寒冰诀',meta.iceLv,
+      +skillRow('ice','冰','#587A86','寒冰诀',meta.iceLv,
         meta.iceLv===0?'升级后每局开局自带寒冰诀，全场妖兽减速':'开局自带寒冰诀 · 减速与冰冻更强（当前额外减速 '+Math.round(meta.iceLv*3)+'%）')
       +closeBtn();
   }else if(name==='cave'){
@@ -4475,8 +5126,8 @@ function openPanel(name){
       +(has?'（已闭关约 '+Math.floor(cave.mins/60)+' 小时 '+(cave.mins%60)+' 分）':'<div class="lack">刚领取过，稍后再来，或先去守山</div>')
       +'</div></div>'
       +'<button class="up-btn" data-act="cave" '+(has?'':'disabled')+'>领取</button></div>'
-      +'<button class="btn btn-gold" data-act="caveAd" '+(has?'':'disabled')+'>看广告 · 洞府收益双倍领取</button>'
-      +'<div class="ad-note" style="text-align:center">模拟广告 · 3 秒</div>'
+      +'<button class="btn btn-ad-optional" data-act="caveAd" '+(has?'':'disabled')+'>自愿看广告 · 洞府收益双倍领取</button>'
+      +'<div class="ad-note" style="text-align:center">完全自愿 · 模拟广告 3 秒 · 不看也可正常领取</div>'
       +closeBtn();
   }else if(name==='treasure'){
     var eq=equippedTreasure();
@@ -4529,9 +5180,9 @@ function openPanel(name){
   }else if(name==='howto'){
     h='<h2>玩法</h2><div class="sheet-sub">一条主线：强化 → 守山 → 得资源 → 再强化</div>'
       +'<div class="up-row"><span class="g" style="background:#1d6a5e">一</span><div class="info"><div class="n">首页强化</div><div class="d">看境界、战力和当前关卡，用已有资源先变强</div></div></div>'
-      +'<div class="up-row"><span class="g" style="background:#b03a2e">二</span><div class="info"><div class="n">进关守山</div><div class="d">进关前首页有<b>妖兽弱点预告</b>（本关特殊波与克制流派，真实对应出怪）。飞剑与<b>弟子</b>自动打妖兽，剑意满后<b>自动释放「万剑护山」</b>，不用点战场，你只做三选一。<b>15 种功法</b>分五流派，每门有 <b>2 个子修分支</b>（如五雷符→连锁增幅/麻痹定身）：选过一门后，后续三选一会出现它的子修卡，在<b>开新功法</b>与<b>深化已选</b>之间取舍；凑齐指定两门还进化协同（如剑气纵横+剑心通明=剑气凌霄），卡面会标明差哪一门、选哪张立即进化；每局第 3/6/9 次抉择有<b>流派保底</b>，必出已选流派或进化组件。结算页会给本局<b>构筑评分</b>。认妖兽：<b>疾风妖</b>快而脆、<b>山魈</b>血厚且到结界前蓄力撞门、<b>爆裂妖</b>贴门自爆（红圈预警）、<b>精英妖将</b>带队压阵；第 5/10 波特殊波、第 8 波天劫落雷有预警、第 15 波妖王带随机词缀</div></div></div>'
-      +'<div class="up-row"><span class="g" style="background:#a07c2c">三</span><div class="info"><div class="n">结算得资源与法宝</div><div class="d">守住 15 波斩妖王过关，结算得<b>修为</b>和<b>灵石</b>（输了也有安慰奖），并复盘哪类妖打结界最狠。<b>首次通关必掉 1 件法宝</b>，之后通关掉法宝碎片（5 片合成一件），守到第 8 波后落败也有 1 片。模拟广告都是可选的：每局先给 1 次免费刷新，救援/多拿功法/双倍不看也能玩，每局最多 4 次</div></div></div>'
-      +'<div class="up-row"><span class="g" style="background:#6a4a9e">四</span><div class="info"><div class="n">回首页再强化</div><div class="d">关卡按<b>章节</b>推进（每 5 关一章），通关按结界剩余评 <b>1–3 星</b>并记录最佳；已通关关卡可<b>扫荡</b>，不进战斗直接得约 70% 资源与法宝碎片概率（每日限 3 次，收益递减）。<b>修为</b>突破境界，<b>灵石</b>强化飞剑、结界、功法与<b>弟子</b>（青锋开局助战，紫电通关第 2 关解锁）；洞府挂机也产资源。在<b>法宝图鉴</b>装备法宝改变打法，集齐 6 件是长期目标。变强后打更难的下一关</div></div></div>'
+      +'<div class="up-row"><span class="g" style="background:#b03a2e">二</span><div class="info"><div class="n">进关守山</div><div class="d">进关前首页有<b>妖兽弱点预告</b>（本关特殊波与克制流派，真实对应出怪）。飞剑与<b>弟子</b>自动打妖兽，剑意满后<b>自动释放「万剑护山」</b>，不用点战场，你只做三选一。<b>15 种功法</b>分五流派，每门有 <b>2 个子修分支</b>（如五雷符→连锁增幅/麻痹定身）：选过一门后，后续三选一会出现它的子修卡，在<b>开新功法</b>与<b>深化已选</b>之间取舍；凑齐指定两门还进化协同（如剑气纵横+剑心通明=剑气凌霄），卡面会标明差哪一门、选哪张立即进化；每局第 3/6/9 次抉择有<b>流派保底</b>，必出已选流派或进化组件。结算页会给本局<b>构筑评分</b>。认妖兽：<b>疾风妖</b>快而脆、<b>山魈</b>血厚且到结界前蓄力撞门、<b>爆裂妖</b>贴门自爆（红圈预警）、<b>精英妖将</b>带队压阵；第 5/10 波特殊波、第 8 波天劫落雷有预警、第 15 波妖王带随机词缀。章节机制：第一章<b>妖气护盾</b>（精英/山魈带盾，剑修多段破盾）、第二章<b>疾风夜袭</b>（疾风妖增多+周期集体加速，冰法克制）、第三章<b>爆裂瘴气</b>（爆裂妖增多，死亡留瘴气伤结界并减速飞剑，火法焚瘴），首页关卡行会标明本章机制与克制流派</div></div></div>'
+      +'<div class="up-row"><span class="g" style="background:#a07c2c">三</span><div class="info"><div class="n">结算得资源与法宝</div><div class="d">守住 15 波斩妖王过关，结算得<b>修为</b>和<b>灵石</b>（输了也有安慰奖），并复盘哪类妖打结界最狠。<b>首次通关必掉 1 件法宝</b>，之后通关掉法宝碎片（5 片合成一件），守到第 8 波后落败也有 1 片。模拟广告都是可选的：每局先给 1 次免费刷新；多拿功法在<b>暂停菜单</b>里主动点才出现，不弹窗推销；刷新/结算双倍/洞府双倍都自愿；救援只在结界归零时出现、每局 1 次、首局不弹。每局广告最多 <b>3 次</b>，自愿广告之间间隔 45 秒（救援除外）。<b>1.5× 倍速通关第 2 关后永久解锁</b>，不用看广告</div></div></div>'
+      +'<div class="up-row"><span class="g" style="background:#66587A">四</span><div class="info"><div class="n">回首页再强化</div><div class="d">关卡按<b>章节</b>推进（每 5 关一章），通关按结界剩余评 <b>1–3 星</b>并记录最佳；已通关关卡可<b>扫荡</b>，不进战斗直接得约 70% 资源与法宝碎片概率（每日限 3 次，收益递减）。<b>修为</b>突破境界，<b>灵石</b>强化飞剑、结界、功法与<b>弟子</b>（青锋开局助战，紫电通关第 2 关解锁）；洞府挂机也产资源。在<b>法宝图鉴</b>装备法宝改变打法，集齐 6 件是长期目标。变强后打更难的下一关</div></div></div>'
       +closeBtn();
   }
   $('panelSheet').innerHTML=h;
@@ -4653,57 +5304,83 @@ $('resetSaveBtn').addEventListener('click',function(){
   resetArmed=false;this.textContent='重置存档';
   meta=defaultMeta();saveMeta();soundOn=true;speedMul=1;updateSpeedBtn();updateSoundBtn();toMenu();toast('存档已重置，从练气一层重新开始');
 });
+function updateExtraSkillBtn(){
+  var btn=$('extraSkillBtn'),note=$('extraSkillNote');
+  if(!btn||!G)return;
+  if(G.picksMade<1){
+    btn.disabled=true;
+    btn.textContent='机缘 · 选定首门功法后可用';
+    note.textContent='本局 1 次 · 只在暂停菜单主动开启 · 不看不影响通关';
+  }else if(G.extraUsed){
+    btn.disabled=true;
+    btn.textContent='机缘已用 · 本局多拿功法已领取';
+    note.textContent='每局仅此一次';
+  }else{
+    var gate=adGate('extra');
+    btn.disabled=!gate.ok;
+    btn.textContent=gate.ok?'机缘 · 自愿看广告多拿一门功法':'机缘 · 广告间隔中';
+    note.textContent=gate.ok
+      ?'完全自愿 · 本局 1 次 · 不看不影响通关 · 本局广告 '+G.adCount+'/'+AD_CAP
+      :gate.text+' · 不看不影响通关';
+  }
+}
 $('pauseBtn').addEventListener('click',function(){
-  if(G&&G.state==='playing'){G.state='paused';showOverlay('pauseOverlay')}
+  if(G&&G.state==='playing'){G.state='paused';updateExtraSkillBtn();showOverlay('pauseOverlay')}
 });
-$('resumeBtn').addEventListener('click',function(){if(G){G.state='playing';showOverlay(null)}});
+$('extraSkillBtn').addEventListener('click',function(){
+  if(!G||G.state!=='paused'||G.picksMade<1||G.extraUsed)return;
+  var gate=adGate('extra');
+  if(!gate.ok){updateExtraSkillBtn();toast(gate.text);return}
+  playAd(function(){
+    G.extraUsed=true;
+    var pool=SKILLS.filter(function(sk){return !sk.max||skillLv(sk.id)<sk.max});
+    if(pool.length){
+      var got=choice(pool);
+      var announce=(G.pendingAnnounce||[]).concat(grantSkill(got));
+      G.pendingAnnounce=announce.length?announce:null;
+      banner('天 降 机 缘','额外获得 '+got.name
+        +(announce.length?' · 进化「'+announce.map(function(x){return x.name}).join('、')+'」':''));
+      burst(G.player.x,playerY()-34,'#ffe9a8',36,220);
+      sfx('pick');updateHud();
+    }
+    updateExtraSkillBtn();
+  },{kind:'extra',creative:{glyph:'缘',title:'天降机缘',desc:'自愿观看，额外获得一门功法'}});
+});
+$('resumeBtn').addEventListener('click',function(){
+  if(!G)return;
+  G.state='playing';showOverlay(null);
+  var announce=G.pendingAnnounce;G.pendingAnnounce=null;
+  if(announce&&announce.length)showSynergyAnnounce(announce);
+});
 $('restartBtn').addEventListener('click',function(){if(G.trial)startTrial(G.trial.double,true);else startGame(G.stage)});
 $('quitBtn').addEventListener('click',toMenu);
-/* ---------- speed: only 1x / 1.5x, 1.5x ad-unlocked once per day ---------- */
+/* ---------- speed: only 1x / 1.5x; 1.5x permanently unlocks on clearing
+   stage 2 (saved flag, survives across days/runs; old saves that already
+   cleared >=2 stages migrate to unlocked at load) ---------- */
 function todayKey(){
   var d=new Date();
   return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 }
-function speedUnlocked(){return meta.speedUnlockDate===todayKey()}
+function isSpeedUnlocked(){
+  return !!(meta.speedUnlocked||highestClearedStage()>=2);
+}
 function updateSpeedBtn(){
-  var btn=$('speedBtn');
-  var locked=!speedUnlocked()&&speedMul===1;
-  btn.innerHTML=(speedMul===1.5?'1.5×':'1×')+(locked?'<span class="ad-mark">广告</span>':'');
+  var btn=$('speedBtn');if(!btn)return;
+  var unlocked=isSpeedUnlocked();
+  if(!unlocked)speedMul=1;
+  btn.classList.toggle('locked',!unlocked);
+  btn.innerHTML=(speedMul===1.5?'1.5×':'1×')
+    +(unlocked?'':'<span class="lock-mark">锁</span>');
   btn.setAttribute('aria-label',speedMul===1.5?'当前 1.5 倍速，点击切回 1 倍速'
-    :locked?'当前 1 倍速，1.5 倍速需看模拟广告解锁（今日一次）':'当前 1 倍速，点击切换 1.5 倍速');
-}
-var speedReturnState=null,speedReturnOverlay=null;
-function openSpeedDialog(){
-  speedReturnState=G?G.state:null;
-  speedReturnOverlay=null;
-  ['levelOverlay','extraOverlay','rescueOverlay','pauseOverlay','resultOverlay'].forEach(function(o){
-    if($(o).classList.contains('open'))speedReturnOverlay=o;
-  });
-  if(G&&G.state==='playing')G.state='paused';
-  showOverlay('speedOverlay');
-}
-function closeSpeedDialog(){
-  showOverlay(speedReturnOverlay);
-  if(G&&speedReturnState==='playing')G.state='playing';
-  speedReturnState=null;speedReturnOverlay=null;
+    :unlocked?'当前 1 倍速，点击切换 1.5 倍速（已永久解锁）'
+    :'当前 1 倍速，通关第 2 关永久解锁 1.5 倍速');
 }
 $('speedBtn').addEventListener('click',function(){
   if(speedMul===1.5){speedMul=1;updateSpeedBtn();toast('已切回 1×');return}
-  if(speedUnlocked()){speedMul=1.5;updateSpeedBtn();toast('1.5× 倍速（今日已解锁）');return}
-  openSpeedDialog();
-});
-$('speedDeclineBtn').addEventListener('click',function(){
-  closeSpeedDialog();
-  toast('保持 1×，想加速时再点倍速按钮');
-});
-$('speedWatchBtn').addEventListener('click',function(){
-  showOverlay(null);
-  playAd(function(){
-    meta.speedUnlockDate=todayKey();saveMeta();
-    speedMul=1.5;updateSpeedBtn();
-    closeSpeedDialog();
-    toast('今日 1.5× 已解锁，再切换不再弹广告');
-  },{noCount:true,creative:{glyph:'速',title:'疾风步 · 1.5× 倍速',desc:'看完解锁今日 1.5 倍速，守山快人一步'}});
+  if(isSpeedUnlocked()){
+    speedMul=1.5;updateSpeedBtn();toast('1.5× 倍速（已永久解锁）');return;
+  }
+  toast('通关第 2 关永久解锁 1.5 倍速');
 });
 /* ---------- sound toggle lives in the pause menu ---------- */
 function updateSoundBtn(){
@@ -4740,41 +5417,28 @@ $('refreshBtn').addEventListener('click',function(){
     renderSkillCards(rollSkills());
     updateRefreshBtn();
     toast('已免费刷新功法');
-  }else if(G.stage>1&&!G.adRefreshUsed&&G.adCount<4){
+  }else if(G.stage>1&&!G.adRefreshUsed){
+    var gate=adGate('refresh');
+    if(!gate.ok){updateRefreshBtn();toast(gate.text);return}
     playAd(function(){
       G.adRefreshUsed=true;
       renderSkillCards(rollSkills());
       updateRefreshBtn();
-    });
+    },{kind:'refresh'});
   }
 });
-$('extraDecline').addEventListener('click',function(){
-  var announce=G.pendingAnnounce;G.pendingAnnounce=null;
-  finishPick(announce);
-});
-$('extraAdBtn').addEventListener('click',function(){
-  showOverlay(null);
-  playAd(function(){
-    var pool=SKILLS.filter(function(sk){return !sk.max||skillLv(sk.id)<sk.max});
-    var announce=G.pendingAnnounce||[];G.pendingAnnounce=null;
-    if(pool.length){
-      var got=choice(pool);
-      announce=announce.concat(grantSkill(got));
-      G.state='playing';showOverlay(null);
-      banner('天 降 机 缘','额外获得 '+got.name+(announce.length?' · 进化「'+announce.map(function(x){return x.name}).join('、')+'」':''));
-      burst(G.player.x,playerY()-34,'#ffe9a8',36,220);
-      sfx('pick');updateHud();
-    }else finishPick(announce);
-  });
-});
 $('rescueAdBtn').addEventListener('click',function(){
+  var gate=adGate('rescue');
+  if(!gate.ok){toast(gate.text);return}
   showOverlay(null);
-  playAd(doRescue);
+  playAd(doRescue,{kind:'rescue'});
 });
 $('rescueGiveUp').addEventListener('click',function(){loseGame()});
 $('doubleBtn').addEventListener('click',function(){
   var btn=this;
-  if(G.adCount>=4||G.doubled)return;
+  if(G.doubled)return;
+  var gate=adGate('double');
+  if(!gate.ok){toast(gate.text);return}
   playAd(function(){
     if(G.doubled)return;G.doubled=true;
     meta.xiuwei+=G.rewardX;meta.lingshi+=G.rewardL;saveMeta();
@@ -4784,7 +5448,8 @@ $('doubleBtn').addEventListener('click',function(){
     $('resultUse').textContent='现有修为 '+fmt(meta.xiuwei)+'（突破需 '+fmt(realmCost())+'）· 灵石 '+fmt(meta.lingshi)+'（强化飞剑需 '+fmt(swordCost())+'）';
     renderNextStepBtn();
     btn.disabled=true;btn.textContent='修为灵石已双倍';
-  });
+    $('doubleNote').textContent='双倍已入账 · 本局广告 '+G.adCount+'/'+AD_CAP;
+  },{kind:'double'});
 });
 $('againBtn').addEventListener('click',function(){
   if(G.trial){
@@ -4800,7 +5465,7 @@ $('resultMenuBtn').addEventListener('click',function(){
   toast('资源已入账，去底部「修炼」页花掉它');
 });
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden&&G&&G.state==='playing'){G.state='paused';showOverlay('pauseOverlay')}
+  if(document.hidden&&G&&G.state==='playing'){G.state='paused';updateExtraSkillBtn();showOverlay('pauseOverlay')}
 });
 
 /* ---------- main loop ---------- */
@@ -4814,14 +5479,25 @@ toMenu();
 /* ambient menu scene: a few idle enemies drifting for backdrop life */
 var lastT=performance.now();
 function loop(now){
-  var dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  var rawMs=now-lastT;
+  var dt=Math.min(.05,rawMs/1000);lastT=now;
+  if(G&&rawMs>0&&rawMs<250){
+    G.fxFrameAvg=G.fxFrameAvg*.94+rawMs*.06;
+    if(++G.fxFrameN>=50){
+      G.fxFrameN=0;
+      /* low-end auto tier: shed particles before shedding frames */
+      G.fxQuality=G.fxFrameAvg>25?.42:G.fxFrameAvg>19.5?.65:G.fxFrameAvg<13.5?1:.85;
+    }
+  }
   if(G&&G.state==='playing'){
     if(G.hitStop>0){G.hitStop-=dt;dt*=0.28}   /* brief punch on ult release */
     update(dt*speedMul);
   }else if(G){
     G.time+=dt;
     G.clouds.forEach(function(c){c.x+=dt*.008*c.s;if(c.x>1.25)c.x=-.25});
-    G.particles=G.particles.filter(function(p){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=150*dt;return p.life>0});
+    stepParticles(dt);
+    G.scorch=(G.scorch||[]).filter(function(m){m.life-=dt;return m.life>0});
+    G.swordMarks=(G.swordMarks||[]).filter(function(m){m.life-=dt;return m.life>0});
     G.texts=G.texts.filter(function(t){t.life-=dt;t.y+=t.vy*dt;return t.life>0});
     G.bolts=G.bolts.filter(function(b){b.life-=dt;return b.life>0});
     G.rings=G.rings.filter(function(r){r.life-=dt;r.r+=(r.max-r.r)*dt*9;return r.life>0});
