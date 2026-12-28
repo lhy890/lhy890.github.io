@@ -191,12 +191,12 @@
       linear-gradient(175deg,#0d333d 0%,#17505a 42%,#173f3a 100%)}
   #homeOverlay.open{display:block}
   .home-inner{padding:14px 16px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  .res-bar{display:flex;gap:8px}
-  .res-pill{flex:1;display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:999px;
-    background:rgba(4,24,27,.55);border:1px solid rgba(216,190,120,.4);font-size:13px;color:#cfe6da}
-  .res-pill .ic{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  .res-bar{display:flex;gap:6px}
+  .res-pill{flex:1;min-width:0;white-space:nowrap;display:flex;align-items:center;gap:4px;padding:7px 7px;border-radius:999px;
+    background:rgba(4,24,27,.55);border:1px solid rgba(216,190,120,.4);font-size:12px;color:#cfe6da}
+  .res-pill .ic{width:19px;height:19px;border-radius:50%;display:flex;align-items:center;justify-content:center;
     font-family:"STKaiti","KaiTi",serif;font-size:13px;color:#fdf6e0;flex:0 0 auto}
-  .res-pill b{color:#fff;font-size:16px;font-variant-numeric:tabular-nums;margin-left:auto}
+  .res-pill b{color:#fff;font-size:14px;font-variant-numeric:tabular-nums;margin-left:auto}
   .res-pill.power b{color:#f3e5bb}
   .res-pill.pulse{animation:resPulse .6s ease}
   @keyframes resPulse{0%{transform:scale(1)}35%{transform:scale(1.07);border-color:#ffe9a8}100%{transform:scale(1)}}
@@ -254,6 +254,58 @@
     background:#37c8a3;color:#06302a;display:none}
   .entry.can .badge{display:block}
   .entry.can{border-color:rgba(55,200,163,.75);box-shadow:0 0 0 1px rgba(55,200,163,.4)}
+  .entry.treasure-entry{grid-column:span 3;min-height:64px;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px;
+    background:linear-gradient(100deg,rgba(233,184,76,.24),rgba(4,24,27,.42) 62%);border-color:rgba(233,201,106,.65)}
+  .entry.treasure-entry .g{margin:0;flex:0 0 auto}
+  .entry.treasure-entry .t-info{flex:1;min-width:0}
+  .entry.treasure-entry .d{white-space:normal}
+  .entry.treasure-entry .t-count{font-family:"STKaiti","KaiTi",serif;font-size:19px;color:#ffe9a8;white-space:nowrap}
+  #resultTreasure{margin-top:12px;padding:11px 13px;border-radius:13px;font-size:13.5px;line-height:1.65;
+    background:linear-gradient(170deg,rgba(233,184,76,.3),rgba(233,184,76,.12));border:1.5px solid #c9a24b;color:#4a3a10}
+  #resultTreasure b{color:#8a5f10}
+  #resultTreasure .rt-title{font-family:"STKaiti","KaiTi",serif;font-size:17px;letter-spacing:.16em;color:#6a4a10}
+  /* game circle */
+  #circleBtn{position:relative;flex:0 0 60px;height:42px;border-radius:999px;cursor:pointer;white-space:nowrap;padding:0;
+    border:1.5px solid rgba(233,201,106,.75);color:#ffe9a8;font-size:12.5px;font-weight:800;letter-spacing:0;
+    background:linear-gradient(170deg,rgba(233,184,76,.35),rgba(4,24,27,.6));font-family:"STKaiti","KaiTi",serif}
+  #circleBtn:active{transform:scale(.95)}
+  #circleDot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;
+    background:#e05545;border:2px solid #0e2e33;box-shadow:0 0 8px rgba(224,85,69,.9)}
+  .circle-tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 4px}
+  .circle-tab{min-height:44px;border-radius:12px;cursor:pointer;font-size:15px;font-weight:800;letter-spacing:.14em;
+    border:1.5px solid rgba(23,63,58,.35);background:rgba(255,255,255,.35);color:#40544a}
+  .circle-tab.on{background:linear-gradient(180deg,#237a68,#123f3a);color:#fdf6e0;border-color:#0d2f2b}
+  .post{text-align:left;padding:12px 13px;margin-top:10px;border-radius:14px;
+    background:rgba(255,255,255,.5);border:1px solid rgba(23,63,58,.16)}
+  .post.official{background:linear-gradient(170deg,rgba(233,184,76,.28),rgba(255,255,255,.45));border-color:rgba(201,162,75,.7)}
+  .post .p-head{display:flex;align-items:center;gap:8px;font-size:13px}
+  .post .p-ava{width:30px;height:30px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    font-family:"STKaiti","KaiTi",serif;font-size:15px;color:#fdf6e0}
+  .post .p-name{font-weight:800;color:#173f3a}
+  .post .p-realm{font-size:11px;color:#8a7a4a;border:1px solid rgba(160,124,44,.5);padding:1px 7px;border-radius:999px;white-space:nowrap}
+  .post .p-pin{margin-left:auto;font-size:11px;font-weight:800;color:#b03a2e;white-space:nowrap}
+  .post .p-body{margin-top:7px;font-size:13.5px;line-height:1.65;color:#3c4c40;word-break:break-word}
+  .post .p-foot{margin-top:8px;display:flex;align-items:center;gap:10px;font-size:12px;color:#8a927f}
+  .like-btn{margin-left:auto;min-height:36px;padding:0 14px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700;
+    border:1.5px solid rgba(23,63,58,.3);background:rgba(255,255,255,.6);color:#40544a}
+  .like-btn.liked{background:linear-gradient(180deg,#ffe9a8,#e9b84c);border-color:#a07c2c;color:#3a2403}
+  .like-btn:active{transform:scale(.95)}
+  .circle-compose{display:flex;gap:8px;margin-top:12px}
+  #circleInput{flex:1;min-width:0;min-height:48px;border-radius:13px;border:1.5px solid rgba(23,63,58,.35);
+    padding:0 13px;font-size:16px;background:rgba(255,255,255,.75);color:#2c3a2e}
+  #circlePostBtn{flex:0 0 84px;border:none;border-radius:13px;cursor:pointer;font-size:15px;font-weight:800;letter-spacing:.1em;
+    background:linear-gradient(180deg,#237a68,#123f3a);color:#fdf6e0}
+  #circlePostBtn:active{transform:scale(.96)}
+  .rank-row{display:flex;align-items:center;gap:10px;padding:11px 12px;margin-top:8px;border-radius:13px;
+    background:rgba(255,255,255,.45);border:1px solid rgba(23,63,58,.14);font-size:13.5px;text-align:left}
+  .rank-row.me{background:linear-gradient(100deg,rgba(233,184,76,.4),rgba(255,255,255,.5));border:1.5px solid #c9a24b}
+  .rank-row .rk{font-family:"STKaiti","KaiTi",serif;font-size:19px;width:30px;text-align:center;color:#8a5f10;flex:0 0 auto}
+  .rank-row .rn{flex:1;min-width:0;font-weight:800;color:#173f3a}
+  .rank-row .rn small{display:block;font-weight:600;color:#7a8a7c;font-size:11.5px;margin-top:1px}
+  .rank-row .rv{text-align:right;color:#4a5a4c;white-space:nowrap}
+  .rank-row .rv b{color:#173f3a}
+  .up-row.locked{opacity:.72}
+  .shard-line{font-size:12px;color:#8a7a4a;margin-top:4px}
   .entry .guide-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;
     font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#b03a2e;color:#fdf6e0;display:none;animation:pulse 1s infinite}
   .entry.guide-hl .guide-tag{display:block}
@@ -399,6 +451,7 @@
           <div><div class="v reward" id="rReward">0</div><div class="k">修为</div></div>
           <div><div class="v reward" id="rLingshi">0</div><div class="k">灵石</div></div>
         </div>
+        <div id="resultTreasure"></div>
         <div id="resultAnalysis"></div>
         <p id="resultUse" style="font-size:12.5px;color:#7a6a3a;margin-top:8px"></p>
         <button class="btn btn-gold" id="doubleBtn">看模拟广告 · 修为灵石双倍</button>
@@ -430,6 +483,7 @@
           <div class="res-pill" id="pillXiuwei"><span class="ic" style="background:#1d6a5e">修</span>修为<b id="homeXiuwei">0</b></div>
           <div class="res-pill" id="pillLingshi"><span class="ic" style="background:#a07c2c">石</span>灵石<b id="homeLingshi">0</b></div>
           <div class="res-pill power" id="pillPower"><span class="ic" style="background:#b03a2e">战</span>战力<b id="homePower">0</b></div>
+          <button id="circleBtn" aria-label="打开游戏圈">游戏圈<span id="circleDot"></span></button>
         </div>
         <div class="hero">
           <div class="hero-scene" aria-hidden="true">
@@ -501,6 +555,7 @@
           <button class="entry" data-panel="skills"><span class="badge">可升级</span><span class="g" style="background:#6a4a9e">法</span><div class="n">功法</div><div class="d" id="entrySkills">五雷符 · 寒冰诀</div></button>
           <button class="entry" data-panel="cave"><span class="badge">可领取</span><span class="g" style="background:#a07c2c">洞</span><div class="n">洞府</div><div class="d" id="entryCave">挂机产出资源</div></button>
           <button class="entry" data-panel="howto"><span class="g" style="background:#4a7d4f">诀</span><div class="n">玩法</div><div class="d">四步看懂循环</div></button>
+          <button class="entry treasure-entry" data-panel="treasure"><span class="badge">可装备</span><span class="g" style="background:linear-gradient(160deg,#e0aa3e,#a07c2c)">宝</span><span class="t-info"><div class="n">法宝图鉴</div><div class="d" id="entryTreasure">首通关卡必掉 1 件 · 装备后改变打法</div></span><span class="t-count" id="entryTreasureCount">0 / 6</span></button>
         </div>
         <div class="home-foot">
           <span>修为突破境界 · 灵石强化装备功法</span>
@@ -552,29 +607,57 @@ var SKILLS=[
  {id:'fire',  glyph:'火',name:'烈火符',  color:'#c2512c',desc:'周期火球，范围燃烧',rare:false},
  {id:'ice',   glyph:'冰',name:'寒冰诀',  color:'#2c7ea8',desc:'妖兽减速，飞剑可冰冻',rare:false,max:5},
  {id:'crit',  glyph:'暴',name:'破军星',  color:'#a07c2c',desc:'暴击率 +12%（双倍伤害）',rare:false,max:6},
- {id:'repair',glyph:'守',name:'护山诀',color:'#4a7d4f',desc:'修复结界 30 点，上限 +10',rare:false}
+ {id:'repair',glyph:'守',name:'护山诀',color:'#4a7d4f',desc:'修复结界 30 点，上限 +10',rare:false},
+ {id:'sweep', glyph:'纵',name:'剑气纵横',color:'#14665a',desc:'周期横扫全屏剑气，横排妖兽全吃',rare:true,max:5},
+ {id:'mark',  glyph:'引',name:'引雷诀',  color:'#7a4ac8',desc:'标记最强妖兽，天雷锁定劈下',rare:true,max:5},
+ {id:'wall',  glyph:'焚',name:'焚天符',  color:'#b03a1e',desc:'在妖群中立起火墙，持续燃烧',rare:false,max:5},
+ {id:'nova',  glyph:'霜',name:'霜冻新星',color:'#1e6ea8',desc:'结界前冰爆，冻结贴近的妖兽',rare:false,max:5},
+ {id:'heart', glyph:'心',name:'剑心通明',color:'#a07c2c',desc:'暴击叠剑心：攻速与暴伤层层涨',rare:true,max:4},
+ {id:'gangqi',glyph:'罡',name:'护体罡气',color:'#3d7d4f',desc:'结界周期回血，满血转护盾',rare:false,max:5}
 ];
 var skillById={};SKILLS.forEach(function(s){skillById[s.id]=s});
-var SCHOOLS={split:'剑修',damage:'剑修',haste:'剑修',pierce:'剑修',crit:'剑修',thunder:'雷法',fire:'火法',ice:'冰法',repair:'护山'};
+var SCHOOLS={split:'剑修',damage:'剑修',haste:'剑修',pierce:'剑修',crit:'剑修',sweep:'剑修',heart:'剑修',
+  thunder:'雷法',mark:'雷法',fire:'火法',wall:'火法',ice:'冰法',nova:'冰法',repair:'护山',gangqi:'护山'};
 SKILLS.forEach(function(s){s.school=SCHOOLS[s.id]});
 var SYNERGIES=[
  {id:'thunderSword',name:'雷剑',combo:['split','thunder'],desc:'飞剑命中引连锁闪电'},
  {id:'iceFire',name:'冰火两重',combo:['fire','ice'],desc:'燃烧与冰冻相遇时爆裂'},
- {id:'armorHeart',name:'破甲剑心',combo:['pierce','crit'],desc:'暴击三倍 · 穿透越打越痛'}
+ {id:'armorHeart',name:'破甲剑心',combo:['pierce','crit'],desc:'暴击三倍 · 穿透越打越痛'},
+ {id:'swordSky',name:'剑气凌霄',combo:['sweep','heart'],desc:'横扫剑气必暴击 · 剑心叠层翻倍'},
+ {id:'thunderPrison',name:'九霄雷狱',combo:['mark','thunder'],desc:'引雷落点再跳连锁闪电'},
+ {id:'steamBurst',name:'蒸汽爆裂',combo:['wall','nova'],desc:'霜冻新星点爆燃烧中的妖兽'}
 ];
 function synergyActive(syn){return syn.combo.every(function(id){return skillLv(id)>0})}
 function hasSynergy(id){return !!(G&&G.synergies&&G.synergies.indexOf(id)>=0)}
 function synergyHintFor(s){
+  var best=null,bestScore=-1;
   for(var i=0;i<SYNERGIES.length;i++){
     var syn=SYNERGIES[i];
     if(syn.combo.indexOf(s.id)<0)continue;
     var other=skillById[syn.combo[0]===s.id?syn.combo[1]:syn.combo[0]];
-    if(hasSynergy(syn.id))return{text:'已进化「'+syn.name+'」· '+syn.desc,hot:true};
-    if(skillLv(other.id)>0)return{text:'与'+other.name+'协同 → 进化「'+syn.name+'」',hot:true};
-    return{text:'再得'+other.name+'可进化「'+syn.name+'」',hot:false};
+    var cand,score;
+    if(hasSynergy(syn.id)){cand={text:'已进化「'+syn.name+'」· '+syn.desc,hot:true};score=1}
+    else if(skillLv(other.id)>0){cand={text:'与'+other.name+'协同 → 进化「'+syn.name+'」',hot:true};score=3}
+    else{cand={text:'再得'+other.name+'可进化「'+syn.name+'」',hot:false};score=2}
+    if(score>bestScore){bestScore=score;best=cand}
   }
-  return null;
+  return best;
 }
+
+/* ---------- treasures （法宝：局外收集，装备改变打法） ---------- */
+var TREASURES=[
+ {id:'qingming',glyph:'匣',name:'青冥剑匣',color:'#14665a',desc:'开局飞剑 +1，剑阵成型快一截',how:'首次通关必掉'},
+ {id:'leichi',  glyph:'印',name:'雷池印',  color:'#6a4a9e',desc:'每 6 秒引天雷劈最前妖兽 · 天劫落雷更密',how:'通关掉碎片合成（5 片）'},
+ {id:'xuanbing',glyph:'镜',name:'玄冰镜',  color:'#2c7ea8',desc:'每 7 秒寒潮冻结结界前的妖兽',how:'通关掉碎片合成（5 片）'},
+ {id:'lihuo',   glyph:'珠',name:'离火珠',  color:'#c2512c',desc:'击杀妖兽爆燃溅射周围妖群',how:'通关掉碎片合成（5 片）'},
+ {id:'hushan',  glyph:'盘',name:'护山阵盘',color:'#4a7d4f',desc:'结界跌破 35% 时自动张开护盾（每局 1 次）',how:'通关掉碎片合成（5 片）'},
+ {id:'juling',  glyph:'葫',name:'聚灵葫芦',color:'#a07c2c',desc:'灵气获取 +35%，升级三选一来得更快',how:'通关掉碎片合成（5 片）'}
+];
+var treasureById={};TREASURES.forEach(function(t){treasureById[t.id]=t});
+var SHARDS_NEED=5;
+function equippedTreasure(){return (meta.equippedTreasure&&meta.treasures[meta.equippedTreasure])?meta.equippedTreasure:''}
+function hasTreasure(id){return equippedTreasure()===id}
+function ownedTreasureCount(){return TREASURES.filter(function(t){return meta.treasures[t.id]}).length}
 
 /* ---------- enemy types ---------- */
 var TYPES={
@@ -623,12 +706,28 @@ function stageName(stage){return STAGE_NAMES[(stage-1)%STAGE_NAMES.length]+(stag
 var SAVE_KEY='shou-shan-men-save-v1';
 function defaultMeta(){
   return {stage:1,xiuwei:350,lingshi:90,realm:0,swordLv:0,barrierLv:0,thunderLv:0,iceLv:0,
-    caveLast:Date.now()-2*3600*1000,upgraded:0,gamesPlayed:0};
+    caveLast:Date.now()-2*3600*1000,upgraded:0,gamesPlayed:0,
+    treasures:{},shards:{},equippedTreasure:'',treasureFirstDrop:0,
+    circlePosts:[],circleLikes:{},circleSeen:0};
 }
 var meta=defaultMeta();
 try{
   var saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
-  if(saved&&typeof saved==='object'){for(var mk in meta)if(typeof saved[mk]==='number')meta[mk]=saved[mk]}
+  if(saved&&typeof saved==='object'){
+    for(var mk in meta)if(typeof saved[mk]==='number')meta[mk]=saved[mk];
+    /* treasure fields: old saves simply lack them and start empty */
+    if(saved.treasures&&typeof saved.treasures==='object')
+      TREASURES.forEach(function(t){if(saved.treasures[t.id])meta.treasures[t.id]=1});
+    if(saved.shards&&typeof saved.shards==='object')
+      TREASURES.forEach(function(t){if(typeof saved.shards[t.id]==='number')meta.shards[t.id]=Math.max(0,Math.floor(saved.shards[t.id]))});
+    if(typeof saved.equippedTreasure==='string'&&meta.treasures[saved.equippedTreasure])
+      meta.equippedTreasure=saved.equippedTreasure;
+    if(Array.isArray(saved.circlePosts))
+      meta.circlePosts=saved.circlePosts.filter(function(p){return p&&typeof p.text==='string'})
+        .slice(0,20).map(function(p){return{id:String(p.id||''),text:p.text.slice(0,80),likes:Math.max(0,Math.floor(p.likes||0))}});
+    if(saved.circleLikes&&typeof saved.circleLikes==='object')
+      Object.keys(saved.circleLikes).forEach(function(k){if(saved.circleLikes[k])meta.circleLikes[k]=1});
+  }
 }catch(e){}
 function saveMeta(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(meta))}catch(e){}}
 /* ---- meta progression formulas ---- */
@@ -656,6 +755,9 @@ function newGame(stage){
     barrier:barrierMaxMeta(),barrierMax:barrierMaxMeta(),
     skills:(function(){var sk={};if(meta.thunderLv>0)sk.thunder=1;if(meta.iceLv>0)sk.ice=1;return sk})() ,
     fireTimer:0,thunderTimer:0,tribTimer:0,
+    sweepTimer:1.4,markTimer:1.2,wallTimer:2.2,novaTimer:2.6,gangTimer:5,
+    leichiTimer:3.5,xuanbingTimer:4,lihuoCd:0,lihuoDepth:0,hushanUsed:false,
+    barrierShield:0,swordHeartStacks:0,swordHeartTimer:0,treasureDrop:null,
     doubled:false,reward:0,settled:false,
     isFirstGame:meta.gamesPlayed===0,adCount:0,freeRefresh:1,adRefreshUsed:false,
     picksMade:0,extraOffered:false,rescueUsed:false,
@@ -758,10 +860,10 @@ function sfx(kind){
 function frontEnemies(){
   return G.enemies.filter(function(e){return !e.dead}).sort(function(a,b){return b.y-a.y});
 }
-function swordCount(){return 2+skillLv('split')}
+function swordCount(){return 2+skillLv('split')+(hasTreasure('qingming')?1:0)}
 function swordDamage(){return baseAttack()*Math.pow(1.22,skillLv('damage'))}
-function attackRate(){return 3.24*Math.pow(1.18,skillLv('haste'))}
-function critChance(){return 0.05+0.12*skillLv('crit')}
+function attackRate(){return 3.24*Math.pow(1.18,skillLv('haste'))*(1+(G?G.swordHeartStacks:0)*0.04)}
+function critChance(){return 0.05+0.12*skillLv('crit')+0.06*skillLv('heart')}
 
 function fireSwords(){
   var targets=frontEnemies();if(!targets.length)return;
@@ -777,8 +879,14 @@ function fireSwords(){
 function damageEnemy(e,dmg,opts){
   if(e.dead)return;
   opts=opts||{};
-  var crit=opts.canCrit&&Math.random()<critChance();
-  if(crit)dmg*=(hasSynergy('armorHeart')?3:2);
+  var crit=opts.forceCrit||(opts.canCrit&&Math.random()<critChance());
+  if(crit){
+    dmg*=(hasSynergy('armorHeart')?3:2)*(1+G.swordHeartStacks*0.05);
+    if(skillLv('heart')>0){
+      G.swordHeartStacks=Math.min(8,G.swordHeartStacks+(opts.sweep&&hasSynergy('swordSky')?2:1));
+      G.swordHeartTimer=4;
+    }
+  }
   if(e.shield>0){
     var absorbed=Math.min(e.shield,dmg);
     e.shield-=absorbed;dmg-=absorbed;e.flash=0.09;
@@ -811,6 +919,12 @@ function killEnemy(e){
   if(drop>0){G.lingshiDrop+=drop;
     G.texts.push({x:e.x,y:e.y-e.r-20,vy:-38,life:1.1,str:'灵石 +'+drop,crit:true,color:'#f3c96a'})}
   if(e.type==='bomber')explode(e.x,e.y,58,16,'#f28a3c',true);
+  /* 离火珠：kill splash, depth+cooldown guarded against chain wipes */
+  if(hasTreasure('lihuo')&&G.lihuoDepth===0&&G.lihuoCd<=0&&e.type!=='boss'){
+    G.lihuoCd=.35;G.lihuoDepth++;
+    explode(e.x,e.y,56,swordDamage()*.55+8,'#e05545',true,'离火珠（法宝）');
+    G.lihuoDepth--;
+  }
   if(e.type==='boss'){G.shake=Math.max(G.shake,10);G.flash=0.35;sfx('thunder')}
   sfx('kill');
 }
@@ -924,7 +1038,7 @@ function updateUlt(dt){
   }
 }
 function gainXp(v){
-  G.xp+=v;
+  G.xp+=v*(hasTreasure('juling')?1.35:1);
   while(G.xp>=G.xpNeed){
     G.xp-=G.xpNeed;G.level++;G.pendingLevels++;
     G.xpNeed=7+(G.level-1)*5;
@@ -978,7 +1092,7 @@ function update(dt){
   if(G.wave===5&&G.waveState==='fighting'){
     G.tribTimer-=dt;
     if(G.tribTimer<=0){
-      G.tribTimer=rand(1.7,2.5);
+      G.tribTimer=hasTreasure('leichi')?rand(1.0,1.6):rand(1.7,2.5);
       var aliveT=frontEnemies();
       if(aliveT.length){
         var tt=choice(aliveT);
@@ -989,9 +1103,15 @@ function update(dt){
   if(G.tribStrikes.length){
     G.tribStrikes=G.tribStrikes.filter(function(st){
       st.timer-=dt;
+      if(st.target&&!st.target.dead){st.x=st.target.x;st.y=st.target.y}
       if(st.timer>0)return true;
-      G.bolts.push({pts:[{x:st.x+rand(-26,26),y:0},{x:st.x,y:st.y}],life:.22,color:'#ffe9a8'});
-      explode(st.x,st.y,54,36*stageMul(),'#ffe9a8',true);
+      G.bolts.push({pts:[{x:st.x+rand(-26,26),y:0},{x:st.x,y:st.y}],life:.22,color:st.color||'#ffe9a8'});
+      explode(st.x,st.y,st.r||54,st.dmg||36*stageMul(),st.color||'#ffe9a8',true,st.source);
+      /* 九霄雷狱：引雷落点再跳连锁闪电 */
+      if(st.mark&&hasSynergy('thunderPrison')){
+        var near=frontEnemies().filter(function(e){return Math.hypot(e.x-st.x,e.y-st.y)<170})[0];
+        if(near)chainFrom(near,swordDamage()*.8+18,3,'#cdb4ff','九霄雷狱（协同）');
+      }
       G.shake=Math.max(G.shake,3);sfx('thunder');
       return false;
     });
@@ -1024,6 +1144,119 @@ function update(dt){
           pierce:0,hitSet:[],life:2.4,kind:'fire'});
         G.fireTimer=2.6;
       }else G.fireTimer=.3;
+    }
+  }
+  /* ---- new skills: sweep / mark / wall / nova / gangqi ---- */
+  G.lihuoCd=Math.max(0,G.lihuoCd-dt);
+  if(G.swordHeartStacks>0){G.swordHeartTimer-=dt;if(G.swordHeartTimer<=0)G.swordHeartStacks=0}
+  if(skillLv('sweep')>0){
+    G.sweepTimer-=dt;
+    if(G.sweepTimer<=0){
+      if(frontEnemies().length){
+        G.swords.push({x:W/2,y:playerY()-24,vx:0,vy:-430,target:null,pierce:99,hitSet:[],life:2,kind:'wave'});
+        G.texts.push({x:W/2,y:playerY()-58,vy:-30,life:.9,str:'剑气纵横！',crit:true,color:'#a7e8c9'});
+        beep(1250,.18,'triangle',.04,-700);
+        G.sweepTimer=Math.max(2.2,3.6-.25*skillLv('sweep'));
+      }else G.sweepTimer=.3;
+    }
+  }
+  if(skillLv('mark')>0){
+    G.markTimer-=dt;
+    if(G.markTimer<=0){
+      var aliveM=frontEnemies();
+      if(aliveM.length){
+        var strongest=aliveM.reduce(function(a,b){return b.hp>a.hp?b:a});
+        G.tribStrikes.push({x:strongest.x,y:strongest.y,target:strongest,timer:.8,mark:true,
+          r:64+8*skillLv('mark'),dmg:58+38*skillLv('mark')+swordDamage()*1.1,
+          color:'#cdb4ff',source:'引雷诀（雷法）'});
+        G.texts.push({x:strongest.x,y:strongest.y-strongest.r-24,vy:-26,life:.8,str:'引雷标记！',crit:true,color:'#cdb4ff'});
+        G.markTimer=Math.max(2.4,3.4-.18*skillLv('mark'));
+      }else G.markTimer=.3;
+    }
+  }
+  if(skillLv('wall')>0){
+    G.wallTimer-=dt;
+    if(G.wallTimer<=0){
+      var feW=frontEnemies();
+      if(feW.length){
+        var anchor=feW[Math.min(2,feW.length-1)];
+        G.zones.push({shape:'wall',x:anchor.x,y:anchor.y,w:190+22*skillLv('wall'),h:38,
+          r:60,life:3.2,dps:19+12*skillLv('wall'),source:'焚天符（火法）'});
+        G.texts.push({x:anchor.x,y:anchor.y-34,vy:-30,life:1,str:'焚天火墙！',crit:true,color:'#f2a65a'});
+        G.wallTimer=Math.max(4.2,5.6-.25*skillLv('wall'));
+      }else G.wallTimer=.3;
+    }
+  }
+  if(skillLv('nova')>0){
+    G.novaTimer-=dt;
+    if(G.novaTimer<=0){
+      var novaR=185+14*skillLv('nova'),novaY=barrierY()-96;
+      var inNova=G.enemies.filter(function(e){return !e.dead&&Math.hypot(e.x-W/2,e.y-novaY)<novaR+e.r});
+      if(inNova.length){
+        G.rings.push({x:W/2,y:novaY,r:16,max:novaR,life:.5,color:'#a8dcf0'});
+        burst(W/2,novaY,'#a8dcf0',30,210);
+        G.texts.push({x:W/2,y:novaY-novaR*.55,vy:-30,life:1.05,str:'霜冻新星！',crit:true,color:'#a8dcf0'});
+        inNova.slice().forEach(function(e){
+          if(e.dead)return;
+          var big=e.type==='boss'||e.type==='elite';
+          if(big){e.slowT=Math.max(e.slowT,1.4);e.slowMul=.45}
+          else e.freeze=Math.max(e.freeze,.75+.12*skillLv('nova'));
+          /* 蒸汽爆裂：新星点爆燃烧中的妖兽 */
+          if(hasSynergy('steamBurst')&&e.burn>0){
+            e.burn=0;
+            explode(e.x,e.y,72,swordDamage()*1.6+14,'#ffd9b0',true,'蒸汽爆裂（协同）');
+            G.texts.push({x:e.x,y:e.y-e.r-22,vy:-36,life:1,str:'蒸汽爆裂！',crit:true,color:'#ffd9b0'});
+          }
+          if(!e.dead)damageEnemy(e,24+17*skillLv('nova')+swordDamage()*.7,{color:'#a8dcf0',source:'霜冻新星（冰法）'});
+        });
+        beep(980,.2,'sine',.04,-520);
+        G.novaTimer=Math.max(3.6,5-.28*skillLv('nova'));
+      }else G.novaTimer=.4;
+    }
+  }
+  if(skillLv('gangqi')>0){
+    G.gangTimer-=dt;
+    if(G.gangTimer<=0){
+      G.gangTimer=6;
+      var gangAmt=8+6*skillLv('gangqi');
+      if(G.barrier<G.barrierMax){
+        var healed=Math.min(gangAmt,G.barrierMax-G.barrier);
+        G.barrier+=healed;
+        G.texts.push({x:W/2,y:barrierY()-34,vy:-32,life:1.05,str:'罡气回血 +'+Math.round(healed),crit:true,color:'#a7e8c9'});
+      }else{
+        G.barrierShield=Math.min(G.barrierMax*.4,G.barrierShield+gangAmt);
+        G.texts.push({x:W/2,y:barrierY()-34,vy:-32,life:1.05,str:'罡气护盾 +'+gangAmt,crit:true,color:'#ffe9a8'});
+      }
+      G.rings.push({x:W/2,y:barrierY()-8,r:20,max:W*.42,life:.45,color:'#a7e8c9'});
+    }
+  }
+  /* ---- equipped treasure actives ---- */
+  if(hasTreasure('leichi')){
+    G.leichiTimer-=dt;
+    if(G.leichiTimer<=0){
+      var feL=frontEnemies();
+      if(feL.length){
+        G.tribStrikes.push({x:feL[0].x,y:feL[0].y,target:feL[0],timer:.65,
+          r:62,dmg:44+swordDamage()*1.1,color:'#ffe9a8',source:'雷池印（法宝）'});
+        G.leichiTimer=6;
+      }else G.leichiTimer=.4;
+    }
+  }
+  if(hasTreasure('xuanbing')){
+    G.xuanbingTimer-=dt;
+    if(G.xuanbingTimer<=0){
+      var nearGate=G.enemies.filter(function(e){return !e.dead&&e.y>barrierY()-190});
+      if(nearGate.length){
+        G.rings.push({x:W/2,y:barrierY()-70,r:18,max:W*.55,life:.5,color:'#a8dcf0'});
+        G.texts.push({x:W/2,y:barrierY()-128,vy:-28,life:1.1,str:'玄冰镜 · 寒潮冻结！',crit:true,color:'#a8dcf0'});
+        nearGate.forEach(function(e){
+          if(e.type==='boss'||e.type==='elite'){e.slowT=Math.max(e.slowT,1.6);e.slowMul=.4}
+          else e.freeze=Math.max(e.freeze,1.25);
+          damageEnemy(e,swordDamage()*.6+10,{color:'#a8dcf0',source:'玄冰镜（法宝）'});
+        });
+        beep(880,.22,'sine',.04,-420);
+        G.xuanbingTimer=7;
+      }else G.xuanbingTimer=.5;
     }
   }
   /* enemies */
@@ -1119,6 +1352,18 @@ function update(dt){
   /* projectiles */
   G.swords=G.swords.filter(function(s){
     s.life-=dt;if(s.life<=0)return false;
+    if(s.kind==='wave'){
+      s.y+=s.vy*dt;
+      G.enemies.slice().forEach(function(e){
+        if(e.dead||s.hitSet.indexOf(e)>=0)return;
+        if(Math.abs(e.y-s.y)<e.r+16&&Math.abs(e.x-W/2)<W*.4){
+          s.hitSet.push(e);
+          damageEnemy(e,swordDamage()*(1.55+.55*skillLv('sweep')),
+            {canCrit:true,forceCrit:hasSynergy('swordSky'),sweep:true,color:'#a7e8c9',source:'剑气纵横（剑修）'});
+        }
+      });
+      return s.y>-30;
+    }
     if(s.target&&!s.target.dead){
       var want=Math.atan2(s.target.y-s.y,s.target.x-s.x);
       var cur=Math.atan2(s.vy,s.vx),diff=((want-cur+Math.PI*3)%(Math.PI*2))-Math.PI;
@@ -1160,9 +1405,15 @@ function update(dt){
   G.zones=G.zones.filter(function(z){
     z.life-=dt;
     G.enemies.slice().forEach(function(e){
-      if(!e.dead&&Math.hypot(e.x-z.x,e.y-z.y)<z.r+e.r){e.burn=Math.max(e.burn,.6);e.burnDps=z.dps;e.burnSource=z.source}
+      if(e.dead)return;
+      var inside=z.shape==='wall'
+        ?(Math.abs(e.x-z.x)<z.w/2+e.r*.5&&Math.abs(e.y-z.y)<z.h/2+e.r*.6)
+        :(Math.hypot(e.x-z.x,e.y-z.y)<z.r+e.r);
+      if(inside){e.burn=Math.max(e.burn,.6);e.burnDps=z.dps;e.burnSource=z.source}
     });
-    if(Math.random()<dt*22)G.particles.push({x:z.x+rand(-z.r,z.r)*.8,y:z.y+rand(-8,8),vx:0,vy:-70,life:.45,max:.45,color:choice(['#f28a3c','#e05545','#ffe9a8']),r:2.8});
+    if(z.shape==='wall'){
+      if(Math.random()<dt*40)G.particles.push({x:z.x+rand(-z.w,z.w)/2,y:z.y+rand(-6,10),vx:rand(-14,14),vy:-95,life:.5,max:.5,color:choice(['#f28a3c','#e05545','#ffe9a8']),r:3.2});
+    }else if(Math.random()<dt*22)G.particles.push({x:z.x+rand(-z.r,z.r)*.8,y:z.y+rand(-8,8),vx:0,vy:-70,life:.45,max:.45,color:choice(['#f28a3c','#e05545','#ffe9a8']),r:2.8});
     return z.life>0;
   });
   /* orbs */
@@ -1192,6 +1443,21 @@ function healSmall(){
   }
 }
 function hurtBarrier(dmg,e){
+  /* 护山阵盘：结界跌破 35% 前先张盾，再结算这次伤害 */
+  if(hasTreasure('hushan')&&!G.hushanUsed&&G.barrier-dmg<=G.barrierMax*.35){
+    G.hushanUsed=true;
+    G.barrierShield+=Math.round(G.barrierMax*.25);
+    G.rings.push({x:W/2,y:barrierY()-10,r:20,max:W*.5,life:.55,color:'#ffe9a8'});
+    G.texts.push({x:W/2,y:barrierY()-52,vy:-30,life:1.4,str:'护山阵盘 · 结界护盾张开！',crit:true,color:'#ffe9a8'});
+    beep(760,.25,'sine',.05,240);
+  }
+  if(G.barrierShield>0&&dmg>0){
+    var absorbed=Math.min(G.barrierShield,dmg);
+    G.barrierShield-=absorbed;dmg-=absorbed;
+    G.texts.push({x:e.x,y:barrierY()-36,vy:-36,life:.95,str:'护盾抵挡 '+Math.round(absorbed),crit:true,color:'#ffe9a8'});
+    burst(e.x,barrierY(),'#ffe9a8',12,160);
+    if(dmg<=0){G.shake=Math.max(G.shake,3);sfx('hit');updateHud();return}
+  }
   G.barrier-=dmg;G.shake=Math.max(G.shake,6);G.flash=Math.max(G.flash,.22);
   G.barrierDamageBy[e.type]=(G.barrierDamageBy[e.type]||0)+dmg;
   G.barrierDamageTotal+=dmg;
@@ -1233,6 +1499,22 @@ function draw(){
   drawScene();
   if(G){
     G.zones.forEach(function(z){
+      if(z.shape==='wall'){
+        var wg=ctx.createLinearGradient(0,z.y-z.h,0,z.y+z.h);
+        wg.addColorStop(0,'rgba(255,233,168,0)');
+        wg.addColorStop(.55,'rgba(242,138,60,.5)');
+        wg.addColorStop(1,'rgba(176,42,32,.55)');
+        ctx.fillStyle=wg;
+        roundRect(z.x-z.w/2,z.y-z.h/2,z.w,z.h,14);ctx.fill();
+        ctx.strokeStyle='rgba(255,190,90,.85)';ctx.lineWidth=2.5;
+        ctx.beginPath();
+        for(var fx=z.x-z.w/2;fx<=z.x+z.w/2;fx+=16){
+          var fy=z.y-z.h/2-Math.abs(Math.sin(G.time*9+fx*.14))*13;
+          if(fx===z.x-z.w/2)ctx.moveTo(fx,fy);else ctx.lineTo(fx,fy);
+        }
+        ctx.stroke();
+        return;
+      }
       var g=ctx.createRadialGradient(z.x,z.y,4,z.x,z.y,z.r);
       g.addColorStop(0,'rgba(242,138,60,.42)');g.addColorStop(1,'rgba(224,85,69,0)');
       ctx.fillStyle=g;ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,6.29);ctx.fill();
@@ -1247,20 +1529,26 @@ function draw(){
       ctx.fillText('雷',z.x,z.y+5);
     });
     (G.tribStrikes||[]).forEach(function(st){
-      var p=clamp(1-st.timer/0.9,0,1);
-      ctx.strokeStyle='rgba(255,214,110,.9)';ctx.lineWidth=2.5;
-      ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(st.x,st.y,54,0,6.29);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle='rgba(255,120,80,.14)';ctx.beginPath();ctx.arc(st.x,st.y,54*p,0,6.29);ctx.fill();
+      var sr=st.r||54,p=clamp(1-st.timer/0.9,0,1);
+      ctx.strokeStyle=st.mark?'rgba(205,180,255,.95)':'rgba(255,214,110,.9)';ctx.lineWidth=2.5;
+      ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(st.x,st.y,sr,0,6.29);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='rgba(255,120,80,.14)';ctx.beginPath();ctx.arc(st.x,st.y,sr*p,0,6.29);ctx.fill();
       ctx.strokeStyle='rgba(224,85,69,.95)';ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(st.x,st.y,54*(1-p)+6,0,6.29);ctx.stroke();
+      ctx.beginPath();ctx.arc(st.x,st.y,sr*(1-p)+6,0,6.29);ctx.stroke();
+      if(st.mark){
+        ctx.fillStyle='#e2d4ff';ctx.font='800 15px "STKaiti","KaiTi",serif';ctx.textAlign='center';
+        ctx.fillText('引',st.x,st.y-sr-6);
+      }
     });
     G.enemies.forEach(drawEnemy);
     drawPlayer();
     G.swords.forEach(drawSword);
     G.ultFx.forEach(drawUltFx);
     G.orbs.forEach(function(o){
-      ctx.fillStyle='#a7e8c9';ctx.shadowColor='#37c8a3';ctx.shadowBlur=8;
-      ctx.beginPath();ctx.arc(o.x,o.y,3.4,0,6.29);ctx.fill();ctx.shadowBlur=0;
+      var juling=hasTreasure('juling');
+      ctx.fillStyle=juling?'#ffe9a8':'#a7e8c9';
+      ctx.shadowColor=juling?'#e9b84c':'#37c8a3';ctx.shadowBlur=juling?12:8;
+      ctx.beginPath();ctx.arc(o.x,o.y,juling?4.6:3.4,0,6.29);ctx.fill();ctx.shadowBlur=0;
     });
     G.bolts.forEach(drawBolt);
     G.rings.forEach(function(r){
@@ -1409,7 +1697,7 @@ function drawScene(){
   /* barrier light curtain */
   var pct=G?G.barrier/G.barrierMax:1;
   var grad=ctx.createLinearGradient(0,by-46,0,by+8);
-  var col=pct<=.35?'224,85,69':'87,216,180';
+  var col=(G&&G.barrierShield>0)?'233,201,106':(pct<=.35?'224,85,69':'87,216,180');
   grad.addColorStop(0,'rgba('+col+',0)');
   grad.addColorStop(.8,'rgba('+col+','+(0.16+0.1*Math.sin((G?G.time:0)*3))+')');
   grad.addColorStop(1,'rgba('+col+',.5)');
@@ -1509,6 +1797,20 @@ function drawSwordShape(x,y,ang,len,color){
   ctx.restore();
 }
 function drawSword(s){
+  if(s.kind==='wave'){
+    ctx.save();
+    ctx.shadowColor='#a7e8c9';ctx.shadowBlur=14;
+    ctx.strokeStyle='rgba(220,255,235,.95)';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.ellipse(W/2,s.y+34,W*.4,44,0,Math.PI*1.12,Math.PI*1.88);
+    ctx.stroke();
+    ctx.strokeStyle='rgba(87,216,180,.55)';ctx.lineWidth=11;
+    ctx.beginPath();
+    ctx.ellipse(W/2,s.y+40,W*.4,44,0,Math.PI*1.16,Math.PI*1.84);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
   var ang=Math.atan2(s.vy,s.vx)+Math.PI/2;
   if(s.kind==='fire'){
     ctx.fillStyle='rgba(242,138,60,.35)';ctx.beginPath();ctx.arc(s.x,s.y,15,0,6.29);ctx.fill();
@@ -1675,7 +1977,7 @@ function drawEnemy(e){
 function updateHud(){
   if(!G)return;
   $('stageLabel').textContent='第 '+G.stage+' 关 · '+stageName(G.stage)+' · '+themeOf(G.stage).name+' · '+realmName();
-  $('barrierText').textContent=Math.ceil(G.barrier)+' / '+G.barrierMax;
+  $('barrierText').textContent=Math.ceil(G.barrier)+' / '+G.barrierMax+(G.barrierShield>0?' · 盾 '+Math.ceil(G.barrierShield):'');
   var bf=$('barrierFill');
   bf.style.width=clamp(G.barrier/G.barrierMax*100,0,100)+'%';
   bf.className=G.barrier<=G.barrierMax*.35?'low':'';
@@ -1700,11 +2002,15 @@ function updateHud(){
   /* skill strip (cached: updateHud runs every frame) */
   var owned=SKILLS.filter(function(s){return skillLv(s.id)>0});
   var syns=SYNERGIES.filter(function(syn){return hasSynergy(syn.id)});
-  var sig=owned.map(function(s){return s.id+skillLv(s.id)}).join(',')+'|'+syns.map(function(syn){return syn.id}).join(',');
+  var sig=owned.map(function(s){return s.id+skillLv(s.id)}).join(',')+'|'+syns.map(function(syn){return syn.id}).join(',')
+    +'|'+equippedTreasure()+'|'+G.swordHeartStacks;
   if(sig!==updateHud._sig){
     updateHud._sig=sig;
-    var chips=syns.map(function(syn){return '<span class="skill-chip syn-chip">进化 · '+syn.name+'</span>'}).join('')
-      +owned.map(function(s){return '<span class="skill-chip"><i style="width:8px;height:8px;border-radius:50%;background:'+s.color+';display:inline-block"></i>'+s.name+' <b>Lv.'+skillLv(s.id)+'</b></span>'}).join('');
+    var eq=equippedTreasure();
+    var chips=(eq?'<span class="skill-chip" style="border-color:rgba(233,201,106,.8);color:#ffe9a8">法宝 · '+treasureById[eq].name+'</span>':'')
+      +syns.map(function(syn){return '<span class="skill-chip syn-chip">进化 · '+syn.name+'</span>'}).join('')
+      +owned.map(function(s){return '<span class="skill-chip"><i style="width:8px;height:8px;border-radius:50%;background:'+s.color+';display:inline-block"></i>'+s.name+' <b>Lv.'+skillLv(s.id)+'</b>'
+        +(s.id==='heart'&&G.swordHeartStacks>0?' 剑心×'+G.swordHeartStacks:'')+'</span>'}).join('');
     $('skillStrip').innerHTML=chips||'<span class="empty">功法：杀妖攒灵气，升级后在此显示</span>';
   }
   $('ultFill').style.width=(clamp(G.ultCharge/ULT_NEED,0,1)*100)+'%';
@@ -1940,6 +2246,52 @@ function resultAnalysisHtml(win){
     +'<div>结界剩余：<b>'+Math.ceil(G.barrier)+' / '+G.barrierMax+'（'+barrierPct+'%）</b> · '+barrierEval+'</div>'
     +'<div class="ra-tip">下局建议：'+tip+'</div>';
 }
+function grantTreasureWhole(id,via){
+  meta.treasures[id]=1;
+  var auto=false;
+  if(!equippedTreasure()){meta.equippedTreasure=id;auto=true}
+  return {type:'whole',id:id,via:via,autoEquipped:auto};
+}
+function rollTreasureDrop(win){
+  var unowned=TREASURES.filter(function(t){return !meta.treasures[t.id]});
+  if(!unowned.length)return {type:'full'};
+  if(win&&!meta.treasureFirstDrop){
+    meta.treasureFirstDrop=1;
+    var first=unowned.filter(function(t){return t.id==='qingming'})[0]||choice(unowned);
+    return grantTreasureWhole(first.id,'first');
+  }
+  if(win&&Math.random()<0.18)return grantTreasureWhole(choice(unowned).id,'lucky');
+  if(!win&&G.wave<5)return null;
+  /* shards: bias toward the closest-to-complete treasure so progress is visible */
+  var target;
+  if(Math.random()<0.65){
+    target=unowned.slice().sort(function(a,b){return (meta.shards[b.id]||0)-(meta.shards[a.id]||0)})[0];
+  }else target=choice(unowned);
+  var count=win?(2+Math.floor(Math.random()*2)):1;
+  meta.shards[target.id]=(meta.shards[target.id]||0)+count;
+  if(meta.shards[target.id]>=SHARDS_NEED){
+    meta.shards[target.id]-=SHARDS_NEED;
+    var synth=grantTreasureWhole(target.id,'synth');
+    synth.shardCount=count;
+    return synth;
+  }
+  return {type:'shard',id:target.id,count:count,have:meta.shards[target.id]};
+}
+function treasureDropHtml(drop){
+  if(!drop)return '<div class="rt-title">法 宝</div>本局未掉落法宝碎片——守到第 5 波后或通关，必有碎片入账。';
+  if(drop.type==='full')return '<div class="rt-title">法 宝 图 鉴 已 集 齐</div>6 件法宝全部拥有，去首页「法宝图鉴」按关卡换装。';
+  var t=treasureById[drop.id];
+  if(drop.type==='whole'){
+    var via=drop.via==='first'?'首次通关必掉整件':drop.via==='synth'?'碎片集齐，合成整件':'通关幸运掉落整件';
+    return '<div class="rt-title">法 宝 掉 落 · '+t.name+'</div>'
+      +via+'！'+t.desc+'。'
+      +(drop.autoEquipped?'<b>已自动装备</b>，下一局立刻生效。':'去首页「法宝图鉴」装备它（当前装备不自动更换）。')
+      +' 图鉴进度 <b>'+ownedTreasureCount()+' / 6</b>。';
+  }
+  return '<div class="rt-title">法 宝 碎 片 · '+t.name+' +'+drop.count+'</div>'
+    +'碎片进度 <b>'+drop.have+' / '+SHARDS_NEED+'</b>，还差 '+(SHARDS_NEED-drop.have)+' 片合成「'+t.name+'」（'+t.desc+'）。'
+    +'通关掉 2–3 片、守到第 5 波后落败也有 1 片。';
+}
 function settle(win){
   if(G.settled)return;G.settled=true;
   meta.gamesPlayed++;
@@ -1949,7 +2301,9 @@ function settle(win){
   G.doubled=false;
   meta.xiuwei+=G.rewardX;meta.lingshi+=G.rewardL;
   if(win)meta.stage=Math.max(meta.stage,G.stage+1);
+  G.treasureDrop=rollTreasureDrop(win);
   saveMeta();
+  $('resultTreasure').innerHTML=treasureDropHtml(G.treasureDrop);
   $('resultSeal').textContent=win?'守山成功':'山门失守';
   $('resultTitle').textContent=win?'山门无恙':'妖兽破门';
   $('resultText').textContent=win
@@ -2012,6 +2366,7 @@ function toast(msg){
 }
 function pulsePill(id){var el=$(id);el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}
 function renderHome(){
+  $('circleDot').style.display=meta.circleSeen?'none':'block';
   $('homeXiuwei').textContent=fmt(meta.xiuwei);
   $('homeLingshi').textContent=fmt(meta.lingshi);
   $('homePower').textContent=fmt(powerOf());
@@ -2022,7 +2377,9 @@ function renderHome(){
   $('homeStageLine').textContent='青云宗 · 第 '+meta.stage+' 关 · '+stageName(meta.stage)+' · '+themeOf(meta.stage).name;
   $('homeStartSub').textContent='第 '+meta.stage+' 关 · '+stageName(meta.stage)+' · '+themeOf(meta.stage).name+' · 10 波妖兽';
   var estX=700+meta.stage*190,estL=380+meta.stage*120;
-  $('rewardPreview').innerHTML='守住 10 波斩妖王（第 3/7 波特殊波，妖王带随机词缀），通关约得 <b>修为 '+fmt(estX)+'</b> · <b>灵石 '+fmt(estL)+'</b>，回来突破境界、强化飞剑打下一关。';
+  $('rewardPreview').innerHTML='守住 10 波斩妖王（第 3/7 波特殊波，妖王带随机词缀），通关约得 <b>修为 '+fmt(estX)+'</b> · <b>灵石 '+fmt(estL)+'</b>'
+    +(!meta.treasureFirstDrop?'，且<b>首次通关必掉 1 件法宝</b>':'，并掉法宝碎片（集齐 5 片合成新法宝）')
+    +'，回来突破境界、强化飞剑打下一关。';
   $('entryRealm').textContent='耗修为 · '+realmName();
   $('entrySword').textContent='耗灵石 · Lv.'+meta.swordLv+' · 攻击 +'+Math.round(meta.swordLv*12)+'%';
   $('entryBarrier').textContent='耗灵石 · Lv.'+meta.barrierLv+' · 血量 '+barrierMaxMeta();
@@ -2030,13 +2387,21 @@ function renderHome(){
   var cave=cavePending();
   $('entryCave').textContent=(cave.xiuwei>0||cave.lingshi>0)
     ?'产修为+灵石 · 可领 '+fmt(cave.xiuwei)+' / '+fmt(cave.lingshi):'产修为+灵石 · 挂机';
+  var eqT=equippedTreasure();
+  var shardTotal=TREASURES.reduce(function(a,t){return a+(meta.shards[t.id]||0)},0);
+  $('entryTreasure').textContent=eqT
+    ?('已装备「'+treasureById[eqT].name+'」· '+treasureById[eqT].desc+(shardTotal?' · 碎片 '+shardTotal+' 片待合成':''))
+    :(ownedTreasureCount()>0?'已拥有 '+ownedTreasureCount()+' 件未装备 · 点开装备改变打法'
+      :(!meta.treasureFirstDrop?'首次通关必掉 1 件 · 装备后改变打法':'通关掉碎片 · 集齐 5 片合成 1 件'));
+  $('entryTreasureCount').textContent=ownedTreasureCount()+' / 6';
   var can={
     realm:meta.realm<REALMS.length-1&&meta.xiuwei>=realmCost(),
     sword:meta.lingshi>=swordCost(),
     barrier:meta.lingshi>=barrierCost(),
     skills:meta.lingshi>=skillCost(Math.min(meta.thunderLv,meta.iceLv)),
     cave:cave.xiuwei>=10||cave.lingshi>=5,
-    howto:false
+    howto:false,
+    treasure:ownedTreasureCount()>0&&!eqT
   };
   document.querySelectorAll('.entry').forEach(function(el){
     el.classList.toggle('can',!!can[el.dataset.panel]);
@@ -2052,6 +2417,79 @@ function sheetRes(){
   return '<div class="sheet-res"><span>修为 <b>'+fmt(meta.xiuwei)+'</b></span><span>灵石 <b>'+fmt(meta.lingshi)+'</b></span><span>战力 <b>'+fmt(powerOf())+'</b></span></div>';
 }
 function closeBtn(){return '<button class="btn btn-ghost" data-act="close">关闭</button>'}
+/* ---------- game circle （原型模拟，正式版接入微信游戏圈） ---------- */
+function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var circleTab='posts';
+var CIRCLE_OFFICIAL=[
+ {id:'off1',name:'青云宗 · 官方',realm:'开山公告',glyph:'宗',color:'#b03a2e',likes:1286,
+  body:'【开山公告】妖兽夜袭山门，守住 10 波、斩妖王即可通关。战斗全自动，你只做功法三选一——凑齐两门指定功法还能进化协同。首次通关必掉 1 件法宝，记得回首页装备。'},
+ {id:'off2',name:'青云宗 · 官方',realm:'版本更新',glyph:'更',color:'#1d6a5e',likes:964,
+  body:'【版本更新】法宝图鉴上线：6 件法宝改变打法，通关掉碎片、5 片合成一件。功法池扩至 15 种，新增协同「剑气凌霄」「九霄雷狱」「蒸汽爆裂」。你集齐几件法宝了？'},
+ {id:'off3',name:'青云宗 · 官方',realm:'攻略',glyph:'攻',color:'#a07c2c',likes:1731,
+  body:'【流派搭配推荐】雷剑流：飞剑分裂+五雷符，命中连锁闪电清群；剑气凌霄：剑气纵横+剑心通明，横扫必暴击；蒸汽爆裂：焚天符+霜冻新星，冰火相遇点爆妖群。妖王带护盾词缀时，优先引雷诀标记强杀。'}
+];
+var CIRCLE_PLAYERS=[
+ {id:'p1',name:'御剑乘风',realm:'筑基中期',glyph:'剑',color:'#14665a',likes:342,
+  body:'青冥剑匣开局多一把飞剑太香了，前三波清怪速度肉眼可见，剑阵成型比以前快一整波。首通必掉这个设计好评。'},
+ {id:'p2',name:'雷池钓鱼翁',realm:'练气九层',glyph:'雷',color:'#6a4a9e',likes:218,
+  body:'引雷诀+五雷符进化九霄雷狱之后，妖王护盾刚开就被标记劈碎，连锁还顺手清了小妖。雷法这版站起来了。'},
+ {id:'p3',name:'山门守夜人',realm:'筑基初期',glyph:'守',color:'#4a7d4f',likes:187,
+  body:'护山阵盘救了我一命：结界剩一丝血自动张盾，硬扛住山魈蓄力撞门。打高关卡必带，输出法宝先放一放。'},
+ {id:'p4',name:'冰火两重天',realm:'练气七层',glyph:'冰',color:'#2c7ea8',likes:156,
+  body:'以前玩冰火两重（烈火符+寒冰诀），现在试了焚天符+霜冻新星的蒸汽爆裂，火墙铺在妖群中间再冰爆，满屏蒸汽，爽感翻倍。'},
+ {id:'p5',name:'剑心通明本明',realm:'练气八层',glyph:'心',color:'#a07c2c',likes:129,
+  body:'剑心叠满 8 层攻速起飞，配剑气纵横横扫必暴击，一波疾风潮直接蒸发。就是没暴击时叠层会掉，别贪护山诀。'},
+ {id:'p6',name:'聚灵葫芦娃',realm:'练气六层',glyph:'葫',color:'#c2512c',likes:98,
+  body:'聚灵葫芦灵气 +35%，一局能多选一到两次功法，凑协同快很多。新手先用它滚雪球，后期再换输出法宝。'}
+];
+var CIRCLE_RANK=[
+ {name:'青云剑仙',realm:'结丹后期',stage:14,power:9860},
+ {name:'御剑乘风',realm:'筑基中期',stage:11,power:7240},
+ {name:'雷池钓鱼翁',realm:'练气九层',stage:9,power:5980},
+ {name:'山门守夜人',realm:'筑基初期',stage:8,power:5410},
+ {name:'冰火两重天',realm:'练气七层',stage:7,power:4630},
+ {name:'剑心通明本明',realm:'练气八层',stage:6,power:3980},
+ {name:'聚灵葫芦娃',realm:'练气六层',stage:5,power:3120},
+ {name:'雾松林散修',realm:'练气五层',stage:4,power:2470},
+ {name:'青石道小师弟',realm:'练气三层',stage:2,power:1580}
+];
+function circlePostHtml(p,official){
+  var liked=!!meta.circleLikes[p.id];
+  return '<div class="post'+(official?' official':'')+'">'
+    +'<div class="p-head"><span class="p-ava" style="background:'+p.color+'">'+p.glyph+'</span>'
+    +'<span class="p-name">'+escHtml(p.name)+'</span><span class="p-realm">'+escHtml(p.realm)+'</span>'
+    +(official?'<span class="p-pin">官方置顶</span>':'')+'</div>'
+    +'<div class="p-body">'+escHtml(p.body)+'</div>'
+    +'<div class="p-foot"><span>守山讨论</span>'
+    +'<button class="like-btn'+(liked?' liked':'')+'" data-act="like:'+p.id+'">'+(liked?'已赞':'点赞')+' '+fmt(p.likes+(liked?1:0))+'</button></div></div>';
+}
+function circlePanelHtml(){
+  var h='<h2>游戏圈</h2><div class="sheet-sub">青云宗弟子都在聊构筑与法宝</div>'
+    +'<div class="circle-tabs">'
+    +'<button class="circle-tab'+(circleTab==='posts'?' on':'')+'" data-act="circle-tab:posts">讨论</button>'
+    +'<button class="circle-tab'+(circleTab==='rank'?' on':'')+'" data-act="circle-tab:rank">守山排行榜</button></div>';
+  if(circleTab==='rank'){
+    var rows=CIRCLE_RANK.map(function(r){return{name:r.name,realm:r.realm,stage:r.stage,power:r.power,me:false}});
+    rows.push({name:'我 · 青云宗弟子',realm:realmName(),stage:meta.stage,power:powerOf(),me:true});
+    rows.sort(function(a,b){return b.stage-a.stage||b.power-a.power});
+    h+=rows.map(function(r,i){
+      return '<div class="rank-row'+(r.me?' me':'')+'"><span class="rk">'+(i+1)+'</span>'
+        +'<span class="rn">'+escHtml(r.name)+(r.me?'（你）':'')+'<small>'+escHtml(r.realm)+'</small></span>'
+        +'<span class="rv">第 <b>'+r.stage+'</b> 关<br>战力 <b>'+fmt(r.power)+'</b></span></div>';
+    }).join('')
+    +'<div class="ad-note" style="text-align:center">你的境界、关卡与战力取自本机存档；其余为原型模拟数据</div>';
+  }else{
+    h+='<div class="circle-compose"><input id="circleInput" maxlength="80" placeholder="聊聊你的流派搭配…（80 字内）">'
+      +'<button id="circlePostBtn" data-act="circle-post">发帖</button></div>'
+      +meta.circlePosts.map(function(p){
+          return circlePostHtml({id:p.id,name:'我 · 青云宗弟子',realm:realmName(),glyph:'我',color:'#b03a2e',likes:p.likes,body:p.text},false);
+        }).join('')
+      +CIRCLE_OFFICIAL.map(function(p){return circlePostHtml(p,true)}).join('')
+      +CIRCLE_PLAYERS.map(function(p){return circlePostHtml(p,false)}).join('');
+  }
+  h+='<div class="ad-note" style="text-align:center;margin-top:12px">原型模拟 · 正式版接入微信游戏圈</div>'+closeBtn();
+  return h;
+}
 var currentPanel=null;
 function openPanel(name){
   currentPanel=name;
@@ -2108,12 +2546,35 @@ function openPanel(name){
       +'<button class="btn btn-gold" data-act="caveAd" '+(has?'':'disabled')+'>看广告 · 洞府收益双倍领取</button>'
       +'<div class="ad-note" style="text-align:center">模拟广告 · 3 秒</div>'
       +closeBtn();
+  }else if(name==='treasure'){
+    var eq=equippedTreasure();
+    h='<h2>法宝图鉴</h2><div class="sheet-sub">已拥有 '+ownedTreasureCount()+' / 6 · 当前装备 1 件，筑基后解锁第 2 槽位</div>'+sheetRes()
+      +TREASURES.map(function(t){
+        var owned=!!meta.treasures[t.id],have=meta.shards[t.id]||0,isEq=eq===t.id;
+        var pct=owned?100:clamp(have/SHARDS_NEED*100,0,100);
+        return '<div class="up-row'+(owned?'':' locked')+'"><span class="g" style="background:'+t.color+'">'+t.glyph+'</span><div class="info">'
+          +'<div class="n">'+t.name+'<span>'+(isEq?'已装备':owned?'已拥有':'未拥有')+'</span></div>'
+          +'<div class="d">'+t.desc
+          +'<div class="progress"><i style="width:'+pct+'%"></i></div>'
+          +'<div class="shard-line">'+(owned?'图鉴已点亮 · 装备后每局生效'
+              :('碎片 '+have+' / '+SHARDS_NEED+' · 获取：'+t.how+'，通关掉 2–3 片、守到第 5 波后落败掉 1 片，还有概率整件掉落'))
+          +'</div></div></div>'
+          +(owned
+            ?'<button class="up-btn'+(isEq?' gold':'')+'" data-act="equip:'+t.id+'" '+(isEq?'disabled':'')+'>'+(isEq?'装备中':'装备')+'</button>'
+            :'<button class="up-btn" disabled>差 '+(SHARDS_NEED-have)+' 片</button>')
+          +'</div>';
+      }).join('')
+      +'<div class="ad-note" style="text-align:center">法宝改变打法而非只加数值 · 换装在开局前完成，局内底部可见当前法宝</div>'
+      +closeBtn();
+  }else if(name==='circle'){
+    if(!meta.circleSeen){meta.circleSeen=1;saveMeta();renderHome()}
+    h=circlePanelHtml();
   }else if(name==='howto'){
     h='<h2>玩法</h2><div class="sheet-sub">一条主线：强化 → 守山 → 得资源 → 再强化</div>'
       +'<div class="up-row"><span class="g" style="background:#1d6a5e">一</span><div class="info"><div class="n">首页强化</div><div class="d">看境界、战力和当前关卡，用已有资源先变强</div></div></div>'
-      +'<div class="up-row"><span class="g" style="background:#b03a2e">二</span><div class="info"><div class="n">进关守山</div><div class="d">飞剑自动打妖兽，剑意满后<b>自动释放「万剑护山」</b>，不用点战场，你只做功法三选一。认妖兽：<b>疾风妖</b>快而脆、<b>山魈</b>血厚且到结界前蓄力撞门、<b>爆裂妖</b>贴门自爆（红圈预警）、<b>精英妖将</b>带队压阵；第 3/7 波特殊波、第 5 波天劫落雷有预警、第 10 波妖王带随机词缀</div></div></div>'
-      +'<div class="up-row"><span class="g" style="background:#a07c2c">三</span><div class="info"><div class="n">结算得资源</div><div class="d">守住 10 波斩妖王过关，结算得<b>修为</b>和<b>灵石</b>（输了也有安慰奖），并复盘哪类妖打结界最狠。模拟广告都是可选的：每局先给 1 次免费刷新，救援/多拿功法/双倍不看也能玩，每局最多 4 次</div></div></div>'
-      +'<div class="up-row"><span class="g" style="background:#6a4a9e">四</span><div class="info"><div class="n">回首页再强化</div><div class="d"><b>修为</b>用来突破境界，<b>灵石</b>用来强化飞剑、结界和功法；洞府挂机也产这两种。变强后打更难的下一关</div></div></div>'
+      +'<div class="up-row"><span class="g" style="background:#b03a2e">二</span><div class="info"><div class="n">进关守山</div><div class="d">飞剑自动打妖兽，剑意满后<b>自动释放「万剑护山」</b>，不用点战场，你只做功法三选一。<b>15 种功法</b>分五流派，凑齐指定两门进化协同（如剑气纵横+剑心通明=剑气凌霄）。认妖兽：<b>疾风妖</b>快而脆、<b>山魈</b>血厚且到结界前蓄力撞门、<b>爆裂妖</b>贴门自爆（红圈预警）、<b>精英妖将</b>带队压阵；第 3/7 波特殊波、第 5 波天劫落雷有预警、第 10 波妖王带随机词缀</div></div></div>'
+      +'<div class="up-row"><span class="g" style="background:#a07c2c">三</span><div class="info"><div class="n">结算得资源与法宝</div><div class="d">守住 10 波斩妖王过关，结算得<b>修为</b>和<b>灵石</b>（输了也有安慰奖），并复盘哪类妖打结界最狠。<b>首次通关必掉 1 件法宝</b>，之后通关掉法宝碎片（5 片合成一件），守到第 5 波后落败也有 1 片。模拟广告都是可选的：每局先给 1 次免费刷新，救援/多拿功法/双倍不看也能玩，每局最多 4 次</div></div></div>'
+      +'<div class="up-row"><span class="g" style="background:#6a4a9e">四</span><div class="info"><div class="n">回首页再强化</div><div class="d"><b>修为</b>用来突破境界，<b>灵石</b>用来强化飞剑、结界和功法；洞府挂机也产这两种。在<b>法宝图鉴</b>装备法宝改变打法（开局多一把飞剑、击杀爆燃、低血自动护盾……），集齐 6 件是长期目标。变强后打更难的下一关</div></div></div>'
       +closeBtn();
   }
   $('panelSheet').innerHTML=h;
@@ -2164,6 +2625,7 @@ function doUpgrade(act){
 
 /* ---------- events ---------- */
 $('homeStartBtn').addEventListener('click',function(){beep(660,.12,'sine',.04);startGame(meta.stage)});
+$('circleBtn').addEventListener('click',function(){beep(760,.08,'triangle',.03);circleTab='posts';openPanel('circle')});
 document.querySelectorAll('.entry').forEach(function(el){
   el.addEventListener('click',function(){beep(760,.08,'triangle',.03);openPanel(el.dataset.panel)});
 });
@@ -2174,6 +2636,33 @@ $('panelSheet').addEventListener('click',function(ev){
   var btn=ev.target.closest('[data-act]');if(!btn||btn.disabled)return;
   var act=btn.dataset.act;
   if(act==='close'){$('panelOverlay').classList.remove('open');currentPanel=null;renderHome()}
+  else if(act.indexOf('circle-tab:')===0){
+    circleTab=act.slice(11)==='rank'?'rank':'posts';
+    openPanel('circle');
+  }
+  else if(act==='circle-post'){
+    var input=$('circleInput'),text=(input.value||'').trim().slice(0,80);
+    if(!text){toast('先写点什么再发帖');return}
+    meta.circlePosts.unshift({id:'me'+Date.now(),text:text,likes:0});
+    meta.circlePosts=meta.circlePosts.slice(0,20);
+    saveMeta();openPanel('circle');
+    toast('已发到游戏圈（保存在本机存档）');
+    beep(880,.14,'sine',.04,260);
+  }
+  else if(act.indexOf('like:')===0){
+    var pid=act.slice(5);
+    if(meta.circleLikes[pid])delete meta.circleLikes[pid];
+    else meta.circleLikes[pid]=1;
+    saveMeta();openPanel('circle');
+  }
+  else if(act.indexOf('equip:')===0){
+    var tid=act.slice(6);
+    if(meta.treasures[tid]){
+      meta.equippedTreasure=tid;saveMeta();renderHome();openPanel('treasure');
+      toast('已装备法宝「'+treasureById[tid].name+'」· '+treasureById[tid].desc);
+      beep(880,.16,'sine',.05,320);
+    }
+  }
   else doUpgrade(act);
 });
 var resetArmed=false;
