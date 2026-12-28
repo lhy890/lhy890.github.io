@@ -14,7 +14,6 @@
   body{
     font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
     background:#08181c;color:#eef6ee;overflow:hidden;
-    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
   /* desktop backdrop */
   .backdrop{position:fixed;inset:0;background:
@@ -23,9 +22,10 @@
     linear-gradient(160deg,#0d2b2e,#07181b 70%);}
   .backdrop::after{content:"守 山 门";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-family:"STKaiti","KaiTi",serif;font-size:min(22vw,220px);letter-spacing:.35em;color:rgba(238,246,238,.045);white-space:nowrap}
-  #shell{position:relative;z-index:1;margin:0 auto;width:min(100vw,430px);height:100dvh;max-height:100dvh;
+  #shell{position:relative;z-index:1;margin:0 auto;width:min(100vw,430px);
+    height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;
     display:flex;flex-direction:column;background:#0e2e33;box-shadow:0 0 60px rgba(0,0,0,.55)}
-  @media(min-width:520px){#shell{height:min(100dvh,932px);margin-top:max(0px,calc((100dvh - 932px)/2));border-left:1px solid rgba(216,190,120,.25);border-right:1px solid rgba(216,190,120,.25)}}
+  @media(min-width:520px){#shell{height:min(100vh,932px);height:min(100dvh,932px);margin-top:max(0px,calc((100dvh - 932px)/2));border-left:1px solid rgba(216,190,120,.25);border-right:1px solid rgba(216,190,120,.25)}}
 
   /* ---------- HUD ---------- */
   #hud{flex:0 0 auto;padding:8px 10px 6px;background:linear-gradient(180deg,rgba(6,24,27,.96),rgba(10,38,42,.92));
@@ -644,22 +644,34 @@
   .sys-card .treasure-grid{margin-top:6px}
   .sys-card .ad-note{text-align:center}
   .page-howto{margin-top:14px;background:rgba(231,226,207,.1);color:var(--txt-hi);border-color:var(--panel-line)}
-  .sweep-row{margin-top:10px}
-  #page-shanmen .reward-preview{margin-top:10px}
-  /* shell fits above the phone bottom bar; shanmen first screen shows the CTA */
-  #shell{height:100svh;max-height:100svh}
-  @media(min-width:520px){#shell{height:min(100svh,932px);margin-top:max(0px,calc((100svh - 932px)/2))}}
-  .hero-scene svg{height:152px}
-  .hero h1{font-size:27px;margin-top:7px}
-  .hero .sub{font-size:12px}
-  .guide{margin-top:10px;padding:8px 11px;font-size:12.5px;line-height:1.5}
-  .chapter-card{margin-top:10px;padding:10px 12px}
-  .stage-pips{margin-top:7px}
-  .stage-pip{padding:4px 0}
-  .weak-line{margin-top:8px;font-size:12px;line-height:1.55}
-  #page-shanmen .reward-preview{margin-top:8px;padding:8px 12px;font-size:12px}
-  #homeStartBtn{margin-top:12px}
-  @media (prefers-reduced-motion:reduce){.home-page{animation:none}.nav-tab.guide-hl{animation:none}}
+  /* ===== full-screen home: fills the viewport, no page scroll, tabs pinned ===== */
+  .home-inner{display:flex;flex-direction:column;min-height:100%;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 16px 14px}
+  .home-foot{margin-top:auto;padding-top:14px}
+  #homeOverlay[data-tab="shanmen"] .home-foot{display:none}
+  #page-shanmen.on{display:flex;flex-direction:column;flex:1;min-height:0}
+  #page-shanmen .hero{flex:1;min-height:200px;display:flex;margin-top:12px}
+  #page-shanmen .hero-scene{flex:1;position:relative;min-height:0}
+  #page-shanmen .hero-scene svg{position:absolute;inset:0;width:100%;height:100%}
+  #page-shanmen .hero h1{position:absolute;top:16px;left:0;right:0;margin:0;z-index:2;
+    font-size:34px;letter-spacing:.26em;text-indent:.26em;color:#F7ECD0;
+    text-shadow:0 2px 18px rgba(4,16,15,.85),0 0 34px rgba(4,16,15,.6)}
+  .stage-line{margin-top:14px;text-align:center;font-size:15.5px;font-weight:700;
+    letter-spacing:.08em;color:var(--txt-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage-line .stars{color:#F3C96A;letter-spacing:.1em}
+  .weak-line{margin-top:5px;text-align:center;font-size:12.5px;color:var(--txt-lo);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .weak-line b{color:var(--gold-l);font-weight:700}
+  #homeStartBtn{width:min(290px,82%);height:60px;min-height:60px;margin:14px auto 0;
+    font-size:20px;letter-spacing:.3em;text-indent:.3em}
+  #sweepBtn{display:block;width:min(290px,82%);min-height:44px;margin:10px auto 0;
+    font-size:13.5px;font-weight:700;letter-spacing:.04em;border-radius:12px}
+  #sweepBtn[hidden]{display:none}
+  /* new-player guide: red dot + pulsing tab / breakthrough button, no text box */
+  .nav-tab.guide-hl{animation:guidePulse 1.2s ease-in-out infinite}
+  .sys-card.guide-hl .up-btn{animation:guidePulse 1.2s ease-in-out infinite}
+  @keyframes guidePulse{0%,100%{box-shadow:0 0 0 0 rgba(230,99,78,.0)}50%{box-shadow:0 0 0 4px rgba(230,99,78,.55)}}
+  @media (prefers-reduced-motion:reduce){.home-page{animation:none}.nav-tab.guide-hl,.sys-card.guide-hl .up-btn{animation:none}}
 
   /* desktop: home/panel/controls stay inside the 430px shell column */
   #homeOverlay,#panelOverlay{left:50%;right:auto;width:min(100vw,430px);transform:translateX(-50%)}
@@ -892,7 +904,7 @@
   </main>
 
     <!-- home: five sub-system tabs -->
-    <section id="homeOverlay" class="open" aria-label="首页">
+    <section id="homeOverlay" class="open" data-tab="shanmen" aria-label="首页">
       <div class="home-scroll" id="homeScroll">
       <div class="home-inner">
         <div class="res-bar">
@@ -990,28 +1002,13 @@
             </g>
             <rect width="380" height="208" fill="url(#hsVig)"/>
           </svg>
-          </div>
           <h1>守住山门</h1>
-          <div class="sub" id="homeStageLine">青云宗 · 第 1 关 · 山门外</div>
-        </div>
-        <div class="guide" id="guideBox"></div>
-        <button id="homeStartBtn">开始守山</button><div id="homeStartSub">第 1 关 · 15 波妖兽</div>
-          <div class="sweep-row">
-            <button id="sweepBtn">扫荡已通关关卡<small id="sweepSub">通关第 1 关后解锁扫荡</small></button>
           </div>
-        <div class="chapter-card" id="chapterCard">
-          <div class="chapter-head">
-            <span class="ch-name" id="chapterName">第一章 · 青云山外</span>
-            <span class="ch-prog" id="chapterProg"></span>
-            <span class="ch-stars" id="chapterStars"></span>
-          </div>
-          <div class="stage-pips" id="stagePips"></div>
-          <div class="weak-line" id="weakPreview"></div>
         </div>
-        <div class="reward-preview">
-          <span class="t">本关目标</span>
-          <span id="rewardPreview"></span>
-        </div>
+        <div class="stage-line" id="homeStageLine">第一章 · 青云山外 · 第 1 关 山门外</div>
+        <div class="weak-line" id="weakPreview"></div>
+        <button id="homeStartBtn">开始守山</button>
+        <button id="sweepBtn" hidden>扫荡</button>
         </div>
         <div class="home-page" id="page-xiulian">
           <h2 class="page-title">修炼</h2>
@@ -1075,11 +1072,11 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 function fitShell(){
+  /* fill the visible viewport exactly (100dvh equivalent, tracks WeChat toolbar);
+     bottom nav/controls carry their own safe-area padding, so no height is reserved */
   var shell=document.getElementById('shell');
-  var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+  var h=Math.max((window.visualViewport&&window.visualViewport.height)||0,window.innerHeight||0);
   if(!h||!shell)return;
-  var bp=0;try{bp=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-padding'))||0}catch(e){}
-  h-=Math.max(bp,63); /* reserve the host bottom bar so nav/controls stay tappable */
   if(window.innerWidth>=520){
     var capped=Math.min(h,932);
     shell.style.height=capped+'px';shell.style.maxHeight=capped+'px';
@@ -1281,16 +1278,14 @@ function sweepYield(stage){
     count:count,mul:mul,shardChance:Math.max(0.15,0.4-count*0.05)};
 }
 var WEAK_BY_SPECIAL={
- fastTide:{foes:'疾风妖成群突袭',counter:'冰法（寒冰诀减速）+ 剑修清群',tip:'疾风妖快而脆，减速后飞剑能成片收掉'},
- bomberTide:{foes:'爆裂妖逼近结界自爆',counter:'冰法冻结 + 剑修远程清群',tip:'别让爆裂妖贴脸，冻结与横扫剑气最管用'},
- eliteLead:{foes:'精英妖将带队压阵',counter:'雷法（五雷符/引雷诀）+ 破军星暴击',tip:'精英血厚，先融掉它再清小妖'}
+ fastTide:{counter:'冰法克制'},
+ bomberTide:{counter:'冰法冻结克制'},
+ eliteLead:{counter:'雷法克制'}
 };
 function weaknessPreview(stage){
   var sp=rollSpecials(stage);
-  var a=WEAK_BY_SPECIAL[sp[5]],b=WEAK_BY_SPECIAL[sp[10]];
   return {specials:sp,
-    text:'妖兽预告（共 15 波）：第 5 波<b>'+SPECIALS[sp[5]].name+'</b>（'+a.foes+'）、第 10 波<b>'+SPECIALS[sp[10]].name+'</b>（'+b.foes+'），'
-      +'第 8 波天劫落雷、第 15 波妖王带随机词缀。<br>克制流派：<b>'+a.counter+'</b>；'+b.tip+'。妖王怕雷法与暴击集火。'};
+    text:'本关 <b>'+SPECIALS[sp[5]].name+'</b> + <b>'+SPECIALS[sp[10]].name+'</b> · '+WEAK_BY_SPECIAL[sp[5]].counter};
 }
 
 /* ---------- enemy types ---------- */
@@ -1480,7 +1475,8 @@ function spawnEnemy(type){
   var hp=type==='boss'?t.hp*stageMul():t.hp*waveHpMul(w);
   G.enemies.push({
     type:type,x:rand(34,W-34),y:-t.r-8,r:t.r,hp:hp,maxHp:hp,
-    speed:t.speed*rand(.88,1.12)*(1+(w-1)*0.02),dmg:t.dmg,xp:t.xp,
+    /* taller full-screen battlefield = longer walk; scale speed so pressure stays put */
+    speed:t.speed*rand(.88,1.12)*(1+(w-1)*0.02)*clamp(H/560,1,1.22),dmg:t.dmg,xp:t.xp,
     wobble:rand(0,6.28),flash:0,freeze:0,burn:0,burnDps:0,dead:false,hitBy:null,
     slowT:0,slowMul:1,iceFireCd:0,
     chargeState:0,chargeT:0,shield:0,shieldT:3.5,shieldLife:0,cloneT:6,rageOn:false
@@ -3375,41 +3371,17 @@ function renderHome(){
   ensureDiscipleUnlocks();
   $('homeOverlay').dataset.theme=chapterInfo(meta.stage).theme;
   var ch=chapterInfo(meta.stage);
-  $('homeStageLine').textContent='青云宗 · '+ch.name+' · 第 '+meta.stage+' 关 '+stageName(meta.stage);
-  $('homeStartSub').textContent=ch.name+' · 第 '+meta.stage+' 关 '+stageName(meta.stage)+' · 15 波妖兽'
-    +(meta.stars[meta.stage]?' · 最佳 '+starText(meta.stars[meta.stage]):'');
-  /* chapter card: progress pips with per-stage stars + weakness preview + sweep */
-  $('chapterName').textContent=ch.name;
-  $('chapterProg').textContent='本章第 '+ch.inChapter+' / 5 关（第 '+ch.from+'–'+ch.to+' 关）';
-  $('chapterStars').textContent='★ '+totalStars()+' 总星';
-  var pips='';
-  for(var ps=ch.from;ps<=ch.to;ps++){
-    var st=meta.stars[ps]||0;
-    pips+='<div class="stage-pip'+(ps===meta.stage?' now':st?' done':'')+'"><b>第 '+ps+' 关</b>'
-      +'<span class="st">'+(st?starText(st):ps===meta.stage?'挑战中':'未解锁')+'</span></div>';
-  }
-  $('stagePips').innerHTML=pips;
+  var stageStars=meta.stars[meta.stage]||0;
+  $('homeStageLine').innerHTML=ch.name+' · 第 '+meta.stage+' 关 '+stageName(meta.stage)
+    +(stageStars?' <span class="stars">'+starText(stageStars)+'</span>':'');
   $('weakPreview').innerHTML=weaknessPreview(meta.stage).text;
+  /* sweep stays hidden until a stage is cleared, then a single small button */
   var sweepStage=highestClearedStage(),sweepBtn=$('sweepBtn');
   if(sweepStage>=1){
     var sy=sweepYield(sweepStage);
-    sweepBtn.disabled=false;
-    sweepBtn.innerHTML='扫荡第 '+sweepStage+' 关（'+starText(meta.stars[sweepStage]||1)+' 已通关）'
-      +'<small>不进战斗 · 修为 +'+fmt(sy.xiuwei)+' · 灵石 +'+fmt(sy.lingshi)
-      +' · 法宝碎片 '+Math.round(sy.shardChance*100)+'% 概率'
-      +(sy.count?' · 今日已扫 '+sy.count+' 次，收益 '+Math.round(sy.mul*100)+'%':' · 约通关收益 70%')+'</small>';
-  }else{
-    sweepBtn.disabled=true;
-    sweepBtn.innerHTML='扫荡已通关关卡<small>通关第 1 关后解锁扫荡（不进战斗直接得资源）</small>';
-  }
-  var estX=850+meta.stage*210,estL=450+meta.stage*130;
-  $('rewardPreview').innerHTML='守住 15 波斩妖王，通关约得 <b>修为 '+fmt(estX)+'</b> · <b>灵石 '+fmt(estL)+'</b>'
-    +(!meta.treasureFirstDrop?'，且<b>首次通关必掉 1 件法宝</b>':'，并掉法宝碎片（集齐 5 片合成新法宝）')+'。';
-  var guide=$('guideBox');
-  if(meta.upgraded===0){
-    guide.className='guide show';
-    guide.innerHTML='第一步：你已有 <b>修为 '+fmt(meta.xiuwei)+'</b>，先去底部「修炼」页突破一次境界，再回山门点「开始守山」。打关得修为和灵石，回修炼页继续强化，就能打更难的下一关。';
-  }else guide.className='guide';
+    sweepBtn.hidden=false;
+    sweepBtn.textContent='扫荡第 '+sweepStage+' 关 · 修为 +'+fmt(sy.xiuwei)+' · 灵石 +'+fmt(sy.lingshi);
+  }else sweepBtn.hidden=true;
   renderPages();
   updateNavDots();
 }
@@ -3417,6 +3389,7 @@ function renderHome(){
 var currentTab='shanmen';
 function switchTab(tab){
   currentTab=tab;
+  $('homeOverlay').dataset.tab=tab;
   document.querySelectorAll('.home-page').forEach(function(el){
     el.classList.toggle('on',el.id==='page-'+tab);
   });
@@ -3470,7 +3443,7 @@ function renderPages(){
   function skillRow(key,glyph,color,title,lv,desc){
     var c=skillCost(lv),canS=meta.lingshi>=c;
     return '<div class="up-row"><span class="g" style="background:'+color+'">'+glyph+'</span><div class="info">'
-      +'<div class="n">'+title+'<span>Lv.'+lv+(lv>0?' · 开局自带':' · 未解锁')+'</span></div><div class="d">'+desc
+      +'<div class="n">'+title+'<span>Lv.'+lv+(lv>0?' · 开局自带':'')+'</span></div><div class="d">'+desc
       +(!canS?'<div class="lack">还差 '+fmt(c-meta.lingshi)+' 灵石</div>':'')
       +'</div></div><button class="up-btn" data-act="'+key+'" '+(canS?'':'disabled')+'>升级<small>'+fmt(c)+' 灵石</small></button></div>';
   }
@@ -3506,14 +3479,13 @@ function renderPages(){
     var dps=unlocked?(d.id==='qingfeng'?discipleDmg(d.id)/1.3:discipleDmg(d.id)*1.6/3.1):0;
     var nextDps=unlocked?dps*(1+lv*0.28)/(1+(lv-1)*0.28):0;
     return sysCard('<div class="up-row'+(unlocked?'':' locked')+'"><span class="g" style="background:'+d.color+'">'+d.glyph+'</span><div class="info">'
-      +'<div class="n">'+d.name+'<span>'+d.title+(unlocked?' · Lv.'+lv:' · 未解锁')+'</span></div>'
+      +'<div class="n">'+d.name+'<span>'+d.title+(unlocked?' · Lv.'+lv:'')+'</span></div>'
       +'<div class="d">'+d.desc
       +(unlocked?'<br>当前约 <b>'+dps.toFixed(1)+' 输出/秒</b> → 升级后 <b>'+nextDps.toFixed(1)+'</b>'
         +(canUp?'':'<div class="lack">还差 '+fmt(cost-meta.lingshi)+' 灵石 · 扫荡/通关都能得</div>')
-        :'<br><b>解锁条件：'+d.unlockText+'</b>（当前进度：第 '+meta.stage+' 关）')
+        :'<br><b>'+d.unlockText+'</b>')
       +'</div></div>'
-      +(unlocked?'<button class="up-btn" data-act="disciple:'+d.id+'" '+(canUp?'':'disabled')+'>升级<small>'+fmt(cost)+' 灵石</small></button>'
-                :'<button class="up-btn" disabled>未解锁</button>')
+      +(unlocked?'<button class="up-btn" data-act="disciple:'+d.id+'" '+(canUp?'':'disabled')+'>升级<small>'+fmt(cost)+' 灵石</small></button>':'')
       +'</div>');
   }).join('');
   /* 洞府 */
@@ -3691,15 +3663,15 @@ function openPanel(name){
         var dps=unlocked?(d.id==='qingfeng'?discipleDmg(d.id)/1.3:discipleDmg(d.id)*1.6/3.1):0;
         var nextDps=unlocked?dps*(1+(lv)*0.28)/(1+(lv-1)*0.28):0;
         return '<div class="up-row'+(unlocked?'':' locked')+'"><span class="g" style="background:'+d.color+'">'+d.glyph+'</span><div class="info">'
-          +'<div class="n">'+d.name+'<span>'+d.title+(unlocked?' · Lv.'+lv:' · 未解锁')+'</span></div>'
+          +'<div class="n">'+d.name+'<span>'+d.title+(unlocked?' · Lv.'+lv:'')+'</span></div>'
           +'<div class="d">'+d.desc
           +(unlocked?'<br>当前约 <b>'+dps.toFixed(1)+' 输出/秒</b> → 升级后 <b>'+nextDps.toFixed(1)+'</b>'
             +(canUp?'':'<div class="lack">还差 '+fmt(cost-meta.lingshi)+' 灵石 · 扫荡/通关都能得灵石</div>')
-            :'<br><b>解锁条件：'+d.unlockText+'</b>（当前进度：第 '+meta.stage+' 关）')
+            :'<br><b>'+d.unlockText+'</b>')
           +'</div></div>'
           +(unlocked
             ?'<button class="up-btn" data-act="disciple:'+d.id+'" '+(canUp?'':'disabled')+'>升级<small>'+fmt(cost)+' 灵石</small></button>'
-            :'<button class="up-btn" disabled>未解锁</button>')
+            :'')
           +'</div>';
       }).join('')
       +'<div class="ad-note" style="text-align:center">战斗中弟子在山门两侧可见，攻击与伤害来源会在复盘里单列</div>'
