@@ -697,6 +697,45 @@
   .card .school-tag,.card .sub-tag{position:absolute;top:8px;right:10px}
   .sp-chip{font-size:10px;padding:2px 4px}
   #schoolProgress{padding:6px 4px}
+
+  /* ===== bottom bar: 功法 button + ult only (no skill strip, no overlap) ===== */
+  #controls{gap:10px}
+  #skillBtn{position:relative;flex:0 0 78px;height:46px;border-radius:12px;cursor:pointer;
+    border:1.5px solid rgba(114,215,200,.6);color:#DFF5EE;font-size:15px;font-weight:800;letter-spacing:.14em;
+    background:linear-gradient(180deg,rgba(46,125,107,.9),rgba(35,75,74,.95));font-family:"STKaiti","KaiTi",serif}
+  #skillBtn:active{transform:scale(.96)}
+  #skillCount{position:absolute;top:-7px;right:-7px;min-width:21px;height:21px;padding:0 5px;border-radius:999px;
+    background:linear-gradient(180deg,#F5D58A,#D9AD58);color:#33240A;font-size:12px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;border:2px solid #10282D;letter-spacing:0}
+  #ultWrap{flex:1 1 auto;min-width:0}
+  /* speed button with ad mark when 1.5x is locked */
+  #speedBtn{position:relative;flex:0 0 60px;font-size:14px;font-weight:700}
+  #speedBtn .ad-mark{position:absolute;top:-7px;right:-5px;font-size:9.5px;font-weight:800;letter-spacing:0;
+    background:linear-gradient(180deg,#F5D58A,#D9AD58);color:#33240A;border-radius:999px;padding:1px 6px;
+    border:1.5px solid #10282D;line-height:1.35}
+  /* learned-skills popup */
+  #skillsOverlay .panel{text-align:left;max-height:92%}
+  #skillsOverlay h2{text-align:center}
+  .skills-sub{text-align:center;font-size:12.5px;color:var(--dark-sub);margin:2px 0 10px}
+  .skill-row{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin-top:7px;border-radius:12px;
+    background:rgba(255,255,255,.5);border:1px solid rgba(35,75,74,.18)}
+  .skill-row .g{width:38px;height:38px;flex:0 0 auto;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-family:"STKaiti","KaiTi",serif;font-size:20px;font-weight:700;color:#10282D;
+    box-shadow:inset 0 0 0 2px rgba(16,40,45,.2)}
+  .skill-row .info{flex:1;min-width:0}
+  .skill-row .n{font-weight:800;font-size:15px;color:var(--dark-txt)}
+  .skill-row .n .lv{color:#8A6A2A;font-size:12px;margin-left:5px}
+  .skill-row .n .school{font-size:10.5px;font-weight:800;color:#F5F0DC;border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+  .skill-row .d{font-size:12px;color:var(--dark-sub);line-height:1.5;margin-top:1px}
+  .skill-row .sub-line{font-size:12px;color:#7A5A14;line-height:1.55;margin-top:3px}
+  .skills-sec{font-family:"STKaiti","KaiTi",serif;font-size:16px;letter-spacing:.16em;color:var(--dark-txt);margin:13px 0 2px}
+  .syn-row{padding:9px 11px;margin-top:7px;border-radius:12px;font-size:13px;line-height:1.55;color:#4A3A10;
+    background:linear-gradient(170deg,rgba(217,173,88,.32),rgba(217,173,88,.14));border:1.5px solid var(--card-line)}
+  .syn-row b{color:#8A5F10}
+  .skills-empty{padding:16px 12px;text-align:center;font-size:13.5px;line-height:1.7;color:var(--dark-sub);
+    background:rgba(35,75,74,.07);border-radius:12px;margin-top:8px}
+  #skillsCloseBtn{margin-top:14px}
+  #soundToggleBtn{letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -711,7 +750,6 @@
       </div>
       <div class="hud-spacer"></div>
       <button class="icon-btn" id="speedBtn" aria-label="切换倍速">1×</button>
-      <button class="icon-btn" id="soundBtn" aria-label="声音开关">音</button>
       <button class="icon-btn" id="pauseBtn" aria-label="暂停">❚❚</button>
     </div>
     <div class="wave-capsule"><span class="wc-label">波次</span><b id="waveText">— / 15</b><div id="wavePips" aria-hidden="true"></div></div>
@@ -785,6 +823,7 @@
         <h2>暂 停</h2>
         <p>妖兽潮暂退，喘口气。</p>
         <button class="btn btn-main" id="resumeBtn">继续守山</button>
+        <button class="btn btn-ghost" id="soundToggleBtn">音效：开 · 点击关闭</button>
         <button class="btn btn-ghost" id="restartBtn">重新开始本关</button>
         <button class="btn btn-ghost" id="quitBtn">返回山门</button>
       </div>
@@ -810,6 +849,30 @@
         <button class="btn btn-main" id="resultMenuBtn">回首页强化</button>
         <button class="btn btn-ghost" id="againBtn">下一关</button>
         <div class="ad-note" id="doubleNote">模拟广告 · 3 秒 · 不看也可正常领取</div>
+      </div>
+    </section>
+
+    <!-- learned skills popup -->
+    <section class="overlay" id="skillsOverlay" aria-label="已学功法">
+      <div class="panel">
+        <h2>已 学 功 法</h2>
+        <div class="skills-sub" id="skillsSub">本局构筑一览 · 查看时战斗暂停</div>
+        <div id="skillsList"></div>
+        <button class="btn btn-main" id="skillsCloseBtn">关闭 · 继续守山</button>
+      </div>
+    </section>
+
+    <!-- 1.5x speed unlock -->
+    <section class="overlay" id="speedOverlay" aria-label="倍速解锁">
+      <div class="panel">
+        <span class="seal">疾风</span>
+        <h2>1.5× 倍速</h2>
+        <p>看一则模拟广告（3 秒），解锁<b>今日</b> 1.5× 倍速；今日之内再切换不再弹广告。不看则保持 1×，不影响战斗。</p>
+        <div class="btn-row">
+          <button class="btn btn-main" id="speedDeclineBtn">不看 · 保持 1×</button>
+          <button class="btn btn-gold" id="speedWatchBtn">看模拟广告 · 解锁</button>
+        </div>
+        <div class="ad-note">模拟广告 · 3 秒 · 每日首次切换时出现</div>
       </div>
     </section>
 
@@ -992,7 +1055,7 @@
 
   <!-- bottom controls -->
   <footer id="controls">
-    <div class="skill-strip" id="skillStrip"><span class="empty">功法：杀妖攒灵气，升级后在此显示</span></div>
+    <button id="skillBtn" aria-label="查看已学功法">功法<span id="skillCount">0</span></button>
     <div id="ultWrap" aria-label="万剑护山充能"><div class="ult-top"><span>万剑护山</span><span id="ultState">剑意 0/42</span></div><div class="ult-bar"><i id="ultFill"></i></div></div>
   </footer>
 </div>
@@ -1280,7 +1343,7 @@ function defaultMeta(){
     caveLast:Date.now()-2*3600*1000,upgraded:0,gamesPlayed:0,
     treasures:{},shards:{},equippedTreasure:'',treasureFirstDrop:0,
     stars:{},disciples:{qingfeng:1,zidian:0},sweepDate:'',sweepCount:0,
-    circlePosts:[],circleLikes:{},circleSeen:0};
+    circlePosts:[],circleLikes:{},circleSeen:0,soundOn:true,speedUnlockDate:''};
 }
 var meta=defaultMeta();
 try{
@@ -1315,6 +1378,8 @@ try{
       });
     if(typeof saved.sweepDate==='string')meta.sweepDate=saved.sweepDate;
     if(typeof saved.sweepCount==='number')meta.sweepCount=Math.max(0,Math.floor(saved.sweepCount));
+    if(typeof saved.soundOn==='boolean')meta.soundOn=saved.soundOn;
+    if(typeof saved.speedUnlockDate==='string')meta.speedUnlockDate=saved.speedUnlockDate;
   }
 }catch(e){}
 function saveMeta(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(meta))}catch(e){}}
@@ -1335,7 +1400,7 @@ function cavePending(){
   return {xiuwei:Math.floor(mins*1),lingshi:Math.floor(mins*0.5),mins:Math.floor(mins)};
 }
 function fmt(n){return Math.round(n).toLocaleString('zh-CN')}
-var speedMul=1,soundOn=true;
+var speedMul=1,soundOn=meta.soundOn!==false;
 
 function newGame(stage){
   return {
@@ -1420,32 +1485,86 @@ function spawnEnemy(type){
     slowT:0,slowMul:1,iceFireCd:0,
     chargeState:0,chargeT:0,shield:0,shieldT:3.5,shieldLife:0,cloneT:6,rageOn:false
   });
-  if(type==='boss')G.bossSeen=true;
+  if(type==='boss'){G.bossSeen=true;sfx('boss')}
 }
 
-/* ---------- audio (synth, optional) ---------- */
-var AC=null;
-function beep(freq,dur,type,vol,slide){
-  if(!soundOn)return;
+/* ---------- audio: WebAudio synth SFX (no files), throttled + compressed ---------- */
+var AC=null,masterGain=null,audioVoices=0;
+function ensureAudio(){
+  if(!soundOn)return false;
   try{
-    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(!AC){
+      var Ctx=window.AudioContext||window.webkitAudioContext;
+      if(!Ctx)return false;
+      AC=new Ctx();
+      var comp=AC.createDynamicsCompressor();
+      comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=8;
+      comp.attack.value=.003;comp.release.value=.18;
+      masterGain=AC.createGain();masterGain.gain.value=.85;
+      masterGain.connect(comp);comp.connect(AC.destination);
+    }
     if(AC.state==='suspended')AC.resume();
-    var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+    return true;
+  }catch(e){return false}
+}
+function tone(freq,dur,type,vol,slide,delay){
+  if(!soundOn||!ensureAudio()||audioVoices>=16)return;
+  try{
+    var t=AC.currentTime+(delay||0);
+    var o=AC.createOscillator(),g=AC.createGain();
     o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
     if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+dur);
-    g.gain.setValueAtTime(vol||0.05,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.linearRampToValueAtTime(vol||.03,t+.008);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(masterGain);
+    audioVoices++;o.onended=function(){audioVoices=Math.max(0,audioVoices-1)};
+    o.start(t);o.stop(t+dur+.02);
   }catch(e){}
 }
-var lastSfx=0;
+function noiseHit(dur,vol,filterFreq,delay){
+  if(!soundOn||!ensureAudio()||audioVoices>=16)return;
+  try{
+    var t=AC.currentTime+(delay||0);
+    var len=Math.max(1,Math.floor(AC.sampleRate*dur));
+    var buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    var src=AC.createBufferSource();src.buffer=buf;
+    var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=filterFreq||1200;
+    var g=AC.createGain();
+    g.gain.setValueAtTime(vol||.03,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(f);f.connect(g);g.connect(masterGain);
+    audioVoices++;src.onended=function(){audioVoices=Math.max(0,audioVoices-1)};
+    src.start(t);
+  }catch(e){}
+}
+function beep(freq,dur,type,vol,slide){tone(freq,dur,type,vol,slide,0)}
+var sfxLast={},SFX_GAP={shoot:140,hit:80,kill:95,thunder:190,trib:260,hurt:230,click:45,
+  levelup:300,pick:120,synergy:400,ult:500,boss:1200,alarm:900,win:800,lose:800,shield:500};
 function sfx(kind){
-  var now=performance.now();if(now-lastSfx<45)return;lastSfx=now;
-  if(kind==='shoot')beep(880,.07,'triangle',.018,500);
-  else if(kind==='hit')beep(220,.05,'square',.012,-90);
-  else if(kind==='kill')beep(520,.12,'triangle',.035,420);
-  else if(kind==='thunder'){beep(140,.28,'sawtooth',.06,-90);beep(1200,.1,'square',.02,-800)}
-  else if(kind==='hurt')beep(110,.25,'sawtooth',.07,-50);
-  else if(kind==='level'){beep(660,.16,'sine',.05);setTimeout(function(){beep(990,.22,'sine',.05)},110)}
+  if(!soundOn)return;
+  var now=performance.now(),gap=SFX_GAP[kind]||70;
+  if(sfxLast[kind]&&now-sfxLast[kind]<gap)return;
+  /* dense combat: drop low-priority layers instead of stacking into noise */
+  if(audioVoices>10&&(kind==='hit'||kind==='shoot'||kind==='kill'))return;
+  sfxLast[kind]=now;
+  if(kind==='shoot')tone(920,.06,'triangle',.007,420);
+  else if(kind==='hit'){noiseHit(.04,.016,1900);tone(215,.045,'square',.007,-80)}
+  else if(kind==='kill'){tone(540,.1,'triangle',.02,360);tone(815,.12,'sine',.013,240,.03)}
+  else if(kind==='thunder'){noiseHit(.22,.045,900);tone(132,.24,'sawtooth',.032,-72)}
+  else if(kind==='trib'){noiseHit(.38,.065,640);tone(82,.42,'sawtooth',.048,-34);tone(1560,.09,'square',.011,-920)}
+  else if(kind==='ult'){tone(1180,.28,'triangle',.028,-760);tone(587,.34,'sine',.024,293,.05);noiseHit(.3,.026,2400,.08);tone(880,.3,'triangle',.018,440,.12)}
+  else if(kind==='levelup'){tone(523,.16,'sine',.028);tone(659,.16,'sine',.028,0,.09);tone(784,.24,'triangle',.03,0,.18)}
+  else if(kind==='pick'){tone(740,.09,'triangle',.026,220);tone(1108,.13,'sine',.018,0,.05)}
+  else if(kind==='synergy'){tone(523,.2,'triangle',.028);tone(784,.2,'triangle',.028,0,.08);tone(1046,.24,'sine',.028,0,.16);tone(1318,.34,'sine',.024,0,.24);noiseHit(.3,.014,3600,.1)}
+  else if(kind==='boss'){tone(98,.55,'sawtooth',.05,-28);tone(147,.5,'triangle',.036,-40,.08);noiseHit(.4,.022,480,.02)}
+  else if(kind==='hurt'){tone(118,.22,'sawtooth',.042,-48);noiseHit(.12,.026,700)}
+  else if(kind==='alarm'){tone(784,.14,'triangle',.03);tone(784,.14,'triangle',.03,0,.19)}
+  else if(kind==='shield'){tone(620,.2,'sine',.026,310);tone(930,.24,'sine',.02,0,.06)}
+  else if(kind==='win'){tone(523,.2,'triangle',.03);tone(659,.2,'triangle',.03,0,.11);tone(784,.22,'triangle',.03,0,.22);tone(1046,.4,'sine',.03,0,.33)}
+  else if(kind==='lose'){tone(392,.24,'triangle',.028);tone(330,.24,'triangle',.028,0,.16);tone(262,.42,'sine',.028,-40,.32)}
+  else if(kind==='click')tone(660,.05,'triangle',.016,120);
 }
 
 /* ---------- combat helpers ---------- */
@@ -1611,7 +1730,7 @@ function castUlt(tx,ty){
       t:-rand(0,.28),dur:rand(.3,.48)});
   }
   G.texts.push({x:tx,y:Math.max(34,ty-ULT_R*.75),vy:-34,life:1.25,str:'万剑护山！',crit:true,color:'#ffe9a8'});
-  sfx('thunder');beep(1250,.22,'triangle',.05,-750);
+  sfx('ult');
   G.enemies.slice().forEach(function(e){
     if(e.dead||Math.hypot(e.x-tx,e.y-ty)>ULT_R+e.r*.5)return;
     var kb=e.type==='boss'?12:e.type==='elite'?28:e.type==='tank'?40:62;
@@ -1723,7 +1842,7 @@ function update(dt){
         var near=frontEnemies().filter(function(e){return Math.hypot(e.x-st.x,e.y-st.y)<170})[0];
         if(near)chainFrom(near,swordDamage()*.8+18,3,'#cdb4ff','九霄雷狱（协同）');
       }
-      G.shake=Math.max(G.shake,3);sfx('thunder');
+      G.shake=Math.max(G.shake,3);sfx(st.mark?'thunder':'trib');
       return false;
     });
   }
@@ -2116,13 +2235,14 @@ function healSmall(){
   }
 }
 function hurtBarrier(dmg,e){
+  var prevBarrier=G.barrier;
   /* 护山阵盘：结界跌破 35% 前先张盾，再结算这次伤害 */
   if(hasTreasure('hushan')&&!G.hushanUsed&&G.barrier-dmg<=G.barrierMax*.35){
     G.hushanUsed=true;
     G.barrierShield+=Math.round(G.barrierMax*.25);
     G.rings.push({x:W/2,y:barrierY()-10,r:20,max:W*.5,life:.55,color:'#ffe9a8'});
     G.texts.push({x:W/2,y:barrierY()-52,vy:-30,life:1.4,str:'护山阵盘 · 结界护盾张开！',crit:true,color:'#ffe9a8'});
-    beep(760,.25,'sine',.05,240);
+    sfx('shield');
   }
   if(G.barrierShield>0&&dmg>0){
     var absorbed=Math.min(G.barrierShield,dmg);
@@ -2139,6 +2259,7 @@ function hurtBarrier(dmg,e){
   if(e.type==='tank'&&e.chargeState===2)G.shake=Math.max(G.shake,4);
   G.texts.push({x:e.x,y:barrierY()-16,vy:-40,life:1,str:'结界 -'+dmg,crit:true,color:'#ff9a7a'});
   sfx('hurt');
+  if(prevBarrier>G.barrierMax*.3&&G.barrier<=G.barrierMax*.3&&G.barrier>0)sfx('alarm');
   if(G.barrier<=0){
     G.barrier=0;
     /* rescue: only when barrier first hits zero, once per run, never on the first ever run */
@@ -2737,33 +2858,53 @@ function updateHud(){
     $('bossAffix').textContent='词缀 · '+G.bossAffixes.map(function(a){return BOSS_AFFIXES[a].name}).join(' + ')
       +(boss.shield>0?' · 护盾 '+Math.ceil(boss.shield):'')+(boss.rageOn?' · 狂怒中':'');
   }
-  /* skill strip (cached: updateHud runs every frame) */
-  var owned=SKILLS.filter(function(s){return skillLv(s.id)>0});
-  var syns=SYNERGIES.filter(function(syn){return hasSynergy(syn.id)});
-  var subsOwned=ownedSubList();
-  var sig=owned.map(function(s){return s.id+skillLv(s.id)}).join(',')+'|'+syns.map(function(syn){return syn.id}).join(',')
-    +'|'+subsOwned.map(function(x){return x.sub.id+x.lv}).join(',')
-    +'|'+equippedTreasure()+'|'+G.swordHeartStacks;
-  if(sig!==updateHud._sig){
-    updateHud._sig=sig;
-    var eq=equippedTreasure();
-    var chips=(eq?'<span class="skill-chip" style="border-color:rgba(233,201,106,.8);color:#ffe9a8">法宝 · '+treasureById[eq].name+'</span>':'')
-      +syns.map(function(syn){return '<span class="skill-chip syn-chip">进化 · '+syn.name+'</span>'}).join('')
-      +owned.map(function(s){
-        var mySubs=subsOwned.filter(function(x){return x.parent.id===s.id});
-        return '<span class="skill-chip"><i style="width:8px;height:8px;border-radius:50%;background:'+s.color+';display:inline-block"></i>'+s.name+' <b>Lv.'+skillLv(s.id)+'</b>'
-        +(mySubs.length?' <span style="color:#ffe9a8">子修·'+mySubs.map(function(x){return x.sub.name+(x.lv>1?'×'+x.lv:'')}).join('/')+'</span>':'')
-        +(s.id==='heart'&&G.swordHeartStacks>0?' 剑心×'+G.swordHeartStacks:'')+'</span>'}).join('');
-    $('skillStrip').innerHTML=chips||'<span class="empty">功法：杀妖攒灵气，升级后在此显示</span>';
-  }
+  /* learned-skills badge count (full list lives in the 功法 popup) */
+  var ownedCount=0;
+  SKILLS.forEach(function(sk){if(skillLv(sk.id)>0)ownedCount++});
+  var badge=$('skillCount');
+  if(badge&&badge.textContent!==String(ownedCount))badge.textContent=ownedCount;
   $('ultFill').style.width=(clamp(G.ultCharge/ULT_NEED,0,1)*100)+'%';
   $('ultState').textContent=G.ultCharge>=ULT_NEED?'待发 · 自动释放':'剑意 '+Math.floor(G.ultCharge)+'/'+ULT_NEED;
   $('ultWrap').className=G.ultCharge>=ULT_NEED?'ready':'';
 }
 function showOverlay(id){
-  ['levelOverlay','extraOverlay','rescueOverlay','pauseOverlay','resultOverlay'].forEach(function(o){
+  ['levelOverlay','extraOverlay','rescueOverlay','pauseOverlay','resultOverlay','skillsOverlay','speedOverlay'].forEach(function(o){
     $(o).classList.toggle('open',o===id);
   });
+}
+
+/* ---------- learned skills popup (pauses battle while open) ---------- */
+function renderSkillsPanel(){
+  var owned=SKILLS.filter(function(sk){return skillLv(sk.id)>0});
+  var subsOwned=ownedSubList();
+  var syns=SYNERGIES.filter(function(syn){return hasSynergy(syn.id)});
+  var eq=equippedTreasure();
+  $('skillsSub').textContent='本局已学 '+owned.length+' 门功法 · 子修 '+subsOwned.length+' 项 · 协同进化 '+syns.length+' 组（查看时战斗暂停）';
+  var html='';
+  if(!owned.length){
+    html+='<div class="skills-empty">尚未学得功法。<br>杀妖攒灵气，升级三选一后，功法会出现在这里。</div>';
+  }else{
+    owned.forEach(function(sk){
+      var mySubs=subsOwned.filter(function(x){return x.parent.id===sk.id});
+      html+='<div class="skill-row"><span class="g" style="background:'+sk.color+'">'+sk.glyph+'</span>'
+        +'<div class="info"><div class="n">'+sk.name+'<span class="lv">Lv.'+skillLv(sk.id)+'</span>'
+        +'<span class="school" style="background:'+sk.color+'">'+sk.school+'</span></div>'
+        +'<div class="d">'+sk.desc+'</div>'
+        +(mySubs.length?'<div class="sub-line">子修：'+mySubs.map(function(x){
+            return x.sub.name+' Lv.'+x.lv+'（'+x.sub.desc+'）'}).join('；')+'</div>':'')
+        +'</div></div>';
+    });
+  }
+  html+='<div class="skills-sec">协 同 进 化</div>';
+  if(syns.length){
+    html+=syns.map(function(syn){
+      return '<div class="syn-row"><b>进化 · '+syn.name+'</b>（'+syn.combo.map(function(id){return skillById[id].name}).join(' + ')+'）<br>'+syn.desc+'</div>';
+    }).join('');
+  }else{
+    html+='<div class="skills-empty">尚未激活协同进化——凑齐两门指定功法自动进化。</div>';
+  }
+  if(eq)html+='<div class="skills-sec">装 备 法 宝</div><div class="syn-row"><b>'+treasureById[eq].name+'</b><br>'+treasureById[eq].desc+'</div>';
+  $('skillsList').innerHTML=html;
 }
 
 /* ---------- level up ---------- */
@@ -2859,7 +3000,7 @@ function openLevelUp(){
   renderSkillCards(rollSkills());
   updateRefreshBtn();
   showOverlay('levelOverlay');
-  sfx('level');
+  sfx('levelup');
 }
 function renderSkillCards(list){
   $('skillCards').innerHTML='';
@@ -2899,7 +3040,7 @@ function showSynergyAnnounce(list){
   burst(G.player.x,playerY()-34,'#ffe9a8',42,230);
   burst(G.player.x,playerY()-34,'#a7e8c9',26,180);
   G.rings.push({x:G.player.x,y:playerY()-20,r:10,max:110,life:.55,color:'#ffe9a8'});
-  sfx('level');
+  sfx('synergy');
 }
 function grantSkill(s){
   G.skills[s.id]=skillLv(s.id)+1;
@@ -2928,6 +3069,7 @@ function grantSub(card){
   return [];
 }
 function pickCard(card){
+  sfx('pick');
   var announce=(G.pendingAnnounce||[]).concat(card.kind==='sub'?grantSub(card):grantSkill(card.skill));
   G.pendingAnnounce=null;
   G.picksMade++;
@@ -2952,9 +3094,10 @@ var AD_CREATIVES=[
  {glyph:'剑',title:'诛仙剑 · 限时',desc:'上古神兵，今日免费试用'}
 ];
 var adCallback=null,adTimer=null;
-function playAd(onDone){
-  if(G&&G.state!=='menu')G.adCount++;
-  var c=choice(AD_CREATIVES);
+function playAd(onDone,opts){
+  opts=opts||{};
+  if(!opts.noCount&&G&&G.state!=='menu')G.adCount++;
+  var c=opts.creative||choice(AD_CREATIVES);
   $('adGlyph').textContent=c.glyph;$('adTitle').textContent=c.title;$('adDesc').textContent=c.desc;
   $('adOverlay').classList.add('open');
   adCallback=onDone;
@@ -2977,6 +3120,7 @@ function playAd(onDone){
 
 /* ---------- rescue / end ---------- */
 function openRescue(){
+  sfx('alarm');
   $('rescueTitle').textContent='山门将破';
   $('rescueText').textContent='结界已被攻破。看一则模拟广告引天雷护山：恢复 40% 结界并清退普通妖兽，妖王保留。也可以直接结束本局，资源照常结算。';
   $('rescueLeft').textContent='模拟广告 · 3 秒 · 本局仅可救援 1 次';
@@ -3144,6 +3288,7 @@ function settle(win){
   $('againBtn').className=win?'btn btn-main':'btn btn-ghost';
   $('resultMenuBtn').className=win?'btn btn-ghost':'btn btn-main';
   showOverlay('resultOverlay');
+  sfx(win?'win':'lose');
   updateHud();
 }
 function winGame(){
@@ -3618,11 +3763,11 @@ function doUpgrade(act){
 }
 
 /* ---------- events ---------- */
-$('homeStartBtn').addEventListener('click',function(){beep(660,.12,'sine',.04);startGame(meta.stage)});
+$('homeStartBtn').addEventListener('click',function(){startGame(meta.stage)});
 $('sweepBtn').addEventListener('click',function(){doSweep()});
-$('circleBtn').addEventListener('click',function(){beep(760,.08,'triangle',.03);circleTab='posts';openPanel('circle')});
+$('circleBtn').addEventListener('click',function(){circleTab='posts';openPanel('circle')});
 document.querySelectorAll('.nav-tab').forEach(function(el){
-  el.addEventListener('click',function(){beep(760,.08,'triangle',.03);switchTab(el.dataset.tab)});
+  el.addEventListener('click',function(){switchTab(el.dataset.tab)});
 });
 $('homeScroll').addEventListener('click',function(ev){
   var btn=ev.target.closest('[data-act]');if(!btn||btn.disabled)return;
@@ -3648,7 +3793,6 @@ function handleAct(act){
     meta.circlePosts=meta.circlePosts.slice(0,20);
     saveMeta();openPanel('circle');
     toast('已发到游戏圈（保存在本机存档）');
-    beep(880,.14,'sine',.04,260);
   }
   else if(act.indexOf('like:')===0){
     var pid=act.slice(5);
@@ -3674,7 +3818,6 @@ function handleAct(act){
       meta.equippedTreasure=tid;saveMeta();renderHome();
       if(currentPanel&&$('panelOverlay').classList.contains('open'))openPanel(currentPanel);
       toast('已装备法宝「'+treasureById[tid].name+'」· '+treasureById[tid].desc);
-      beep(880,.16,'sine',.05,320);
     }
   }
   else doUpgrade(act);
@@ -3683,7 +3826,7 @@ var resetArmed=false;
 $('resetSaveBtn').addEventListener('click',function(){
   if(!resetArmed){resetArmed=true;this.textContent='确认重置？再点一次';setTimeout(function(){resetArmed=false;$('resetSaveBtn').textContent='重置存档'},3000);return}
   resetArmed=false;this.textContent='重置存档';
-  meta=defaultMeta();saveMeta();toMenu();toast('存档已重置，从练气一层重新开始');
+  meta=defaultMeta();saveMeta();soundOn=true;speedMul=1;updateSpeedBtn();updateSoundBtn();toMenu();toast('存档已重置，从练气一层重新开始');
 });
 $('pauseBtn').addEventListener('click',function(){
   if(G&&G.state==='playing'){G.state='paused';showOverlay('pauseOverlay')}
@@ -3691,11 +3834,79 @@ $('pauseBtn').addEventListener('click',function(){
 $('resumeBtn').addEventListener('click',function(){if(G){G.state='playing';showOverlay(null)}});
 $('restartBtn').addEventListener('click',function(){startGame(G.stage)});
 $('quitBtn').addEventListener('click',toMenu);
+/* ---------- speed: only 1x / 1.5x, 1.5x ad-unlocked once per day ---------- */
+function todayKey(){
+  var d=new Date();
+  return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+function speedUnlocked(){return meta.speedUnlockDate===todayKey()}
+function updateSpeedBtn(){
+  var btn=$('speedBtn');
+  var locked=!speedUnlocked()&&speedMul===1;
+  btn.innerHTML=(speedMul===1.5?'1.5×':'1×')+(locked?'<span class="ad-mark">广告</span>':'');
+  btn.setAttribute('aria-label',speedMul===1.5?'当前 1.5 倍速，点击切回 1 倍速'
+    :locked?'当前 1 倍速，1.5 倍速需看模拟广告解锁（今日一次）':'当前 1 倍速，点击切换 1.5 倍速');
+}
+var speedReturnState=null,speedReturnOverlay=null;
+function openSpeedDialog(){
+  speedReturnState=G?G.state:null;
+  speedReturnOverlay=null;
+  ['levelOverlay','extraOverlay','rescueOverlay','pauseOverlay','resultOverlay'].forEach(function(o){
+    if($(o).classList.contains('open'))speedReturnOverlay=o;
+  });
+  if(G&&G.state==='playing')G.state='paused';
+  showOverlay('speedOverlay');
+}
+function closeSpeedDialog(){
+  showOverlay(speedReturnOverlay);
+  if(G&&speedReturnState==='playing')G.state='playing';
+  speedReturnState=null;speedReturnOverlay=null;
+}
 $('speedBtn').addEventListener('click',function(){
-  speedMul=speedMul===1?2:1;this.textContent=speedMul+'×';
+  if(speedMul===1.5){speedMul=1;updateSpeedBtn();toast('已切回 1×');return}
+  if(speedUnlocked()){speedMul=1.5;updateSpeedBtn();toast('1.5× 倍速（今日已解锁）');return}
+  openSpeedDialog();
 });
-$('soundBtn').addEventListener('click',function(){
-  soundOn=!soundOn;this.textContent=soundOn?'音':'静';this.style.opacity=soundOn?1:.55;
+$('speedDeclineBtn').addEventListener('click',function(){
+  closeSpeedDialog();
+  toast('保持 1×，想加速时再点倍速按钮');
+});
+$('speedWatchBtn').addEventListener('click',function(){
+  showOverlay(null);
+  playAd(function(){
+    meta.speedUnlockDate=todayKey();saveMeta();
+    speedMul=1.5;updateSpeedBtn();
+    closeSpeedDialog();
+    toast('今日 1.5× 已解锁，再切换不再弹广告');
+  },{noCount:true,creative:{glyph:'速',title:'疾风步 · 1.5× 倍速',desc:'看完解锁今日 1.5 倍速，守山快人一步'}});
+});
+/* ---------- sound toggle lives in the pause menu ---------- */
+function updateSoundBtn(){
+  $('soundToggleBtn').textContent=soundOn?'音效：开 · 点击关闭':'音效：关 · 点击开启';
+}
+$('soundToggleBtn').addEventListener('click',function(){
+  soundOn=!soundOn;
+  meta.soundOn=soundOn;saveMeta();
+  updateSoundBtn();
+  if(soundOn){ensureAudio();sfx('pick');toast('音效已开启')}
+  else toast('音效已关闭（偏好已保存）');
+});
+/* ---------- learned skills button: popup pauses, close resumes ---------- */
+$('skillBtn').addEventListener('click',function(){
+  if(!G||G.state!=='playing'){toast('战斗中点「功法」可查看本局构筑');return}
+  G.state='skills';
+  renderSkillsPanel();
+  showOverlay('skillsOverlay');
+});
+$('skillsCloseBtn').addEventListener('click',function(){
+  if(G&&G.state==='skills')G.state='playing';
+  showOverlay(null);
+});
+/* first interaction unlocks audio (autoplay policy); buttons click-sound */
+document.addEventListener('pointerdown',function(){ensureAudio()});
+document.addEventListener('click',function(ev){
+  var btn=ev.target.closest?ev.target.closest('button'):null;
+  if(btn&&!btn.disabled&&!btn.classList.contains('card'))sfx('click');
 });
 $('refreshBtn').addEventListener('click',function(){
   if(!G||G.state!=='levelup')return;
@@ -3727,7 +3938,7 @@ $('extraAdBtn').addEventListener('click',function(){
       G.state='playing';showOverlay(null);
       banner('天 降 机 缘','额外获得 '+got.name+(announce.length?' · 进化「'+announce.map(function(x){return x.name}).join('、')+'」':''));
       burst(G.player.x,playerY()-34,'#ffe9a8',36,220);
-      sfx('level');updateHud();
+      sfx('pick');updateHud();
     }else finishPick(announce);
   });
 });
@@ -3765,14 +3976,15 @@ var pipsHtml='';for(var pi=0;pi<15;pi++)pipsHtml+='<i></i>';
 $('wavePips').innerHTML=pipsHtml;
 fitShell();
 resize();
+updateSpeedBtn();
+updateSoundBtn();
 toMenu();
 /* ambient menu scene: a few idle enemies drifting for backdrop life */
 var lastT=performance.now();
 function loop(now){
   var dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(G&&G.state==='playing'){
-    var steps=speedMul;
-    for(var i=0;i<steps;i++)update(dt);
+    update(dt*speedMul);
   }else if(G){
     G.time+=dt;
     G.clouds.forEach(function(c){c.x+=dt*.008*c.s;if(c.x>1.25)c.x=-.25});
