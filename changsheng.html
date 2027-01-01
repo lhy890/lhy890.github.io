@@ -553,12 +553,13 @@ module.exports = {
     }, {}],
     "js/game/game.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.8.2 主控制器
+ * 长生挂机 v3.8.3 主控制器
  * 挂机：攻速自动攻击 + 怪物反击 + 计时掉装备 + 每秒灵石/灵材/修为/历练
  * 新增：灵宠出战自动技、法宝主动技、系统解锁、收益记录
  */
 
 const X = require('../core/choices')
+const Training = require('../core/training')
 const Events = require('../core/events')
 const C = require('../config/gameConfig')
 const S = require('../core/state')
@@ -1558,7 +1559,7 @@ class Game {
     }
     const s = this.state
     const report = this.offlineResult
-    if (!report || report !== s.settlement || report.claimed || AdManager._pendingReward || this.pendingVideo) {
+    if (report !== s.settlement || !OF.valid(report,s.settlementSeq) || report.claimed || AdManager._pendingReward || this.pendingVideo) {
       if (cb) cb(false)
       return
     }
@@ -1821,97 +1822,33 @@ class Game {
   // ---------------- 一键升级（点点点减负：一次把能升的升一轮；上限 24 次，避免误触花光） ----------------
   /** 一键强化 / 附魔：6 个部位轮流点，直到钱不够 / 满级 / 达到上限 */
   oneClickEquip (mode, max, budget = Infinity) {
-    const slots = mode === 'enchant' ? T.equip.slots :
-      this.state.focus === 'gather' ? T.equip.slots.slice().sort((a,b) => F.upgradeCost(this.state,a.id) - F.upgradeCost(this.state,b.id)) :
-        X.order(this.state, 'equip', T.equip.slots)
-    const cap = Math.max(1, Math.min(24, max || 24))
-    const oldVib = sdk.vibrate
-    let n = 0
-    let reason = ''
-    let anyRound = false
+    if (mode !== 'enchant') return this.confirmTraining(Training.preview(this.state,1,1,max))
+    let count = 0
+    let reason = '没有待附魔的空位'
     this._bulk = true
-    sdk.vibrate = function () {}
     try {
-      for (let round = 0; round < cap && n < cap; round++) {
-        let any = false
-        for (let i = 0; i < slots.length && n < cap; i++) {
-          if (mode === 'enchant' && this.state.equipAffix[slots[i].id]) {
-            if (!reason) reason = '没有待附魔的空位'
-            continue
-          }
-          if(mode==='enchant' && F.enchantCost(this.state,slots[i].id)>budget){ reason='费用已变化，请重新确认';continue }
-          const r = mode === 'enchant' ? this.enchantEquip(slots[i].id) : this.upgradeEquip(slots[i].id)
-          if(mode==='enchant' && r.ok)budget-=r.cost
-          if (r.ok) { n++; any = true } else if (r.reason) reason = r.reason
-        }
-        if (any) anyRound = true
-        if (!any || mode === 'enchant') break
+      for (const {id} of T.equip.slots) {
+        if (count >= (max || 24)) break
+        if (this.state.equipAffix[id]) continue
+        if (F.enchantCost(this.state,id)>budget) { reason='费用已变化，请重新确认'; continue }
+        const r = this.enchantEquip(id)
+        if (r.ok) { count++; budget-=r.cost } else reason=r.reason
       }
-    } finally {
-      this._bulk = false
-      sdk.vibrate = oldVib
-    }
-    if (n > 0) this.save()
-    return { ok: n > 0, count: n, reason: n > 0 ? '' : (reason || '灵石不足') }
+    } finally { this._bulk = false }
+    if (count) this.save()
+    return {ok:count>0,count,reason:count?'':reason}
   }
 
-  /** 一键升级法宝 + 灵脉：轮流点，直到资源不够 / 达到上限 */
-  oneClickArtifacts (max) {
-    const list = X.order(this.state, 'art', T.artifacts.list)
-    const cap = Math.max(1, Math.min(24 * T.chapterEvery, max || 24))
-    const oldVib = sdk.vibrate
-    let n = 0
-    let reason = ''
-    this._bulk = true
-    sdk.vibrate = function () {}
-    try {
-      for (let round = 0; round < cap && n < cap; round++) {
-        let any = false
-        const rv = this.upgradeVein()
-        if (rv.ok) { n++; any = true } else if (rv.reason) reason = rv.reason
-        for (let i = 0; i < list.length && n < cap; i++) {
-          const r = this.upgradeArtifact(list[i].id)
-          if (r.ok) { n++; any = true } else if (r.reason) reason = r.reason
-        }
-        if (!any) break
-      }
-    } finally {
-      this._bulk = false
-      sdk.vibrate = oldVib
-    }
-    if (n > 0) { Sfx.play('upgrade'); this.save() }
-    return { ok: n > 0, count: n, reason: n > 0 ? '' : (reason || '灵材不足') }
-  }
+  oneClickArtifacts (max) { return this.confirmTraining(Training.preview(this.state,3,1,max || 24)) }
+  oneClickSkills (max) { return this.confirmTraining(Training.preview(this.state,2,1,max)) }
 
-  /** 一键研习：4 门功法轮流点，直到修为不够 / 全满级 / 达到上限 */
-  oneClickSkills (max) {
-    const list = X.order(this.state, 'skill', T.skills.list)
-    const reserve = this.state.focus === 'gather' ? this.state.exp / 2 : 0
-    const cap = Math.max(1, Math.min(24, max || 24))
-    const oldVib = sdk.vibrate
-    let n = 0
-    let reason = ''
-    this._bulk = true
-    sdk.vibrate = function () {}
-    try {
-      for (let round = 0; round < cap && n < cap; round++) {
-        let any = false
-        for (let i = 0; i < list.length && n < cap; i++) {
-          if (reserve && this.state.exp - F.skillCost(this.state, list[i].id) < reserve) {
-            reason = '聚灵保留一半修为'
-            continue
-          }
-          const r = this.upgradeSkill(list[i].id)
-          if (r.ok) { n++; any = true } else if (r.reason) reason = r.reason
-        }
-        if (!any) break
-      }
-    } finally {
-      this._bulk = false
-      sdk.vibrate = oldVib
+  confirmTraining (plan) {
+    const result = Training.commit(this.state,plan,this.now)
+    if (result.ok) {
+      Sfx.play('upgrade')
+      this.save()
     }
-    if (n > 0) this.save()
-    return { ok: n > 0, count: n, reason: n > 0 ? '' : (reason || '修为不足') }
+    return result
   }
 
   // ---------------- 悬赏 ----------------
@@ -2226,7 +2163,7 @@ class Game {
 
 module.exports = Game
 
-    }, {"../core/choices":"js/core/choices.js","../core/events":"js/core/events.js","../config/gameConfig":"js/config/gameConfig.js","../core/state":"js/core/state.js","../core/formula":"js/core/formula.js","../core/realm":"js/core/realm.js","../core/battle":"js/core/battle.js","../core/pets":"js/core/pets.js","../core/offline":"js/core/offline.js","../core/quests":"js/core/quests.js","../platform/sdk":"js/platform/sdk.js","../platform/adManager":"js/platform/adManager.js","../platform/sound":"js/platform/sound.js","../utils/format":"js/utils/format.js"}],
+    }, {"../core/choices":"js/core/choices.js","../core/training":"js/core/training.js","../core/events":"js/core/events.js","../config/gameConfig":"js/config/gameConfig.js","../core/state":"js/core/state.js","../core/formula":"js/core/formula.js","../core/realm":"js/core/realm.js","../core/battle":"js/core/battle.js","../core/pets":"js/core/pets.js","../core/offline":"js/core/offline.js","../core/quests":"js/core/quests.js","../platform/sdk":"js/platform/sdk.js","../platform/adManager":"js/platform/adManager.js","../platform/sound":"js/platform/sound.js","../utils/format":"js/utils/format.js"}],
     "js/core/choices.js": [function (module, exports, require) {
 const C = require('../config/gameConfig')
 const T = C.TUNING
@@ -2239,7 +2176,7 @@ const plans = {
   spirit: ['御灵修行', '每满1小时 10% 得灵宠券，最多1张/次']
 }
 const focus = {
-  attack: ['破境', '飞剑', '剑诀', '青莲剑'],
+  attack: ['强攻', '飞剑', '剑诀', '青莲剑'],
   guard: ['护道', '道袍', '丹道', '镇魂塔'],
   gather: ['聚灵', '低费部位', '保留部分修为', '乾坤袋、聚灵珠']
 }
@@ -2261,18 +2198,56 @@ function counter (s, id) {
 function armor (s, mul) {
   return mul < 1 && counter(s, 'monkey') ? (1 + mul) / 2 : mul
 }
-function recommend (s, aff) {
-  const rule = counters[aff]
-  const need = aff === 'overlord' ? ['monkey', 'tortoise'] : rule ? [rule[0]] : []
+function evaluate (s, ids, aff, trial) {
+  const t = Object.assign({},s,{petsActive:ids})
+  const late = C.flyCycle(s.stage) > 0
+  const armored = aff === 'armor' || aff === 'overlord'
+  const mul = trial ? trial.affix.dmgTaken || 1 : armored ? (late ? .72 : .8) : 1
+  const target = trial ? trial.bossMax : F.stageHp(s.stage)
+  const heal = trial ? target * (trial.affix.healPct || 0) :
+    aff === 'regen' ? F.dps(t) * (late ? .5 : .35) : 0
+  const damage = Math.max(0,F.totalDps(t)*armor(t,mul) - heal*(counter(t,'fox') ? .5 : 1))
+  const hp = F.hp(t)
+  const heavy = ['rage','swift','overlord'].includes(aff)
+  const reduction = heavy && counter(t,'tortoise') ? .8 : 1
+  const hit = F.monsterAtk(s.stage)
+  const incoming = trial ? trial.bossAtk * reduction / (trial.atkInterval || 2) :
+    (heavy ? Math.ceil(hit * (late ? 2.2 : 1.8) * reduction) : hit) / T.monsterInterval
+  return { damage, hp, survival:hp/incoming, seconds:damage ? target/damage : Infinity }
+}
+const cache = new WeakMap()
+function recommend (s, aff, trial) {
+  const key = JSON.stringify([aff,trial && [trial.bossMax,trial.bossAtk,trial.atkInterval,trial.affix],
+    s.stage,s.bestStage,s.level,s.layer,s.equip,s.equipLv,s.equipAffix,s.skills,s.vein,
+    F.pozhangBonus(s),s.artifacts,s.pets,s.petTrain,s.petsActive])
+  const hit = cache.get(s)
+  if (hit && hit.key === key) return hit.result
   const pool = T.pets.pool.filter(p => s.pets[p.id])
-  const score = p => (need.includes(p.id) ? 100 : 0) +
-    (p.bonus.atk || p.bonus.crit ? 5 : 0) + p.q * 5 + s.pets[p.id]
-  const team = pool.sort((a,b) => score(b) - score(a)).slice(0,T.pets.activeSlots)
-  return {
-    ids: team.map(p => p.id), names: team.map(p => p.name).join('、'),
-    hint: (rule ? rule[1] : '输出不足 · 强化飞剑或剑诀') +
-      (need.some(id => !s.pets[id]) ? '（缺宠用替补）' : '')
+  const size = Math.min(pool.length,T.pets.activeSlots)
+  const before = evaluate(s,s.petsActive,aff,trial)
+  let after = before, ids = s.petsActive.slice()
+  const defensive = ['rage','swift','overlord'].includes(aff)
+  const score = m => defensive ? m.damage*m.survival : m.damage
+  function choose (start, team) {
+    if (team.length === size) {
+      const m = evaluate(s,team,aff,trial)
+      if (score(m) > score(after)*(1+1e-12)) {
+        ids = team
+        after = m
+      }
+      return
+    }
+    for (let i=start;i<=pool.length-size+team.length;i++) choose(i+1,team.concat(pool[i].id))
   }
+  choose(0,[])
+  const keep = after === before
+  const rule = counters[aff]
+  const result = { ids, before, after, keep, aff, trial,
+    names:ids.map(id=>pool.find(p=>p.id===id)).filter(Boolean).map(p=>p.name).join('、'),
+    hint:!pool.length ? '先召唤灵宠' : keep ? '保持当前阵容' :
+      rule && ids.includes(rule[0]) && aff !== 'overlord' ? rule[1] : defensive ? '兼顾输出与生存' : '提高有效秒伤' }
+  cache.set(s,{key,result})
+  return result
 }
 function lineup (s, index, save) {
   if (!slots[index]) return false
@@ -2339,12 +2314,12 @@ function claim (s) {
   })
   return earned
 }
-module.exports = { plans, focus, slots, tag, counter, armor, recommend, lineup, select, order, visit, goals, claim }
+module.exports = { plans, focus, slots, tag, counter, armor, evaluate, recommend, lineup, select, order, visit, goals, claim }
 
     }, {"../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js"}],
     "js/config/gameConfig.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.8.2 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
+ * 长生挂机 v3.8.3 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
  * 属性：攻击/生命/暴击/暴伤/攻速
  * 成长：历练(人物等级·固定) / 装备(基础+部位强化%) / 功法(修为·百分比) / 法宝(灵材·被动与主动技) / 灵脉(灵石·攻血与历练减免) / 灵宠(百分比+出战技)
  */
@@ -3195,7 +3170,7 @@ function artifactMul (state, kind) {
 function artifactCost (state, id) {
   const lv = artifactLv(state, id)
   const sec = (T.artifacts.secBase || 5) * Math.pow(T.artifacts.secGrow || 1.028, lv)
-  return bounded(Math.max(1, Math.ceil(matPerSec(state) * sec)))
+  return bounded(Math.max(1, Math.ceil(matPriceRate(state) * sec)))
 }
 
 // ---------------- 灵脉（独立乘区 ×1.005 / 级，v3.7.1 控膨胀） ----------------
@@ -3204,7 +3179,7 @@ function veinMul (state) { return bounded(Math.pow(1 + T.vein.per, veinLv(state)
 function veinCost (state) {
   const lv = veinLv(state)
   const sec = (T.vein.secBase || 6) * Math.pow(T.vein.secGrow || 1.03, lv)
-  return bounded(Math.max(1, Math.ceil(stonePerSec(state) * sec)))
+  return bounded(Math.max(1, Math.ceil(stonePriceRate(state) * sec)))
 }
 
 // ---------------- 灵宠 ----------------
@@ -3294,7 +3269,7 @@ function upgradeCost (state, slot) {
   const lv = slotLv(state, slot)
   // 强化改成「按每秒灵石折算」：每级约 10 秒 ~ 几分钟收入，点起来不心疼
   const sec = (T.equip.upgradeSecBase || 10) + (T.equip.upgradeSecPerLv || 0.22) * (lv - 1)
-  return bounded(Math.max(1, Math.ceil(stonePerSec(state) * sec)))
+  return bounded(Math.max(1, Math.ceil(stonePriceRate(state) * sec)))
 }
 
 function enchantCost (state, slot) {
@@ -3367,13 +3342,19 @@ function pozhangBonus (state) {
 }
 
 // ---------------- 每秒产出 ----------------
+function stonePriceRate (state) {
+  return T.stoneBase * Math.pow(T.stoneGrow, Math.max(0, rateStage(state) - 1))
+}
 function stonePerSec (state) {
-  return T.stoneBase * Math.pow(T.stoneGrow, Math.max(0, rateStage(state) - 1)) *
+  return stonePriceRate(state) *
     (1 + petBonus(state, 'stone') + artifactSum(state, 'stone')) * adMul(state)
 }
 
+function matPriceRate (state) {
+  return T.matBase * Math.pow(T.matGrow, Math.max(0, rateStage(state) - 1))
+}
 function matPerSec (state) {
-  return T.matBase * Math.pow(T.matGrow, Math.max(0, rateStage(state) - 1)) *
+  return matPriceRate(state) *
     (1 + artifactSum(state, 'mat')) * adMul(state)
 }
 
@@ -3458,7 +3439,7 @@ function petDrawCost (state, drawIndex) {
   // drawIndex 可选：十连预览时按「第几次抽」计算逐抽价格，不依赖 state.petDraws
   const idx = drawIndex === undefined ? (state.petDraws || 0) : drawIndex
   const sec = (T.pets.costSec || 10) + (T.pets.costPerDraw || 0.5) * idx
-  return Math.ceil(stonePerSec(state) * sec)
+  return Math.ceil(stonePriceRate(state) * sec)
 }
 
 // ---------------- 装备掉落 ----------------
@@ -3597,6 +3578,333 @@ module.exports = {
 }
 
     }, {"../config/gameConfig":"js/config/gameConfig.js"}],
+    "js/core/training.js": [function (module, exports, require) {
+const T = require('../config/gameConfig').TUNING
+const F = require('./formula')
+const X = require('./choices')
+const Q = require('./quests')
+
+function metrics (s) {
+  return { damage:F.totalDps(s), hp:F.hp(s), stones:F.stonePerSec(s), materials:F.matPerSec(s), exp:F.expPerSec(s) }
+}
+
+// 所有价格只读最高到达与对应项目等级。副本仅复制本轮可能写入的等级表。
+function preview (s, kind, ratio = .25, max) {
+  if (![.25,.5,1].includes(ratio) || ![1,2,3].includes(kind)) throw new RangeError('培养参数无效')
+  const cap = Math.min(kind === 3 ? 240 : 24,max || Infinity)
+  const group = ['','equipLv','skills','artifacts'][kind]
+  const copy = Object.assign({},s,{[group]:Object.assign({},s[group])})
+  const resources = [[],['stones'],['exp'],['stones','materials']][kind]
+  const budget = {}, spent = {}, left = {}, levels = {}, names = {}
+  for (const k of resources) {
+    budget[k] = s[k] * (k === 'exp' && s.focus === 'gather' ? Math.min(.5,ratio) : ratio)
+    spent[k] = 0
+    left[k] = s[k]
+  }
+  let list
+  if (kind === 1) {
+    list = s.focus === 'gather' ? T.equip.slots.slice().sort((a,b)=>F.upgradeCost(s,a.id)-F.upgradeCost(s,b.id)) :
+      X.order(s,'equip',T.equip.slots)
+  } else if (kind === 2) list = X.order(s,'skill',T.skills.list)
+  else list = [{id:'vein',name:'灵脉'},...X.order(s,'art',T.artifacts.list)]
+  let count = 0
+  while (count < cap) {
+    const start = count
+    for (const {id,name} of list) {
+      if (count >= cap) break
+      const vein = id === 'vein'
+      const obj = vein ? copy : copy[group]
+      if (kind === 1 && (!s.equip[id] || obj[id] >= F.slotMaxLv(s))) continue
+      if (kind === 2 && obj[id] >= T.skills.maxLv) continue
+      const k = vein || kind === 1 ? 'stones' : kind === 2 ? 'exp' : 'materials'
+      const cost = (vein ? F.veinCost : kind === 1 ? F.upgradeCost : kind === 2 ? F.skillCost : F.artifactCost)(copy,id)
+      const next = spent[k] + cost
+      if (!Number.isFinite(next) || next > budget[k]) continue
+      spent[k] = next
+      left[k] = s[k]-next
+      levels[id] = (levels[id] || 0)+1
+      names[id] = name
+      obj[id]++
+      count++
+    }
+    if (start === count) break
+  }
+  return { kind, ratio, group, focus:s.focus, stage:F.highestReached(s), budget, spent, left, levels, names, count,
+    initial:Object.assign({},s[group]), vein:s.vein, before:metrics(s), after:metrics(copy) }
+}
+
+function commit (s,p,now) {
+  const stale = {ok:false,count:0,reason:'费用或等级已变化，请重新预览'}
+  if (s.focus !== p.focus || F.highestReached(s)!==p.stage ||
+      (p.kind===3 && s.vein!==p.vein) || Object.keys(p.initial).some(id=>s[p.group][id]!==p.initial[id])) return stale
+  // 挂机新增余额可以保留，影响预览属性的变化则需重新演算。
+  const current = metrics(s)
+  if (Object.keys(current).some(k => current[k] !== p.before[k])) return stale
+  for (const k in p.spent) {
+    if (!(p.spent[k] <= Math.min(p.budget[k],s[k]*p.ratio)) ||
+        (k==='exp' && s.focus==='gather' && p.spent[k]>s[k]/2)) return stale
+  }
+  if (!p.count && p.kind===1 && T.equip.slots.every(({id})=>s.equipLv[id]>=F.slotMaxLv(s))) return {ok:false,count:0,reason:'已满级'}
+  if (!p.count) return {ok:false,count:0,reason:'预算不足或已满级'}
+  for (const k in p.spent) s[k] -= p.spent[k]
+  for (const id in p.levels) {
+    if (id==='vein') s.vein += p.levels[id]
+    else s[p.group][id] += p.levels[id]
+  }
+  if (p.kind===1) Q.bump(s,now,'upgrades',p.count)
+  if (p.kind===3 && p.count> (p.levels.vein||0)) Q.bump(s,now,'art',p.count-(p.levels.vein||0))
+  return {ok:true,count:p.count,reason:''}
+}
+module.exports = { preview, commit }
+
+    }, {"../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js","./choices":"js/core/choices.js","./quests":"js/core/quests.js"}],
+    "js/core/quests.js": [function (module, exports, require) {
+// 两项基础、两项按当天首次查看时的解锁状态轮换、一项周挑战、独立视频加赠。
+const C = require('../config/gameConfig')
+const F = require('./formula')
+const fmt = require('../utils/format')
+const T = C.TUNING
+
+function dateKey (now) {
+  const d = new Date(now || Date.now())
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()
+}
+
+function ensure (state, now) {
+  const k = dateKey(now)
+  if (!state.daily || state.daily.date !== k) {
+    state.daily = { date: k, kills: 0, ads: 0, adTries: 0, draws: 0, upgrades: 0, trial: 0, double: 0, offlineAd: 0, firstBonus: 0, claimed: {} }
+  }
+  // 兼容旧版本当天存档：补齐新增字段，避免新任务当天无法计数
+  const d = state.daily
+  const keys = ['kills', 'ads', 'adTries', 'draws', 'upgrades', 'trial', 'double', 'offlineAd', 'firstBonus']
+  for (let i = 0; i < keys.length; i++) if (typeof d[keys[i]] !== 'number') d[keys[i]] = 0
+  if (!d.claimed || typeof d.claimed !== 'object') d.claimed = {}
+  const date = new Date(now || Date.now())
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
+  const week = Math.floor((day + 3) / 7)
+  if (!state.weekly || state.weekly.week !== week) state.weekly = { week, trials: d.trial > 0 ? 1 : 0, claimed: false }
+  return d
+}
+
+const TASKS = [
+  { id: 'kills', title: '今日通关 ' + T.daily.kills + ' 关', need: T.daily.kills, kind: 'kills', reward: 'stones', sec: 60 },
+  { id: 'ads', title: '额外 · 观看 / 尝试视频', need: T.daily.ads, kind: 'adTries', reward: 'stones', sec: 90 },
+  { id: 'draws', title: '召唤灵宠 1 次', need: T.daily.draws, kind: 'draws', reward: 'mats', sec: 60 },
+  { id: 'upgrades', title: '强化或附魔装备 ' + T.daily.upgrades + ' 次', need: T.daily.upgrades, kind: 'upgrades', reward: 'mats', sec: 60 },
+  { id: 'trial', title: '参与每日试炼 1 次', need: T.daily.trial, kind: 'trial', reward: 'stones', sec: 60 },
+  { id:'drops', title:'获得 10 件装备', need:10, kind:'drops', reward:'stones', sec:60 },
+  { id:'slashes', title:'御剑斩 1 次', need:1, kind:'slashes', reward:'mats', sec:60 },
+  { id:'levels', title:'人物升 1 级', need:1, kind:'levels', reward:'mats', sec:60 },
+  { id:'art', title:'升级法宝 1 次', need:1, kind:'art', reward:'mats', sec:60 },
+  { id:'weekly', title:'周挑战 · 参与试炼 7 天', need:7, kind:'trials', reward:'mats', sec:60 }
+]
+
+function tasks (s, d) {
+  if (!Array.isArray(d.rotation) || d.rotation.length !== 2 || !d.rotation.every(id => TASKS.some(t => t.id === id))) {
+    const pool = ['kills','drops','slashes']
+    if (F.highestReached(s) >= C.unlockDef('character').req) pool.push('levels')
+    if (F.highestReached(s) >= C.unlockDef('pets').req) pool.push('draws')
+    if (F.highestReached(s) >= C.unlockDef('artifacts').req) pool.push('art')
+    const [y,m,day] = d.date.split('-').map(Number)
+    const i = Date.UTC(y,m-1,day) / 86400000 % pool.length
+    d.rotation = [pool[i],pool[(i+1)%pool.length]]
+  }
+  return ['upgrades','trial',...d.rotation,'weekly','ads'].map(id => TASKS.find(t => t.id === id))
+}
+
+
+function bump (state, now, kind, n) {
+  const d = ensure(state, now)
+  if (kind === 'trial' && !d.trial) state.weekly.trials++
+  if (d[kind] === undefined) d[kind] = 0
+  d[kind] += (n || 1)
+}
+
+function rewardValue (state, task) {
+  return F.rewardFor(state, task.sec)[task.reward]
+}
+
+function list (state, now) {
+  const d = ensure(state, now)
+  const out = []
+  for (const t of tasks(state, d)) {
+    const week = t.id === 'weekly'
+    const progress = week ? state.weekly.trials : d[t.kind] || 0
+    const claimed = week ? state.weekly.claimed : !!d.claimed[t.id]
+    const p = Math.min(t.need, progress)
+    out.push({
+      id: t.id,
+      title: t.title,
+      need: t.need,
+      progress: p,
+      done: p >= t.need,
+      claimed,
+      // 灵石/灵材/修为奖励统一走大数中文单位（万/亿/万亿…），不要显示纯数字
+      reward: (t.reward === 'stones' ? '灵石 +' : (t.reward === 'mats' ? '灵材 +' : '修为 +')) + fmt.num(rewardValue(state, t))
+    })
+  }
+  return out
+}
+
+function claim (state, now, id) {
+  const d = ensure(state, now)
+  for (const t of tasks(state, d)) {
+    const week = t.id === 'weekly'
+    const progress = week ? state.weekly.trials : d[t.kind] || 0
+    const claimed = week ? state.weekly.claimed : !!d.claimed[t.id]
+    if (t.id !== id) continue
+    if (claimed) return null
+    if (progress < t.need) return null
+    const v = rewardValue(state, t)
+    if (t.reward === 'stones') {
+      state.stones += v
+      state.stats.totalStones += v
+    } else if (t.reward === 'mats') {
+      state.materials += v
+      state.stats.totalMats += v
+    } else {
+      state.exp += v
+    }
+    if (week) state.weekly.claimed = true
+    else d.claimed[t.id] = true
+    return { reward: t.reward, value: v }
+  }
+  return null
+}
+
+function hasClaimable (state, now) {
+  const arr = list(state, now)
+  for (let i = 0; i < arr.length; i++) if (arr[i].done && !arr[i].claimed) return true
+  return false
+}
+
+module.exports = { ensure, bump, list, claim, hasClaimable, dateKey }
+
+    }, {"../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js","../utils/format":"js/utils/format.js"}],
+    "js/utils/format.js": [function (module, exports, require) {
+/**
+ * 数字格式化：把 1234567 变成 "123.5万"
+ * 大数中文单位：万 / 千万 / 亿 / 千亿 / 万亿 / 千万亿 / 亿亿 / 千亿亿 / 万亿亿
+ * 继续扩展：亿亿亿（1e24）/ 万亿亿亿（1e28）/ 亿亿亿亿（1e32）/ 万亿亿亿亿（1e36）/ 亿亿亿亿亿（1e40）
+ *           / 万亿亿亿亿亿（1e44）/ 亿亿亿亿亿亿（1e48）/ 万亿亿亿亿亿亿（1e52）/ 亿亿亿亿亿亿亿（1e56）
+ * 超过 1e56 才用科学计数法，如 1.23e57
+ *
+ * 读法规则：以「千」开头的单位（千万/千亿/千万亿/千亿亿）只显示整数倍：
+ *   3千万、9千亿、1千万亿、3千亿亿；非整千的数值退回下一级单位，用万/亿/万亿/亿亿 显示：
+ *   999,000,000,000 → 9990亿（不是 9.99千亿，也不是 9千亿——9千亿只有 9000亿）
+ *   12,345,678 → 1235万（不是 1.23千万）
+ *   1,500,000,000,000 → 1.5万亿（万亿不是千单位，可以带小数）
+ */
+
+const UNITS = [
+  [1e4, '万'], [1e7, '千万', 1], [1e8, '亿'], [1e11, '千亿', 1], [1e12, '万亿'],
+  [1e15, '千万亿', 1], [1e16, '亿亿'], [1e19, '千亿亿', 1], [1e20, '万亿亿'],
+  [1e24, '亿亿亿'], [1e28, '万亿亿亿'], [1e32, '亿亿亿亿'], [1e36, '万亿亿亿亿'],
+  [1e40, '亿亿亿亿亿'], [1e44, '万亿亿亿亿亿'], [1e48, '亿亿亿亿亿亿'],
+  [1e52, '万亿亿亿亿亿亿'], [1e56, '亿亿亿亿亿亿亿']
+]
+const SCI_ABOVE = 1e56 // 1e56（亿亿亿亿亿亿亿）以上才用科学计数法
+
+function isWhole (v) {
+  return Math.abs(v - Math.round(v)) <= 1e-9 * Math.max(1, Math.abs(v))
+}
+
+/**
+ * 按某个单位格式化：<10 两位小数、10~100 一位小数、>=100 取整
+ * 返回字符串 + 四舍五入后的数值（用于判断是否该进位到更大单位）
+ */
+function fmtUnit (n, unit) {
+  const v = n / unit[0]
+  let s
+  if (v >= 100) s = v.toFixed(0)
+  else if (v >= 10) s = v.toFixed(1)
+  else s = v.toFixed(2)
+  s = trimZero(s)
+  return { s: s, val: parseFloat(s) }
+}
+
+function trimZero (s) {
+  return s.replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1')
+}
+
+function sci (n) {
+  const e = Math.floor(Math.log10(Math.abs(n)))
+  const m = n / Math.pow(10, e)
+  return trimZero(m.toFixed(2)) + 'e' + e
+}
+
+function num (n) {
+  if (n === Infinity) return '∞'
+  if (n === null || n === undefined || isNaN(n)) return '0'
+  if (n < 0) return '-' + num(-n)
+  if (n < 1000) {
+    if (n === 0) return '0'
+    if (n < 10) return trimZero(n.toFixed(1))
+    return Math.floor(n).toString()
+  }
+  // 一千到一万之间直接给整数，别动不动就科学计数法
+  if (n < 1e4) return Math.floor(n).toString()
+  // 1e56 以上才用科学计数法（1e56 本身仍显示中文单位）
+  if (n > SCI_ABOVE) return sci(n)
+  // 选不超过 n 的最大单位（单位表从小到大）
+  let i = UNITS.length - 1
+  while (i > 0 && n < UNITS[i][0]) i--
+  // 千X 单位只用于整数倍：9.99千亿 → 退回「亿」显示 9990亿；1.23千万 → 退回「万」显示 1235万
+  if (UNITS[i][2] && !isWhole(n / UNITS[i][0])) i--
+  let f = fmtUnit(n, UNITS[i])
+  // 四舍五入后如果达到下一个单位，就进位（999.9万 → 1千万；9.99亿 → 10亿 这种不动）
+  while (i < UNITS.length - 1) {
+    const next = UNITS[i + 1]
+    if (f.val * UNITS[i][0] >= next[0] - Math.abs(next[0]) * 1e-9) {
+      // 下一级是千X 单位时，只有整数倍才进位（1.5e15 留在 1500万亿，不写成 1.5千万亿）
+      if (next[2] && !isWhole(f.val * UNITS[i][0] / next[0])) break
+      i++
+      f = fmtUnit(n, UNITS[i])
+    } else {
+      break
+    }
+  }
+  // 兜底：当前是千X 单位但四舍五入后不是整数倍，退回下一级（极端舍入情况）
+  if (UNITS[i][2] && !isWhole(f.val)) {
+    i--
+    f = fmtUnit(n, UNITS[i])
+  }
+  return f.s + UNITS[i][1]
+}
+
+/** 整数，带千分位 */
+function int (n) {
+  return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+
+/** 1234s -> "20分34秒"（整分/整小时不带 0 尾巴：3600 -> "1小时"） */
+function time (sec) {
+  sec = Math.max(0, Math.floor(sec))
+  if (sec < 60) return sec + '秒'
+  const m = Math.floor(sec / 60)
+  if (m < 60) return m + '分' + (sec % 60 ? (sec % 60) + '秒' : '')
+  const h = Math.floor(m / 60)
+  if (h < 24) return h + '小时' + (m % 60 ? (m % 60) + '分' : '')
+  const d = Math.floor(h / 24)
+  return d + '天' + (h % 24 ? (h % 24) + '小时' : '')
+}
+
+/** 毫秒 → "12:34" */
+function clock (ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000))
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r
+}
+
+function pct (v, digits) {
+  return (v * 100).toFixed(digits === undefined ? 0 : digits) + '%'
+}
+
+module.exports = { num, int, time, clock, pct, trimZero, sci }
+
+    }, {}],
     "js/core/events.js": [function (module, exports, require) {
 // 仅允许固定事件名和广告用途。默认仅保留本次运行的最近 200 条。
 const actions = ['exposure', 'click', 'request', 'failed', 'shown', 'early_close', 'complete', 'reward', 'limit', 'cooldown']
@@ -3745,6 +4053,7 @@ function createState (now) {
     plan: 'balanced',
     focus: 'attack',
     presets: [[], [], []],
+    autoOfflineTeam: false,
     practice: { days: [], claimed: {}, title: '' },
     autoEquip: true,
     dropQueue: [],
@@ -3815,10 +4124,8 @@ function migrate (raw) {
   if (!Array.isArray(s.practice.days)) s.practice.days = []
   if (!s.practice.claimed || typeof s.practice.claimed !== 'object') s.practice.claimed = {}
   if (!Number.isSafeInteger(s.settlementSeq) || s.settlementSeq < 0) s.settlementSeq = 0
-  const report = s.settlement
-  if (report && (!report.ledger || !report.ledger.base || !report.ledger.effects ||
-      !Object.keys(X.plans).includes(report.plan) || !report.eligible ||
-      !Number.isSafeInteger(report.id) || report.id > s.settlementSeq)) s.settlement = null
+  if (!require('./offline').valid(s.settlement, s.settlementSeq)) s.settlement = null
+  s.autoOfflineTeam = s.autoOfflineTeam === true
 
   if (!s.equip || typeof s.equip !== 'object') s.equip = emptyEquip()
   for (let i = 0; i < C.TUNING.equip.slots.length; i++) {
@@ -3933,7 +4240,222 @@ module.exports = {
   emptyPetCd
 }
 
-    }, {"../config/gameConfig":"js/config/gameConfig.js","./choices":"js/core/choices.js","./formula":"js/core/formula.js"}],
+    }, {"../config/gameConfig":"js/config/gameConfig.js","./choices":"js/core/choices.js","./formula":"js/core/formula.js","./offline":"js/core/offline.js"}],
+    "js/core/offline.js": [function (module, exports, require) {
+/**
+ * 离线收益：按当前战力与每秒产出模拟一段时间
+ * 因为战斗有推关、死亡调息与计时掉落，这里分步模拟（与在线最大步长一致）
+ */
+
+const C = require('../config/gameConfig')
+const Q = require('./quests')
+const T = C.TUNING
+
+function simulate (state, now) {
+  if (!state.autoOfflineTeam) return settle(state,now)
+  const online = state.petsActive
+  const copy = Object.assign({},state,{practice:{}})
+  if (!require('./choices').lineup(copy,2,false)) return settle(state,now)
+  state.petsActive = copy.petsActive
+  try { return settle(state,now) } finally { state.petsActive = online }
+}
+
+function settle (state, now) {
+  const last = state.lastSeen || now
+  const gap = Math.max(0, (now - last) / 1000)
+  const cap = T.offlineHours * 3600
+  const sec = Math.min(gap, cap)
+  if (sec < 5) return null
+
+  const eff = sec * T.offlineEff
+  // 双倍收益：离线时段里落在 doubleUntil 之前的部分，产出按 ×2 结算
+  const dblUntil = state.doubleUntil || 0
+  const windowStart = Math.max(last, now - cap * 1000)
+  const overlapWall = Math.max(0, Math.min(now, dblUntil) - windowStart) / 1000
+  const dblWall = Math.min(sec, overlapWall)
+  const dblEff = dblWall * T.offlineEff
+  const plan = state.plan || 'balanced'
+  const effects = {
+    damageMul: plan === 'hunt' ? 1.25 : 1,
+    dropMul: plan === 'treasure' ? 1.2 : 1,
+    ticketHours: plan === 'spirit' ? Math.floor(sec / 3600) : 0,
+    lineup: state.petsActive.slice()
+  }
+  const increment = { stones: 0, mats: 0, exp: 0, train: 0, tickets: 0 }
+  const balances = () => ({
+    stones: state.stones, mats: state.materials, train: state.train || 0,
+    exp: state.exp, tickets: state.petTickets || 0, essence: state.petEssence || 0
+  })
+  const opening = balances()
+  const base = { stones: 0, mats: 0, exp: 0, train: 0 }
+  const bonus = Object.assign({}, base)
+  const melt = { stones: 0 }
+  const milestone = { stones: 0, mats: 0, tickets: 0 }
+  const awakening = { stones: 0, mats: 0, tickets: 0 }
+  const stage = { stones: 0, mats: 0, tickets: 0, essence: 0, exp: 0 }
+  function record (r) {
+    for (const a of r.awakenings || []) {
+      for (const key in awakening) awakening[key] += a[key]
+    }
+    stage.exp += r.expGain
+    for (const reward of r.stageRewards || []) {
+      for (const key in stage) stage[key] += reward[key] || 0
+      if (reward.cycle === undefined) overlords++
+    }
+    for (const d of r.drops) melt.stones += d.stones || 0
+    for (const m of r.milestones) {
+      for (const key in milestone) milestone[key] += m[key] || 0
+    }
+  }
+  const before = {
+    stage: state.stage,
+    layer: state.layer,
+    level: state.level || 1,
+    drops: state.stats.drops,
+    kills: state.stats.kills,
+    deaths: state.stats.deaths || 0
+  }
+
+  // 延迟加载避免控制器初始化时循环引用。模拟实例不触碰存储、广告或界面。
+  const Game = require('../game/game')
+  const sim = new Game()
+  const passive = { stones:0, mats:0, exp:0, tickets:0, essence:0 }
+  sim.passive = passive
+  sim.state = state
+  sim.silent = true
+  sim.damageMul = effects.damageMul
+  sim.pushLog = sim.spawnFloat = sim.pushFx = sim.save = () => {}
+  let milestones = 0
+  let overlords = 0
+  sim.record = r => {
+    record(r)
+    milestones += r.milestones.length
+  }
+  const book = { base, bonus, increment }
+  const midnight = new Date(windowStart)
+  midnight.setHours(24, 0, 0, 0)
+  for (let elapsed = 0; elapsed < eff - 1e-8;) {
+    const at = windowStart + Math.round(elapsed * 1000 / T.offlineEff)
+    if (at >= +midnight) midnight.setDate(midnight.getDate() + 1)
+    const dt = Math.min(.5, eff - elapsed, (midnight - at) * T.offlineEff / 1000)
+    const boosted = Math.min(dt, Math.max(0, dblEff - elapsed))
+    sim.advance(dt, at, boosted / dt, plan, effects, book)
+    elapsed += dt
+  }
+  const kills = state.stats.kills - before.kills
+  const drops = state.stats.drops - before.drops
+  const gross = k => base[k] + bonus[k] + increment[k]
+  const incStones = gross('stones'), incMats = gross('mats')
+  const incExp = gross('exp') + stage.exp, incTrain = gross('train')
+  state.lastSeen = now
+  Q.ensure(state, now)
+
+  if (kills === 0 && drops === 0 && incStones === 0) return null
+
+  if (plan === 'spirit') {
+    for (let h = 1; h <= effects.ticketHours; h++) {
+      if (Math.random() < 0.1) {
+        increment.tickets = 1
+        state.petTickets = (state.petTickets || 0) + 1
+        break
+      }
+    }
+  }
+  const closing = balances()
+  const net = {}
+  for (const k in opening) net[k] = closing[k] - opening[k]
+  const spent = {
+    exp: state.layer === before.layer ? 0 : Math.max(0, incExp + passive.exp - net.exp),
+    train: state.level === before.level ? 0 : Math.max(0, incTrain - net.train)
+  }
+  const ledger = { plan, effects, increment, passive, opening, base, bonus, melt, milestone, awakening, stage, spent, net, closing }
+  // 旧字段保留挂机倍率比较口径，界面及对账统一使用 ledger.net。
+  const report = {
+    id: ++state.settlementSeq, endedAt: now, plan, ledger,
+    seconds: sec,
+    capped: gap > cap,
+    efficiency: T.offlineEff,
+    doubleSeconds: Math.round(dblWall),
+    eligible: sec >= T.offlineAd.minSeconds,
+    claimed: false,
+    kills: kills,
+    drops: drops,
+    stones: Math.round(incStones),
+    mats: Math.round(incMats),
+    exp: Math.round(incExp),
+    train: Math.round(incTrain),
+    milestones: milestones,
+    overlords: overlords,
+    deaths: (state.stats.deaths || 0) - before.deaths,
+    stageFrom: before.stage,
+    stageTo: state.stage,
+    layerFrom: before.layer,
+    layerTo: state.layer,
+    levelFrom: before.level,
+    levelTo: state.level || 1
+  }
+  if (report.eligible) state.settlement = report
+  return report
+}
+
+// 仅复制原始挂机产出。延迟追加独立记账，不把中途在线消费计入离线差额。
+const fields = { stones:'stones', mats:'materials', exp:'exp', train:'train' }
+const rates = Object.keys(fields)
+const wallet = rates.concat('tickets','essence')
+const rewards = ['stones','mats','tickets']
+const schema = {
+  base:rates, bonus:rates, increment:rates.concat('tickets'),
+  passive:rewards.concat('exp','essence'), opening:wallet, closing:wallet, net:wallet,
+  milestone:rewards, awakening:rewards, stage:rewards.concat('exp','essence'),
+  melt:['stones'], spent:['exp','train'], effects:['damageMul','dropMul','ticketHours']
+}
+function numbers (obj, keys, signed = false) {
+  return !!obj && !Array.isArray(obj) && keys.every(k => Number.isFinite(obj[k]) && (signed || obj[k] >= 0))
+}
+function valid (r, seq) {
+  if (!r || r.eligible !== true || !Number.isSafeInteger(r.id) || r.id <= 0 || r.id > seq ||
+      ![false,'coupon','video'].includes(r.claimed) || typeof r.capped !== 'boolean' ||
+      !Object.keys(require('./choices').plans).includes(r.plan) ||
+      !numbers(r, rates.concat('endedAt seconds efficiency doubleSeconds kills drops milestones overlords deaths stageFrom stageTo layerFrom layerTo levelFrom levelTo'.split(' '))) ||
+      r.seconds < T.offlineAd.minSeconds) return false
+  const b = r.ledger
+  if (!b || b.plan !== r.plan || !Object.keys(schema).every(k => numbers(b[k],schema[k],k === 'net'))) return false
+  const ids = b.effects.lineup
+  return Array.isArray(ids) && ids.length <= T.pets.activeSlots && new Set(ids).size === ids.length &&
+    ids.every(id => T.pets.pool.some(p => p.id === id)) &&
+    (r.claimed ? numbers(b.appended,rates) : b.appended === undefined)
+}
+
+function append (s, report, method) {
+  if (report !== s.settlement || !valid(report,s.settlementSeq) || report.claimed ||
+      !['video','coupon'].includes(method) || !s.stats ||
+      (method === 'coupon' && (!Number.isSafeInteger(s.doubleCoupons) || s.doubleCoupons < 1))) return false
+  const b = report.ledger
+  const changes = []
+  function stage (obj,key,delta) {
+    const value = obj[key] + delta
+    const desc = Object.getOwnPropertyDescriptor(obj,key)
+    if (!desc || !desc.writable || !Number.isFinite(value)) return false
+    changes.push([obj,key,value])
+    return true
+  }
+  for (const k of rates) {
+    if (!stage(s,fields[k],b.base[k]) || !stage(b.net,k,b.base[k]) ||
+        !stage(b.closing,k,b.base[k])) return false
+  }
+  if (!stage(s.stats,'totalStones',b.base.stones) || !stage(s.stats,'totalMats',b.base.mats) ||
+      (method === 'coupon' && !stage(s,'doubleCoupons',-1)) ||
+      !Object.isExtensible(b) || !Object.prototype.hasOwnProperty.call(report,'claimed') || !Object.getOwnPropertyDescriptor(report,'claimed').writable) return false
+  const appended = Object.assign({},b.base)
+  for (const [obj,key,value] of changes) obj[key] = value
+  b.appended = appended
+  report.claimed = method
+  return true
+}
+
+module.exports = { simulate, append, valid }
+
+    }, {"../config/gameConfig":"js/config/gameConfig.js","./quests":"js/core/quests.js","./choices":"js/core/choices.js","../game/game":"js/game/game.js"}],
     "js/core/realm.js": [function (module, exports, require) {
 /**
  * 境界（修为） & 人物等级（历练）
@@ -4413,425 +4935,6 @@ function ownedList (state) {
 module.exports = { draw, ownedList, canDraw, planDraws }
 
     }, {"./events":"js/core/events.js","../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js"}],
-    "js/core/offline.js": [function (module, exports, require) {
-/**
- * 离线收益：按当前战力与每秒产出模拟一段时间
- * 因为战斗有推关、死亡调息与计时掉落，这里分步模拟（与在线最大步长一致）
- */
-
-const C = require('../config/gameConfig')
-const Q = require('./quests')
-const T = C.TUNING
-
-function simulate (state, now) {
-  const last = state.lastSeen || now
-  const gap = Math.max(0, (now - last) / 1000)
-  const cap = T.offlineHours * 3600
-  const sec = Math.min(gap, cap)
-  if (sec < 5) return null
-
-  const eff = sec * T.offlineEff
-  // 双倍收益：离线时段里落在 doubleUntil 之前的部分，产出按 ×2 结算
-  const dblUntil = state.doubleUntil || 0
-  const windowStart = Math.max(last, now - cap * 1000)
-  const overlapWall = Math.max(0, Math.min(now, dblUntil) - windowStart) / 1000
-  const dblWall = Math.min(sec, overlapWall)
-  const dblEff = dblWall * T.offlineEff
-  const plan = state.plan || 'balanced'
-  const effects = {
-    damageMul: plan === 'hunt' ? 1.25 : 1,
-    dropMul: plan === 'treasure' ? 1.2 : 1,
-    ticketHours: plan === 'spirit' ? Math.floor(sec / 3600) : 0,
-    lineup: state.petsActive.slice()
-  }
-  const increment = { stones: 0, mats: 0, exp: 0, train: 0, tickets: 0 }
-  const balances = () => ({
-    stones: state.stones, mats: state.materials, train: state.train || 0,
-    exp: state.exp, tickets: state.petTickets || 0, essence: state.petEssence || 0
-  })
-  const opening = balances()
-  const base = { stones: 0, mats: 0, exp: 0, train: 0 }
-  const bonus = Object.assign({}, base)
-  const melt = { stones: 0 }
-  const milestone = { stones: 0, mats: 0, tickets: 0 }
-  const awakening = { stones: 0, mats: 0, tickets: 0 }
-  const stage = { stones: 0, mats: 0, tickets: 0, essence: 0, exp: 0 }
-  function record (r) {
-    for (const a of r.awakenings || []) {
-      for (const key in awakening) awakening[key] += a[key]
-    }
-    stage.exp += r.expGain
-    for (const reward of r.stageRewards || []) {
-      for (const key in stage) stage[key] += reward[key] || 0
-      if (reward.cycle === undefined) overlords++
-    }
-    for (const d of r.drops) melt.stones += d.stones || 0
-    for (const m of r.milestones) {
-      for (const key in milestone) milestone[key] += m[key] || 0
-    }
-  }
-  const before = {
-    stage: state.stage,
-    layer: state.layer,
-    level: state.level || 1,
-    drops: state.stats.drops,
-    kills: state.stats.kills,
-    deaths: state.stats.deaths || 0
-  }
-
-  // 延迟加载避免控制器初始化时循环引用。模拟实例不触碰存储、广告或界面。
-  const Game = require('../game/game')
-  const sim = new Game()
-  const passive = { stones:0, mats:0, exp:0, tickets:0, essence:0 }
-  sim.passive = passive
-  sim.state = state
-  sim.silent = true
-  sim.damageMul = effects.damageMul
-  sim.pushLog = sim.spawnFloat = sim.pushFx = sim.save = () => {}
-  let milestones = 0
-  let overlords = 0
-  sim.record = r => {
-    record(r)
-    milestones += r.milestones.length
-  }
-  const book = { base, bonus, increment }
-  const midnight = new Date(windowStart)
-  midnight.setHours(24, 0, 0, 0)
-  for (let elapsed = 0; elapsed < eff - 1e-8;) {
-    const at = windowStart + Math.round(elapsed * 1000 / T.offlineEff)
-    if (at >= +midnight) midnight.setDate(midnight.getDate() + 1)
-    const dt = Math.min(.5, eff - elapsed, (midnight - at) * T.offlineEff / 1000)
-    const boosted = Math.min(dt, Math.max(0, dblEff - elapsed))
-    sim.advance(dt, at, boosted / dt, plan, effects, book)
-    elapsed += dt
-  }
-  const kills = state.stats.kills - before.kills
-  const drops = state.stats.drops - before.drops
-  const gross = k => base[k] + bonus[k] + increment[k]
-  const incStones = gross('stones'), incMats = gross('mats')
-  const incExp = gross('exp') + stage.exp, incTrain = gross('train')
-  state.lastSeen = now
-  Q.ensure(state, now)
-
-  if (kills === 0 && drops === 0 && incStones === 0) return null
-
-  if (plan === 'spirit') {
-    for (let h = 1; h <= effects.ticketHours; h++) {
-      if (Math.random() < 0.1) {
-        increment.tickets = 1
-        state.petTickets = (state.petTickets || 0) + 1
-        break
-      }
-    }
-  }
-  const closing = balances()
-  const net = {}
-  for (const k in opening) net[k] = closing[k] - opening[k]
-  const spent = {
-    exp: state.layer === before.layer ? 0 : Math.max(0, incExp + passive.exp - net.exp),
-    train: state.level === before.level ? 0 : Math.max(0, incTrain - net.train)
-  }
-  const ledger = { plan, effects, increment, passive, opening, base, bonus, melt, milestone, awakening, stage, spent, net, closing }
-  // 旧字段保留挂机倍率比较口径，界面及对账统一使用 ledger.net。
-  const report = {
-    id: ++state.settlementSeq, endedAt: now, plan, ledger,
-    seconds: sec,
-    capped: gap > cap,
-    efficiency: T.offlineEff,
-    doubleSeconds: Math.round(dblWall),
-    eligible: sec >= T.offlineAd.minSeconds,
-    claimed: false,
-    kills: kills,
-    drops: drops,
-    stones: Math.round(incStones),
-    mats: Math.round(incMats),
-    exp: Math.round(incExp),
-    train: Math.round(incTrain),
-    milestones: milestones,
-    overlords: overlords,
-    deaths: (state.stats.deaths || 0) - before.deaths,
-    stageFrom: before.stage,
-    stageTo: state.stage,
-    layerFrom: before.layer,
-    layerTo: state.layer,
-    levelFrom: before.level,
-    levelTo: state.level || 1
-  }
-  if (report.eligible) state.settlement = report
-  return report
-}
-
-// 仅复制原始挂机产出。延迟追加独立记账，不把中途在线消费计入离线差额。
-function append (s, report, method) {
-  if (!report || report !== s.settlement || !report.eligible || report.claimed) return false
-  if (method !== 'video' && method !== 'coupon') return false
-  if (method === 'coupon' && !(s.doubleCoupons > 0)) return false
-  const b = report.ledger
-  const fields = { stones: 'stones', mats: 'materials', exp: 'exp', train: 'train' }
-  if (!Object.keys(fields).every(k => Number.isFinite(b.base[k]) && b.base[k] >= 0)) return false
-  report.claimed = method
-  if (method === 'coupon') s.doubleCoupons--
-  b.appended = Object.assign({}, b.base)
-  for (const k in fields) {
-    s[fields[k]] += b.base[k]
-    b.net[k] += b.base[k]
-    b.closing[k] += b.base[k]
-  }
-  s.stats.totalStones += b.base.stones
-  s.stats.totalMats += b.base.mats
-  return true
-}
-
-module.exports = { simulate, append }
-
-    }, {"../config/gameConfig":"js/config/gameConfig.js","./quests":"js/core/quests.js","../game/game":"js/game/game.js"}],
-    "js/core/quests.js": [function (module, exports, require) {
-// 两项基础、两项按当天首次查看时的解锁状态轮换、一项周挑战、独立视频加赠。
-const C = require('../config/gameConfig')
-const F = require('./formula')
-const fmt = require('../utils/format')
-const T = C.TUNING
-
-function dateKey (now) {
-  const d = new Date(now || Date.now())
-  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()
-}
-
-function ensure (state, now) {
-  const k = dateKey(now)
-  if (!state.daily || state.daily.date !== k) {
-    state.daily = { date: k, kills: 0, ads: 0, adTries: 0, draws: 0, upgrades: 0, trial: 0, double: 0, offlineAd: 0, firstBonus: 0, claimed: {} }
-  }
-  // 兼容旧版本当天存档：补齐新增字段，避免新任务当天无法计数
-  const d = state.daily
-  const keys = ['kills', 'ads', 'adTries', 'draws', 'upgrades', 'trial', 'double', 'offlineAd', 'firstBonus']
-  for (let i = 0; i < keys.length; i++) if (typeof d[keys[i]] !== 'number') d[keys[i]] = 0
-  if (!d.claimed || typeof d.claimed !== 'object') d.claimed = {}
-  const date = new Date(now || Date.now())
-  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
-  const week = Math.floor((day + 3) / 7)
-  if (!state.weekly || state.weekly.week !== week) state.weekly = { week, trials: d.trial > 0 ? 1 : 0, claimed: false }
-  return d
-}
-
-const TASKS = [
-  { id: 'kills', title: '今日通关 ' + T.daily.kills + ' 关', need: T.daily.kills, kind: 'kills', reward: 'stones', sec: 60 },
-  { id: 'ads', title: '额外 · 观看 / 尝试视频', need: T.daily.ads, kind: 'adTries', reward: 'stones', sec: 90 },
-  { id: 'draws', title: '召唤灵宠 1 次', need: T.daily.draws, kind: 'draws', reward: 'mats', sec: 60 },
-  { id: 'upgrades', title: '强化或附魔装备 ' + T.daily.upgrades + ' 次', need: T.daily.upgrades, kind: 'upgrades', reward: 'mats', sec: 60 },
-  { id: 'trial', title: '参与每日试炼 1 次', need: T.daily.trial, kind: 'trial', reward: 'stones', sec: 60 },
-  { id:'drops', title:'获得 10 件装备', need:10, kind:'drops', reward:'stones', sec:60 },
-  { id:'slashes', title:'御剑斩 1 次', need:1, kind:'slashes', reward:'mats', sec:60 },
-  { id:'levels', title:'人物升 1 级', need:1, kind:'levels', reward:'mats', sec:60 },
-  { id:'art', title:'升级法宝 1 次', need:1, kind:'art', reward:'mats', sec:60 },
-  { id:'weekly', title:'周挑战 · 参与试炼 7 天', need:7, kind:'trials', reward:'mats', sec:60 }
-]
-
-function tasks (s, d) {
-  if (!Array.isArray(d.rotation) || d.rotation.length !== 2 || !d.rotation.every(id => TASKS.some(t => t.id === id))) {
-    const pool = ['kills','drops','slashes']
-    if (F.highestReached(s) >= C.unlockDef('character').req) pool.push('levels')
-    if (F.highestReached(s) >= C.unlockDef('pets').req) pool.push('draws')
-    if (F.highestReached(s) >= C.unlockDef('artifacts').req) pool.push('art')
-    const [y,m,day] = d.date.split('-').map(Number)
-    const i = Date.UTC(y,m-1,day) / 86400000 % pool.length
-    d.rotation = [pool[i],pool[(i+1)%pool.length]]
-  }
-  return ['upgrades','trial',...d.rotation,'weekly','ads'].map(id => TASKS.find(t => t.id === id))
-}
-
-
-function bump (state, now, kind, n) {
-  const d = ensure(state, now)
-  if (kind === 'trial' && !d.trial) state.weekly.trials++
-  if (d[kind] === undefined) d[kind] = 0
-  d[kind] += (n || 1)
-}
-
-function rewardValue (state, task) {
-  return F.rewardFor(state, task.sec)[task.reward]
-}
-
-function list (state, now) {
-  const d = ensure(state, now)
-  const out = []
-  for (const t of tasks(state, d)) {
-    const week = t.id === 'weekly'
-    const progress = week ? state.weekly.trials : d[t.kind] || 0
-    const claimed = week ? state.weekly.claimed : !!d.claimed[t.id]
-    const p = Math.min(t.need, progress)
-    out.push({
-      id: t.id,
-      title: t.title,
-      need: t.need,
-      progress: p,
-      done: p >= t.need,
-      claimed,
-      // 灵石/灵材/修为奖励统一走大数中文单位（万/亿/万亿…），不要显示纯数字
-      reward: (t.reward === 'stones' ? '灵石 +' : (t.reward === 'mats' ? '灵材 +' : '修为 +')) + fmt.num(rewardValue(state, t))
-    })
-  }
-  return out
-}
-
-function claim (state, now, id) {
-  const d = ensure(state, now)
-  for (const t of tasks(state, d)) {
-    const week = t.id === 'weekly'
-    const progress = week ? state.weekly.trials : d[t.kind] || 0
-    const claimed = week ? state.weekly.claimed : !!d.claimed[t.id]
-    if (t.id !== id) continue
-    if (claimed) return null
-    if (progress < t.need) return null
-    const v = rewardValue(state, t)
-    if (t.reward === 'stones') {
-      state.stones += v
-      state.stats.totalStones += v
-    } else if (t.reward === 'mats') {
-      state.materials += v
-      state.stats.totalMats += v
-    } else {
-      state.exp += v
-    }
-    if (week) state.weekly.claimed = true
-    else d.claimed[t.id] = true
-    return { reward: t.reward, value: v }
-  }
-  return null
-}
-
-function hasClaimable (state, now) {
-  const arr = list(state, now)
-  for (let i = 0; i < arr.length; i++) if (arr[i].done && !arr[i].claimed) return true
-  return false
-}
-
-module.exports = { ensure, bump, list, claim, hasClaimable, dateKey }
-
-    }, {"../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js","../utils/format":"js/utils/format.js"}],
-    "js/utils/format.js": [function (module, exports, require) {
-/**
- * 数字格式化：把 1234567 变成 "123.5万"
- * 大数中文单位：万 / 千万 / 亿 / 千亿 / 万亿 / 千万亿 / 亿亿 / 千亿亿 / 万亿亿
- * 继续扩展：亿亿亿（1e24）/ 万亿亿亿（1e28）/ 亿亿亿亿（1e32）/ 万亿亿亿亿（1e36）/ 亿亿亿亿亿（1e40）
- *           / 万亿亿亿亿亿（1e44）/ 亿亿亿亿亿亿（1e48）/ 万亿亿亿亿亿亿（1e52）/ 亿亿亿亿亿亿亿（1e56）
- * 超过 1e56 才用科学计数法，如 1.23e57
- *
- * 读法规则：以「千」开头的单位（千万/千亿/千万亿/千亿亿）只显示整数倍：
- *   3千万、9千亿、1千万亿、3千亿亿；非整千的数值退回下一级单位，用万/亿/万亿/亿亿 显示：
- *   999,000,000,000 → 9990亿（不是 9.99千亿，也不是 9千亿——9千亿只有 9000亿）
- *   12,345,678 → 1235万（不是 1.23千万）
- *   1,500,000,000,000 → 1.5万亿（万亿不是千单位，可以带小数）
- */
-
-const UNITS = [
-  [1e4, '万'], [1e7, '千万', 1], [1e8, '亿'], [1e11, '千亿', 1], [1e12, '万亿'],
-  [1e15, '千万亿', 1], [1e16, '亿亿'], [1e19, '千亿亿', 1], [1e20, '万亿亿'],
-  [1e24, '亿亿亿'], [1e28, '万亿亿亿'], [1e32, '亿亿亿亿'], [1e36, '万亿亿亿亿'],
-  [1e40, '亿亿亿亿亿'], [1e44, '万亿亿亿亿亿'], [1e48, '亿亿亿亿亿亿'],
-  [1e52, '万亿亿亿亿亿亿'], [1e56, '亿亿亿亿亿亿亿']
-]
-const SCI_ABOVE = 1e56 // 1e56（亿亿亿亿亿亿亿）以上才用科学计数法
-
-function isWhole (v) {
-  return Math.abs(v - Math.round(v)) <= 1e-9 * Math.max(1, Math.abs(v))
-}
-
-/**
- * 按某个单位格式化：<10 两位小数、10~100 一位小数、>=100 取整
- * 返回字符串 + 四舍五入后的数值（用于判断是否该进位到更大单位）
- */
-function fmtUnit (n, unit) {
-  const v = n / unit[0]
-  let s
-  if (v >= 100) s = v.toFixed(0)
-  else if (v >= 10) s = v.toFixed(1)
-  else s = v.toFixed(2)
-  s = trimZero(s)
-  return { s: s, val: parseFloat(s) }
-}
-
-function trimZero (s) {
-  return s.replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1')
-}
-
-function sci (n) {
-  const e = Math.floor(Math.log10(Math.abs(n)))
-  const m = n / Math.pow(10, e)
-  return trimZero(m.toFixed(2)) + 'e' + e
-}
-
-function num (n) {
-  if (n === Infinity) return '∞'
-  if (n === null || n === undefined || isNaN(n)) return '0'
-  if (n < 0) return '-' + num(-n)
-  if (n < 1000) {
-    if (n === 0) return '0'
-    if (n < 10) return trimZero(n.toFixed(1))
-    return Math.floor(n).toString()
-  }
-  // 一千到一万之间直接给整数，别动不动就科学计数法
-  if (n < 1e4) return Math.floor(n).toString()
-  // 1e56 以上才用科学计数法（1e56 本身仍显示中文单位）
-  if (n > SCI_ABOVE) return sci(n)
-  // 选不超过 n 的最大单位（单位表从小到大）
-  let i = UNITS.length - 1
-  while (i > 0 && n < UNITS[i][0]) i--
-  // 千X 单位只用于整数倍：9.99千亿 → 退回「亿」显示 9990亿；1.23千万 → 退回「万」显示 1235万
-  if (UNITS[i][2] && !isWhole(n / UNITS[i][0])) i--
-  let f = fmtUnit(n, UNITS[i])
-  // 四舍五入后如果达到下一个单位，就进位（999.9万 → 1千万；9.99亿 → 10亿 这种不动）
-  while (i < UNITS.length - 1) {
-    const next = UNITS[i + 1]
-    if (f.val * UNITS[i][0] >= next[0] - Math.abs(next[0]) * 1e-9) {
-      // 下一级是千X 单位时，只有整数倍才进位（1.5e15 留在 1500万亿，不写成 1.5千万亿）
-      if (next[2] && !isWhole(f.val * UNITS[i][0] / next[0])) break
-      i++
-      f = fmtUnit(n, UNITS[i])
-    } else {
-      break
-    }
-  }
-  // 兜底：当前是千X 单位但四舍五入后不是整数倍，退回下一级（极端舍入情况）
-  if (UNITS[i][2] && !isWhole(f.val)) {
-    i--
-    f = fmtUnit(n, UNITS[i])
-  }
-  return f.s + UNITS[i][1]
-}
-
-/** 整数，带千分位 */
-function int (n) {
-  return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-}
-
-/** 1234s -> "20分34秒"（整分/整小时不带 0 尾巴：3600 -> "1小时"） */
-function time (sec) {
-  sec = Math.max(0, Math.floor(sec))
-  if (sec < 60) return sec + '秒'
-  const m = Math.floor(sec / 60)
-  if (m < 60) return m + '分' + (sec % 60 ? (sec % 60) + '秒' : '')
-  const h = Math.floor(m / 60)
-  if (h < 24) return h + '小时' + (m % 60 ? (m % 60) + '分' : '')
-  const d = Math.floor(h / 24)
-  return d + '天' + (h % 24 ? (h % 24) + '小时' : '')
-}
-
-/** 毫秒 → "12:34" */
-function clock (ms) {
-  const s = Math.max(0, Math.ceil(ms / 1000))
-  const m = Math.floor(s / 60)
-  const r = s % 60
-  return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r
-}
-
-function pct (v, digits) {
-  return (v * 100).toFixed(digits === undefined ? 0 : digits) + '%'
-}
-
-module.exports = { num, int, time, clock, pct, trimZero, sci }
-
-    }, {}],
     "js/platform/adManager.js": [function (module, exports, require) {
 /**
  * 广告管理器（流量主变现的核心）
@@ -5830,6 +5933,11 @@ class App {
     const r = g.offlineResult
     if (!r) return
     const self = this
+    if ((r.eligible && !require('../core/offline').valid(r,g.state ? g.state.settlementSeq : r.id)) ||
+        (r.ledger && !r.ledger.net)) {
+      g.offlineResult = null
+      return this.toast('离线战报不完整，无法追加收益')
+    }
     const net = r.ledger ? r.ledger.net : Object.assign({ tickets: 0, essence: 0, train: 0 }, r)
     const signed = n => (n >= 0 ? '+' : '−') + fmt.num(Math.abs(n))
     const ended = new Date(r.endedAt)
@@ -5966,9 +6074,9 @@ class App {
       D.text(ctx, '剩余气血 ' + Math.round(r.hpPct * 100) + '% · 用时 ' + r.timeUsed + ' 秒 · 今日剩余 ' + r.left + '/' + ti.attempts + ' 次', L.cx, py + 192 * s, { size: 10 * s, color: C.COLOR.dim, align: 'center', maxWidth: pw - 36 * s })
       D.text(ctx, '奖励：' + r.rewardText, L.cx, py + 220 * s, { size: 11.5 * s, color: '#e0b84a', align: 'center', maxWidth: pw - 36 * s })
       if (!r.win) {
-        const rec = X.recommend(g.state, tr.affix.id)
+        const rec = X.recommend(g.state, tr.affix.id, tr)
         this.ui.button({id:'trial-counter', x:px+24*s, y:py+230*s, w:pw-48*s, h:26*s,
-          label:rec.hint + (rec.ids.length ? ' · 换阵' : ' · 先召唤'), fontSize:10*s, color:'#294252', textColor:'#ffe4a8',
+          label:rec.hint + (rec.keep ? "" : " · 换阵"), fontSize:10*s, color:'#294252', textColor:'#ffe4a8',
           onTap:()=>ChoiceUI.applyTeam(this,rec)})
       }
       let by = py + 258 * s
@@ -6463,7 +6571,7 @@ class App {
     this.ui.add({id:'settings-body',x:px,y:py,w:pw,h:totalH,onTap:()=>{}})
     Hnr.seal(ctx,3,px+pad+10*s,py+31*s,32*s)
     D.text(ctx, '设 置', px + pad + 30 * s, py + 31 * s, { size: 18 * s, color: C.COLOR.text, weight: 'bold' })
-    D.text(ctx, 'v3.8.2', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
+    D.text(ctx, 'v3.8.3', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
 
     const xr = 13 * s
     const xcx = px + pw - pad - xr
@@ -7364,7 +7472,7 @@ class App {
 
 module.exports = App
 
-    }, {"./honor":"js/ui/honor.js","./atelier":"js/ui/atelier.js","../config/gameConfig":"js/config/gameConfig.js","../config/rankProfile":"js/config/rankProfile.js","./draw":"js/ui/draw.js","./ui":"js/ui/ui.js","../utils/format":"js/utils/format.js","../platform/sdk":"js/platform/sdk.js","../platform/adManager":"js/platform/adManager.js","../platform/gameClub":"js/platform/gameClub.js","../platform/sound":"js/platform/sound.js","../core/formula":"js/core/formula.js","../core/choices":"js/core/choices.js","./choices":"js/ui/choices.js","./scenes/battle":"js/ui/scenes/battle.js","./scenes/character":"js/ui/scenes/character.js","./scenes/equip":"js/ui/scenes/equip.js","./scenes/pets":"js/ui/scenes/pets.js","./scenes/artifacts":"js/ui/scenes/artifacts.js","./scenes/welfare":"js/ui/scenes/welfare.js","../core/quests":"js/core/quests.js","./bounty":"js/ui/bounty.js"}],
+    }, {"./honor":"js/ui/honor.js","./atelier":"js/ui/atelier.js","../config/gameConfig":"js/config/gameConfig.js","../config/rankProfile":"js/config/rankProfile.js","./draw":"js/ui/draw.js","./ui":"js/ui/ui.js","../utils/format":"js/utils/format.js","../platform/sdk":"js/platform/sdk.js","../platform/adManager":"js/platform/adManager.js","../platform/gameClub":"js/platform/gameClub.js","../platform/sound":"js/platform/sound.js","../core/formula":"js/core/formula.js","../core/choices":"js/core/choices.js","./choices":"js/ui/choices.js","./scenes/battle":"js/ui/scenes/battle.js","./scenes/character":"js/ui/scenes/character.js","./scenes/equip":"js/ui/scenes/equip.js","./scenes/pets":"js/ui/scenes/pets.js","./scenes/artifacts":"js/ui/scenes/artifacts.js","./scenes/welfare":"js/ui/scenes/welfare.js","../core/offline":"js/core/offline.js","../core/quests":"js/core/quests.js","./bounty":"js/ui/bounty.js"}],
     "js/ui/honor.js": [function (module, exports, require) {
 // 头像沿用云端 0–7，最后一格只用于匿名玩家。
 const A=require('./atelier'), D=require('./draw'), Art=require('./art'), RP=require('../config/rankProfile')
@@ -8239,30 +8347,70 @@ function plans (app, back) {
   sheet(app, '下次离线 · ' + X.plans[s.plan][0], ['免费更改，持续有效。资源加成按基础产出计算。'], buttons, back)
 }
 
-function training (app, kind, run) {
-  const g = app.game
-  const s = g.state
+function training (app, kind, ratio = .25) {
+  const g = app.game, s = g.state
+  const p = require('../core/training').preview(s,kind,ratio)
   const pref = X.focus[s.focus]
-  const desc = s.focus === 'gather' && kind === 2 ? '至少保留一半当前修为，留待破境' :
-    '优先升级' + pref[kind] + '，' + ({attack:'侧重攻击与爆发',guard:'侧重气血与生存',gather:kind === 3 ? '提高离线资源产出' : '节省单次强化费用'})[s.focus]
-  const buttons = Object.keys(X.focus).map(k => button((s.focus === k ? '当前 · ' : '切换 · ') + X.focus[k][0], () => {
-    X.select(s, 'focus', k)
-    g.save()
-    training(app, kind, run)
-  }))
-  buttons.unshift(button('确认一键升级', () => { app.closeModal(); run() }))
-  sheet(app, '培养偏好 · ' + pref[0], [desc, '每次最多 ' + (kind === 3 ? 240 : 24) + ' 级，满级或费用不足时跳过', '实际提升取决于可升级项目，切换免费'], buttons)
+  const lines = ['优先'+pref[kind]+' · 本次预算 '+(ratio===1?'全部':ratio*100+'%')]
+  if (kind===2 && s.focus==='gather') lines.push('每次至少留一半当前修为，下次重新计算')
+  for (const k in p.spent) {
+    lines.push(({stones:'灵石',materials:'灵材',exp:'修为'})[k]+' 花费 '+fmt.num(p.spent[k])+' · 预计余 '+fmt.num(p.left[k]))
+  }
+  const items = Object.keys(p.levels).map(id=>p.names[id]+'+'+p.levels[id])
+  if (!items.length) lines.push('预算不足或已满级')
+  while (items.length) lines.push(items.splice(0,3).join(' · '))
+  const delta = k => '+'+fmt.num(p.after[k]-p.before[k])
+  lines.push('秒伤 '+delta('damage')+' · 生命 '+delta('hp'),
+    '每秒 灵石 '+delta('stones')+' · 灵材 '+delta('materials')+' · 修为 '+delta('exp'))
+  const change = () => sheet(app,'选择预算',[ '按每种资源当前余额分别计算' ],
+    [.25,.5,1].map(r=>button(r===1?'全部':r*100+'%',()=>training(app,kind,r))),()=>training(app,kind,ratio))
+  const buttons = [button('确认升级 ×'+p.count,()=>{
+    const r = g.confirmTraining(p)
+    if (!r.ok) {
+      training(app,kind,ratio)
+      return app.toast(r.reason)
+    }
+    app.closeModal()
+    app.toast('已升级 ×'+r.count)
+  }),button('调整预算 · 25% / 50% / 全部',change)]
+  for (const k of Object.keys(X.focus)) {
+    if (k===s.focus) continue
+    buttons.push(button('切换'+X.focus[k][0]+' · '+X.focus[k][kind],()=>{
+      X.select(s,'focus',k)
+      g.save()
+      training(app,kind,ratio)
+    }))
+  }
+  sheet(app,'培养预览 · '+pref[0],lines,buttons)
 }
 
 function applyTeam (app, rec) {
-  const g = app.game
-  if (!rec.ids.length) return app.toast('先召唤灵宠再搭配')
-  g.state.petsActive = rec.ids.slice()
-  g.state.practice.team = true
-  g.save()
-  app.toast('出战 · ' + rec.names)
+  const g = app.game, s = g.state
+  if (rec.keep) return app.toast(rec.hint)
+  const aff = rec.aff || (C.bossAffix(s.stage) || {}).id
+  const a = X.evaluate(s,s.petsActive,aff,rec.trial)
+  const b = X.evaluate(s,rec.ids,aff,rec.trial)
+  const names = ids => ids.map(id=>C.TUNING.pets.pool.find(p=>p.id===id).name).join('、') || '空阵'
+  const sec = v => Number.isFinite(v) ? +v.toPrecision(3)+'秒' : '无法击杀'
+  const previous = app.modal
+  sheet(app,'换阵预览',[
+    '当前 · '+names(s.petsActive),'调整 · '+names(rec.ids),
+    '有效秒伤 '+fmt.num(a.damage)+' → '+fmt.num(b.damage),
+    '满血首领预计击杀 '+sec(a.seconds)+' → '+sec(b.seconds),
+    '生命 '+fmt.num(a.hp)+' → '+fmt.num(b.hp),
+    '承伤存活（重击按峰值） '+sec(a.survival)+' → '+sec(b.survival)
+  ],[button('确认换阵',()=>{
+    if (rec.before && X.recommend(s,aff,rec.trial)!==rec) {
+      app.closeModal()
+      return app.toast('战况已变化，请重新预览')
+    }
+    s.petsActive = rec.ids.slice()
+    s.practice.team = true
+    g.save()
+    app.closeModal()
+    app.toast('出战 · '+names(rec.ids))
+  })],previous ? ()=>app.openModal(previous) : null)
 }
-
 function teams (app) {
   const g = app.game
   const s = g.state
@@ -8272,6 +8420,11 @@ function teams (app) {
   X.slots.forEach((label,i) => {
     for (const save of [false,true]) {
       buttons.push(button(save ? '保存当前阵容到「' + label + '」' : '切换' + label + ' · ' + labels(s.presets[i]), () => {
+        if (!save) {
+          const copy = Object.assign({},s,{practice:{}})
+          if (!X.lineup(copy,i,false)) return app.toast('请先保存方案')
+          return applyTeam(app,{ids:copy.petsActive})
+        }
         if (!X.lineup(s,i,save)) return app.toast(save ? '请先上阵' : '请先保存方案')
         g.save()
         if (save) teams(app)
@@ -8279,6 +8432,12 @@ function teams (app) {
       }))
     }
   })
+  buttons.push(button('离线时自动使用 · '+(s.autoOfflineTeam?'开':'关'),()=>{
+    if (!s.autoOfflineTeam && !s.presets[2].length) return app.toast('请先保存离线方案')
+    s.autoOfflineTeam = !s.autoOfflineTeam
+    g.save()
+    teams(app)
+  }))
   sheet(app, '出战方案', ['当前 · ' + labels(s.petsActive), '灵狐抑制回血 · 石猴破铁壁 · 玄龟抗狂暴'], buttons)
 }
 
@@ -8326,7 +8485,7 @@ function extra (app, r) {
 }
 module.exports = { plans, training, teams, applyTeam, week, extra, button }
 
-    }, {"../core/choices":"js/core/choices.js","../config/gameConfig":"js/config/gameConfig.js","../utils/format":"js/utils/format.js","../core/events":"js/core/events.js"}],
+    }, {"../core/choices":"js/core/choices.js","../config/gameConfig":"js/config/gameConfig.js","../utils/format":"js/utils/format.js","../core/training":"js/core/training.js","../core/events":"js/core/events.js"}],
     "js/ui/scenes/battle.js": [function (module, exports, require) {
 /**
  * 闯关页：人物战斗 + 收益记录（上下滚动）+ 法宝技 + 剑意/万剑归宗
@@ -8495,7 +8654,7 @@ function draw (app) {
   const rec = (affix || stuck) && X.recommend(st,affix && affix.id)
   const target = nextU ? '距解锁'+nextU.short+'还差 '+(nextU.req-F.highestReached(st))+' 关' :
     '距下一境界还差 '+fmt.num(Math.max(0,F.expReq(st)-st.exp))+' 修为'
-  const canSwap = rec && rec.ids.length > 0
+  const canSwap = rec && !rec.keep && rec.ids.length > 0
   txt(rec ? rec.hint+(canSwap ? ' · 换阵 ›' : '') : target,W-bx,foot+55*s,11,rec?gold:soft,'right',W-140*s)
   if (canSwap) app.ui.add({id:'counter',x:bx+100*s,y:foot+41*s,w:W-140*s,h:27*s,onTap:()=>require('../choices').applyTeam(app,rec)})
   const n=compact?1:3
@@ -8676,11 +8835,7 @@ function draw (app) {
   app.ui.add({
     id: 'skill-oneclick', x: pad+w-91*s, y:top, w:94*s, h:37*s,
     onTap: function () {
-      require('../choices').training(app, 2, () => {
-        const r = g.oneClickSkills(24)
-        if (r.ok) app.toast('一键研习 ×' + r.count)
-        else app.toast(r.reason || '修为不足')
-      })
+      require('../choices').training(app, 2)
     }
   })
 
@@ -8941,11 +9096,7 @@ function draw (app) {
         }},{label:'取消',color:'#22252b',onTap:()=>app.closeModal()}]})
         return
       }
-      require('../choices').training(app, 1, () => {
-        const r = g.oneClickEquip(mode, 24)
-        if (r.ok) app.toast((mode === 'enchant' ? '已补齐 ×' : '一键强化 ×') + r.count)
-        else app.toast(r.reason || '灵石不足')
-      })
+      require('../choices').training(app, 1)
     }
   })
 
@@ -9307,9 +9458,9 @@ function draw (app) {
         id: 'pet-card-' + id,
         x: pad, y: regTop, w: w, h: regH,
         onTap: function () {
-          const r = g.togglePetActive(id)
-          if (!r.ok) app.toast(r.reason || '无法操作')
-          else app.toast(r.active ? (nm + ' 已出战，和主角一起攻击') : (nm + ' 已下阵，被动降到 30%'))
+          const ids = row.active ? st.petsActive.filter(k=>k!==id) : st.petsActive.concat(id)
+          if (ids.length > C.TUNING.pets.activeSlots) return app.toast('出战位已满')
+          require('../choices').applyTeam(app,{ids})
         }
       })
     }
@@ -9368,11 +9519,7 @@ function draw (app) {
   app.ui.add({
     id: 'art-oneclick', x: pad + w - 92 * s, y: top + s, w: 96 * s, h: 38 * s,
     onTap: function () {
-      require('../choices').training(app, 3, () => {
-        const r = g.oneClickArtifacts(240)
-        if (r.ok) app.toast('一键升级 ×' + r.count + '（灵脉/法宝）')
-        else app.toast(r.reason || '灵材不足')
-      })
+      require('../choices').training(app, 3)
     }
   })
 
