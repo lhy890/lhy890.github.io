@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.8.8</title>
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.8.9</title>
 <style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:35%;padding:14px 19px;background:#122841;color:#f6e8cd;border-radius:3px;opacity:0;pointer-events:none}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
 <canvas id="game"></canvas><dialog id="ad"><p>网页试玩 · 模拟激励视频</p><button onclick="done(false)">提前关闭</button><button onclick="done(true)">模拟看完</button></dialog>
 <script>
@@ -297,30 +297,80 @@ const nested = {
     T.equip.affix.some(def => def.kind === a.kind && a.value >= def.min && a.value <= def.max))
 }
 
-function decodeSlot (raw) {
+// 与交易余额一起校验。只用于检测意外损坏，不是防篡改签名。
+const receiptFields = ['equip','equipLv','equipAffix','pendingEnchant','dropQueue',
+  'daily','weekly','practice','pendingTrial','petDex','settlement','settlementSeq','offlineDouble']
+function receiptCheck (tx) {
+  const value = JSON.stringify([tx.id,tx.resetSeq,tx.commitSeq,tx.after,tx.receipt])
+  let n = 0
+  for (let i=0;i<value.length;i++) n = (Math.imul(n,31)+value.charCodeAt(i)) | 0
+  return n
+}
+
+function decodeSlot (raw, primary = false) {
   if (raw == null || raw === '') return { empty:true, raw }
   const d = safe(() => JSON.parse(typeof raw === 'string' ? raw : JSON.stringify(raw)), null)
-  if (!record(d) || !positive(d.v) || d.v > 5 ||
-      (d.v < 4 && !['layer','bestStage',...balances,'pets'].some(k => k in d))) return {raw}
+  if (!record(d)) return {raw}
+  const future = Number(d.v) > 5 || (d.v >= 4 && Number(d.saveVersion) > 1)
+  const versionError = future || !positive(d.v) || ('saveVersion' in d && d.saveVersion !== 1)
   const bad = []
   const tx = d.transaction
   const stamped = tx && tx.status === 'committed' && (tx.resetSeq === 0 || positive(tx.resetSeq)) &&
-    Number.isSafeInteger(tx.commitSeq) && tx.commitSeq > 0 && record(tx.after)
+    Number.isSafeInteger(tx.commitSeq) && tx.commitSeq > 0
   let repaired = false
   // 同一快照内的冗余序号只补缺失或非法值。两个合法值冲突时不能猜。
   for (const k of ['resetSeq','commitSeq']) {
-    const valid = k === 'resetSeq' ? positive(d[k]) : Number.isSafeInteger(d[k]) && d[k] >= 0
+    const valid = k === 'resetSeq' ? count(d[k]) : Number.isSafeInteger(d[k]) && d[k] >= 0
     if (valid) {
-      if (stamped && d[k] !== tx[k]) return {raw, uncertain:d}
-    } else if (stamped && tx[k]) {
+      if (stamped && d[k] !== tx[k]) return {raw, uncertain:d, future, versionError}
+    } else if (stamped) {
+      if (!(k in d) && tx[k] === 0) continue
       d[k] = tx[k]
       repaired = true
-    } else if (k in d) return {raw, uncertain:d}
+    } else if (k in d) return {raw, uncertain:d, future, versionError}
   }
-  if ('saveVersion' in d && d.saveVersion !== 1) return d.v < 4 ? {raw} : {raw, uncertain:d}
+  const invalid = {raw,damaged:d,inadmissible:true,future}
+  if (future || ('saveVersion' in d && d.saveVersion !== 1)) return invalid
+  if (!positive(d.v) || (stamped && d.v !== 5)) {
+    if (!primary || !stamped || d.saveVersion !== 1 || !record(d.practice) || !d.levelCurve) return invalid
+    d.v = 5
+    repaired = true
+  }
+  if (d.v < 4 && !['layer','bestStage',...balances,'pets'].some(k => k in d)) return invalid
+  // 仅从同一提交恢复，不能用消费前的备份补齐权益。
+  if (record(tx) && ('receipt' in tx || 'receiptCheck' in tx)) {
+    if (!stamped || !record(tx.after) || !record(tx.receipt) || receiptCheck(tx) !== tx.receiptCheck) return {...invalid,assetConflict:true}
+    for (const k of [...balances,'exp','doubleCoupons','pets','petTrain','petDraws',...receiptFields]) {
+      const copy = receiptFields.includes(k) ? tx.receipt : tx.after
+      if (JSON.stringify(d[k]) === JSON.stringify(copy[k])) continue
+      if (k === 'pets' && record(d.pets)) {
+        for (const [id,n] of Object.entries(d.pets)) {
+          if (!nested.pets(n)) d.isolatedPets = {...d.isolatedPets,[id]:n}
+        }
+      }
+      d[k] = copy[k]
+      repaired = true
+    }
+  } else if (stamped && record(tx.after) && record(tx.after.pets)) {
+    for (const id of Object.keys(tx.after.pets)) {
+      if (record(d.pets) && !(id in d.pets)) bad.push(['pets',id])
+    }
+  }
   if (!('stage' in d)) bad.push(['stage'])
   if (seq(d)) {
-    for (const k of [...balances,'petDraws','pets','petTrain']) if (!(k in d)) bad.push([k])
+    for (const k of [...balances,'petDraws','pets','petTrain','doubleCoupons','exp']) if (!(k in d)) bad.push([k])
+    if (d.v === 5) {
+      for (const k of ['equip','equipLv','equipAffix']) {
+        if (!record(d[k]) || groups[k].some(({id}) => !(id in d[k]))) bad.push([k])
+      }
+      const claims = v => record(v) && Object.values(v).every(x => typeof x === 'boolean')
+      if (!record(d.practice) || !claims(d.practice.claimed)) bad.push(['practice'])
+      if (d.daily !== null || d.weekly) {
+        if (!record(d.daily) || !claims(d.daily.claimed) || ('used' in d.daily && !count(d.daily.used)) ||
+            (!('used' in d.daily) && d.daily.trial > 0)) bad.push(['daily'])
+      }
+      if ((d.weekly || (stamped && d.daily)) && (!record(d.weekly) || typeof d.weekly.claimed !== 'boolean')) bad.push(['weekly'])
+    }
   }
   for (const k of Object.keys(checks)) if (k in d && !checks[k](d[k])) bad.push([k])
   for (const k of Object.keys(nested)) {
@@ -343,38 +393,73 @@ function complete (d) {
 function select (main, backup) {
   const a = main.data || main.damaged
   const b = backup.data || backup.damaged
-  if (main.uncertain || backup.uncertain) return {blocked:true}
+  if (main.uncertain || backup.uncertain) {
+    // 两种读法都落后时，旧槽内部的矛盾不影响排序。
+    const older = (slot,good) => {
+      const u = slot.uncertain
+      if (!u || !good) return false
+      const heads = u.transaction ? [u,u.transaction] : [u]
+      return heads.every(h => {
+        const gen = 'resetSeq' in h ? h.resetSeq : u.transaction && u.transaction.resetSeq
+        return count(gen) && (gen < generation(good) || (gen === generation(good) &&
+          Number.isSafeInteger(h.commitSeq) && h.commitSeq >= 0 && h.commitSeq < seq(good)))
+      })
+    }
+    if (older(backup,main.data)) return {data:a}
+    if (older(main,backup.data)) return {data:b,recovered:true}
+    return {blocked:true,future:main.future || backup.future}
+  }
   if (!a && !b) return {blocked:!(main.empty && backup.empty)}
   if (a && b) {
     // 同一代次内序号递增。旧档无 resetSeq 表示初始代次，
     // 但两槽顺序相反时不能把缺失的代次直接当成零。
     const reversed = (!generation(a) && generation(b) && seq(a) >= seq(b)) ||
       (!generation(b) && generation(a) && seq(b) > seq(a))
-    if (reversed && !(generation(a) ? a : b).sequenceRollover) return {blocked:true}
-    if (a.v === 5 && !('commitSeq' in a) && seq(b) && generation(a) === generation(b)) {
+    const zero = generation(a) ? b : a
+    if (reversed && zero.resetSeq !== 0 && !(zero.transaction && zero.transaction.resetSeq === 0 &&
+        zero.transaction.status === 'committed' && zero.transaction.commitSeq === seq(zero)) &&
+        !(generation(a) ? a : b).sequenceRollover) return {blocked:true}
+    if ((a.v === 5 || main.inadmissible) && !('commitSeq' in a) && seq(b) && generation(a) === generation(b)) {
       return {blocked:true}
     }
   }
   const newer = !a || (b && (generation(b) > generation(a) ||
     (generation(b) === generation(a) && seq(b) > seq(a))))
-  if (newer) return backup.data ? {data:b,recovered:true} : {blocked:true}
+  if (newer) return backup.data ? {data:b,recovered:true} :
+    {blocked:true,future:backup.future,assetConflict:backup.assetConflict}
+  if (main.inadmissible) {
+    if (backup.data && seq(a) === seq(b) && generation(a) === generation(b)) return {data:b,recovered:true}
+    return {blocked:true,future:main.future,assetConflict:main.assetConflict}
+  }
   const source = backup.data && generation(a) === generation(b) ? b : null
   const d = JSON.parse(JSON.stringify(a))
   const tx = d.transaction
   const after = tx && tx.status === 'committed' && tx.commitSeq === seq(d) &&
     tx.resetSeq === generation(d) && tx.after
+  if (record(after) && (main.bad || []).some(([k]) => k === 'pets' || k in after)) {
+    for (const k of [...balances,'petDraws','petTrain','doubleCoupons','exp']) {
+      if (checks[k](d[k]) && d[k] !== after[k]) return {blocked:true,assetConflict:true}
+    }
+    if (!record(after.pets) || !Object.values(after.pets).every(nested.pets) ||
+        (record(d.pets) && Object.keys(d.pets).some(id => nested.pets(d.pets[id]) &&
+          d.pets[id] !== after.pets[id]))) return {blocked:true,assetConflict:true}
+    if (record(d.pets)) for (const [id,n] of Object.entries(d.pets)) {
+      if (!nested.pets(n)) d.isolatedPets = {...d.isolatedPets,[id]:n}
+    }
+    d.pets = after.pets
+  }
   for (const [k,id] of main.bad || []) {
+    if (seq(a) && ['equip','equipLv','equipAffix','daily','weekly','practice'].includes(k)) {
+      return {blocked:true,assetConflict:true}
+    }
+    if (record(after) && k === 'pets') continue
     if (k === 'pets' && id !== undefined) {
-      if (d.pets[id] === 0) d.isolatedPets = {...d.isolatedPets,[id]:0}
-      // 只隔离坏成员，绝不从另一笔抽卡移入宠物。
-      if (after && record(after.pets) && nested.pets(after.pets[id])) d.pets[id] = after.pets[id]
-      else delete d.pets[id]
+      d.isolatedPets = {...d.isolatedPets,[id]:d.pets[id]}
+      delete d.pets[id]
     } else if ([...balances,'petDraws','petTrain','pets'].includes(k) ||
         (seq(a) && ['doubleCoupons','exp'].includes(k))) {
       if (!after || !checks[k] || !checks[k](after[k]) ||
-          JSON.stringify(d.pets) !== JSON.stringify(after.pets) ||
-          ['petTickets','petEssence','petDraws','petTrain'].some(field =>
-            field !== k && d[field] !== after[field])) return {blocked:true, assetConflict:true}
+          JSON.stringify(d.pets) !== JSON.stringify(after.pets)) return {blocked:true, assetConflict:true}
       d[k] = after[k]
     } else if (k === 'stage' && !source && d.v === 5 && positive(d.bestStage)) {
       d.stage = d.bestStage
@@ -417,7 +502,7 @@ function select (main, backup) {
 }
 
 function slots (key) {
-  const main = decodeSlot(readRaw(key))
+  const main = decodeSlot(readRaw(key),true)
   const backup = decodeSlot(readRaw(key + '.bak'))
   if (main.empty || backup.empty) {
     // 微信若仍列出对应键，空读不能作为覆盖依据。
@@ -425,19 +510,52 @@ function slots (key) {
     if (keys && ((main.empty && keys.includes(key)) || (backup.empty && keys.includes(key+'.bak')))) {
       throw Error('storage temporarily empty')
     }
-    if (main.empty && backup.empty && [key+'.seq',key+'.seq.bak'].some(name =>
-      counterValue(safe(() => readRaw(name),null)))) return {main,backup,selected:{blocked:true}}
+    main.absent = main.empty && !!keys
+    backup.absent = backup.empty && !!keys
+    if (main.empty && backup.empty && [key+'.pending',key+'.conflict'].some(name => {
+      const value = readRaw(name)
+      return (keys && keys.includes(name)) || (value != null && value !== '')
+    })) return {main,backup,selected:{blocked:true}}
+    // 无键列表，且序号领先唯一可读的备份时，无法排除主档假空读。
+    if (!keys && main.empty && backup.data && [key+'.seq',key+'.seq.bak'].some(name =>
+      counterValue(safe(() => readRaw(name),null),backup.data) > seq(backup.data))) {
+      return {main,backup,selected:{blocked:true,unavailable:true}}
+    }
   }
   return {main, backup, selected:select(main,backup)}
+}
+
+function validJournal (tx) {
+  const validAssets = a => record(a) && record(a.pets) && Object.values(a.pets).every(nested.pets) &&
+    [...balances,'exp','doubleCoupons','petTrain','petDraws'].every(k => checks[k](a[k]))
+  return record(tx) && typeof tx.id === 'string' && tx.id.length > 0 && tx.status === 'pending' &&
+    Number.isSafeInteger(tx.baseSeq) && tx.baseSeq >= 0 && validAssets(tx.before) && validAssets(tx.after)
 }
 
 function loadSave (key) {
   if (!hasWx) return {}
   return safe(() => {
-    const result = slots(key).selected
+    const {main,backup,selected:result} = slots(key)
+    for (const slot of [main,backup]) {
+      const assetError = result.assetConflict && slot === main && slot.bad &&
+        slot.bad.some(([k]) => receiptFields.includes(k) || k === 'doubleCoupons')
+      const reversed = slot.data && result.data && generation(slot.data) < generation(result.data) &&
+        seq(slot.data) > seq(result.data)
+      const oldBackup = slot === backup && !result.blocked &&
+        (slot.damaged || slot.uncertain || slot.repaired || reversed)
+      if (slot.inadmissible || slot.versionError || assetError || oldBackup) {
+        if (!safe(() => preserve(key,slot.raw),false)) result.conflictLost = true
+      }
+    }
     // 只认完整槽中的提交。日志没有对应提交即整笔回滚，绝不再执行奖励函数。
-    const pending = safe(() => JSON.parse(readRaw(key+'.pending')), null)
-    if (!result.blocked && pending && pending.id) {
+    const raw = safe(() => readRaw(key+'.pending'),undefined)
+    const pending = safe(() => JSON.parse(raw), null)
+    if (raw != null && raw !== '' && !validJournal(pending)) {
+      result.interrupted = {status:'corrupt'}
+      if (safe(() => preserve(key,raw),false)) safe(() => wx.removeStorageSync(key+'.pending'))
+      else result.conflictLost = true
+      toast('待保存记录损坏，已标记')
+    } else if (!result.blocked && pending && pending.id) {
       const committed = result.data && result.data.transaction
       result.interrupted = {id:pending.id, status:committed && committed.id === pending.id ? 'committed' : 'failed'}
       safe(() => wx.removeStorageSync(key+'.pending'))
@@ -447,8 +565,9 @@ function loadSave (key) {
 }
 
 function restore (key, old) {
-  if (old.empty) wx.removeStorageSync(key)
-  else wx.setStorageSync(key, old.raw)
+  if (old.empty) {
+    if (old.absent) wx.removeStorageSync(key)
+  } else wx.setStorageSync(key, old.raw)
 }
 
 function verifiedWrite (key, value, old, isSlot = true) {
@@ -481,7 +600,11 @@ function preserve (key, raw) {
   return verifiedWrite(name, JSON.stringify(items), {raw:old, empty:!old}, false) && retained
 }
 
-function counterValue (raw) {
+function counterValue (raw, current) {
+  // 换代后写入带代次的镜像，继续识别旧版纯数字。
+  const tagged = typeof raw === 'string' && /^(\d+):(\d+)$/.exec(raw)
+  if (tagged) return Number(tagged[1]) === generation(current) ? counterValue(tagged[2]) : 0
+  if (current && current.sequenceRollover && Number(raw) === 0x7fffffff && seq(current) < 0x7fffffff) return 0
   if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) return 0
   const n = Number(raw)
   return positive(n) ? n : 0
@@ -499,7 +622,8 @@ function writeSlots (key, value, main, backup, reset, recovered) {
       if (!committed) restore(bak,backup)
     }
   }
-  if (!recovered && !main.repaired && main.data && complete(main.data)) {
+  if (main.future) return verifiedWrite(bak,value,backup)
+  if (!backup.future && !recovered && !main.repaired && main.data && complete(main.data)) {
     const previous = JSON.stringify(main.data)
     require('../core/state').migrate(JSON.parse(previous))
     if (!verifiedWrite(bak,previous,backup)) return false
@@ -512,24 +636,27 @@ function save (key, data, reset = false, transaction) {
   return safe(function () {
     const {main,backup,selected} = slots(key)
     const current = selected.data
+    if (!reset && selected.blocked) return false
     if (!reset && transaction && current && current.transaction &&
         current.transaction.id === transaction.id) {
       // 写入已生效但回执丢失。仅确认同一快照，禁止同 ID 提交第二份结果。
       if (JSON.stringify(current.transaction.after) !== JSON.stringify(transaction.after)) return false
       data.commitSeq = current.commitSeq
+      if (generation(current)) data.resetSeq = generation(current)
+      if (current.sequenceRollover) data.sequenceRollover = true
       data.transaction = current.transaction
       safe(() => wx.removeStorageSync(key+'.pending'))
       return true
     }
     if (transaction && transaction.baseSeq !== seq(current)) return false
     const next = {...data}
-    delete next.sequenceRollover
+    if (current && current.sequenceRollover) next.sequenceRollover = true
     const heads = [main,backup].map(s => s.data || s.damaged || s.uncertain)
     const maxGeneration = Math.max(...heads.map(d => positive(generation(d)) ? generation(d) : 0))
     if (reset) {
       next.resetSeq = maxGeneration + 1
     } else {
-      if (selected.blocked || generation(data) !== generation(current) ||
+      if (generation(data) !== generation(current) ||
           seq(data) < seq(current) || (main.data && seq(data) !== seq(current))) return false
     }
     const counter = key + '.seq'
@@ -539,20 +666,24 @@ function save (key, data, reset = false, transaction) {
         return {name,raw,empty:raw == null || raw === ''}
       } catch (e) { return {name,unavailable:true} }
     })
-    const floor = Math.max(...counters.map(c => counterValue(c.raw)),
+    const floor = Math.max(...counters.map(c => counterValue(c.raw,current)),
       ...heads.map(d => generation(d) === maxGeneration && Number.isSafeInteger(seq(d)) ? seq(d) : 0), seq(data))
     if (floor >= 0x7fffffff || (!main.data && !main.damaged && current &&
-        counters.every(c => !counterValue(c.raw)) && seq(current))) {
+        counters.every(c => !counterValue(c.raw,current)) && seq(current))) {
       next.resetSeq = maxGeneration + 1
       next.sequenceRollover = true
       next.commitSeq = 1
     } else next.commitSeq = floor + 1
     if (transaction) {
-      next.transaction = {...transaction,status:'committed',commitSeq:next.commitSeq,resetSeq:generation(next)}
+      const receipt = {}
+      for (const k of receiptFields) receipt[k] = next[k]
+      next.transaction = {...transaction,status:'committed',commitSeq:next.commitSeq,resetSeq:generation(next),
+        receipt:JSON.parse(JSON.stringify(receipt))}
+      next.transaction.receiptCheck = receiptCheck(next.transaction)
     } else delete next.transaction
     if (!reset) {
       for (const slot of [main,backup]) {
-        if (!slot.empty && (slot.damaged || slot.repaired || (slot === main && selected.recovered))) {
+        if (!slot.empty && (slot.damaged || slot.uncertain || slot.repaired || (slot === main && selected.recovered))) {
           if (!safe(() => preserve(key,slot.raw),false)) next.conflictLost = true
         }
       }
@@ -561,7 +692,9 @@ function save (key, data, reset = false, transaction) {
       if (typeof v === 'number' && !Number.isFinite(v)) throw Error(k)
       return v
     })
-    const candidate = decodeSlot(value).data
+    const decoded = decodeSlot(value)
+    if (decoded.repaired) return false
+    const candidate = decoded.data
     if (!candidate || !complete(candidate)) return false
     if (!reset && current && !seq(current)) {
       if (['stage','bestStage','layer'].some(k => current[k] - candidate[k] >= 10)) return false
@@ -572,8 +705,9 @@ function save (key, data, reset = false, transaction) {
     if (!decodeSlot(reload).data || ['stage','layer','level','vein','exp','doubleCoupons',...balances]
       .some(k => reload[k] !== candidate[k])) return false
     // 双计数器任一可用即可，失败时还原已预留的键。
+    const reservation = (next.sequenceRollover ? generation(next)+':' : '') + next.commitSeq
     const reserved = counters.filter(c => !c.unavailable && safe(() =>
-      verifiedWrite(c.name,String(next.commitSeq),c,false),false))
+      verifiedWrite(c.name,reservation,c,false),false))
     if (!reserved.length) return false
     const journal = key+'.pending'
     let committed = false
@@ -854,7 +988,7 @@ module.exports = {
     }, {"../config/gameConfig":"js/config/gameConfig.js","../core/state":"js/core/state.js","../config/cloudConfig":"js/config/cloudConfig.js"}],
     "js/config/gameConfig.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.8.8 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
+ * 长生挂机 v3.8.9 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
  * 属性：攻击/生命/暴击/暴伤/攻速
  * 成长：历练(人物等级·固定) / 装备(基础+部位强化%) / 功法(修为·百分比) / 法宝(灵材·被动与主动技) / 灵脉(灵材·攻血与历练减免) / 灵宠(百分比+出战技)
  */
@@ -1770,8 +1904,10 @@ function migrate (raw) {
 
   if (!s.pets || typeof s.pets !== 'object') s.pets = {}
   for (const k in s.pets) {
-    if (s.pets[k] === 0) s.isolatedPets = {...s.isolatedPets,[k]:0}
-    if (!s.pets[k] || s.pets[k] < 1) delete s.pets[k]
+    if (!Number.isInteger(s.pets[k]) || s.pets[k] < 1) {
+      s.isolatedPets = {...s.isolatedPets,[k]:s.pets[k]}
+      delete s.pets[k]
+    }
     else s.pets[k] = Math.min(C.TUNING.pets.maxStar, s.pets[k] | 0)
   }
 
@@ -2703,7 +2839,7 @@ module.exports = {
     }, {"../config/gameConfig":"js/config/gameConfig.js"}],
     "js/game/game.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.8.8 主控制器
+ * 长生挂机 v3.8.9 主控制器
  * 挂机：攻速自动攻击 + 怪物反击 + 计时掉装备 + 每秒灵石/灵材/修为/历练
  * 新增：灵宠出战自动技、法宝主动技、系统解锁、收益记录
  */
@@ -2772,18 +2908,20 @@ class Game {
   readProgress () {
     const slot = sdk.loadSave(C.SAVE_KEY)
     this._saveBlocked = slot.blocked
+    this.futureSave = slot.future
     this.assetConflict = slot.assetConflict
     this.interrupted = slot.interrupted
     if (slot.blocked) {
       this.unsaved = true
-      sdk.toast('存档异常，未保存，已保护原档')
+      sdk.toast(slot.future ? '存档版本过新，请更新游戏' : '存档异常，未保存，已保护原档')
       return false
     }
     this.unsaved = false
     const raw = slot.data
     this.state = S.migrate(raw)
+    if (slot.conflictLost) this.state.conflictLost = true
     this._lastAssets = assets(this.state)
-    this.pendingTx = null
+    this.pendingTx = this.pendingSnapshot = null
     Events.first(this.state, 'enter')
     if (this.state.stats.drops > 0) this.state.firstEvents.equip = true
 
@@ -2847,7 +2985,24 @@ class Game {
     this.state.lastSeen = Date.now()
     this.state.saveVersion = 1
     if (this._saveBlocked || this.silent) return false
-    // 保存重试只更新同一笔待提交快照，不调用业务操作。
+    if (this.state.daily && this.state.daily.used === undefined) this.state.daily.used = this.state.daily.trial || 0
+    // 先确认失败时冻结的交易，再为期间的挂机变化另开提交。
+    if (this.pendingSnapshot) {
+      const snapshot = this.pendingSnapshot
+      if (!sdk.save(C.SAVE_KEY,snapshot,false,this.pendingTx)) return false
+      this._lastAssets = this.pendingTx.after
+      this.pendingTx = this.pendingSnapshot = null
+      for (const k of ['commitSeq','resetSeq','sequenceRollover','transaction','conflictLost']) {
+        if (k in snapshot) this.state[k] = snapshot[k]
+        else delete this.state[k]
+      }
+      if (JSON.stringify({...snapshot,lastSeen:this.state.lastSeen}) === JSON.stringify(this.state)) {
+        this.unsaved = false
+        this._saveAcc = 0
+        sdk.toast('待保存进度已保存')
+        return true
+      }
+    }
     const tx = this.pendingTx || {
       id: Date.now().toString(36) + '-' + (++transactionSerial) + '-' + (this.state.commitSeq || 0),
       baseSeq:this.state.commitSeq || 0, before:this._lastAssets || assets(S.createState()), status:'pending'
@@ -2855,6 +3010,7 @@ class Game {
     tx.after = assets(this.state)
     const ok = sdk.save(C.SAVE_KEY, this.state, false, tx)
     this.pendingTx = ok ? null : tx
+    if (!ok && sdk.hasWx) this.pendingSnapshot = JSON.parse(JSON.stringify(this.state))
     if (ok) this._lastAssets = tx.after
     if (!ok && !this.unsaved) {
       sdk.toast('进度未保存，请检查本地存储')
@@ -2879,10 +3035,11 @@ class Game {
 
   reset () {
     const fresh = S.createState()
+    Q.ensure(fresh,Date.now())
     if (sdk.hasWx && !sdk.save(C.SAVE_KEY, fresh, true)) return false
     this.state = fresh
     this._lastAssets = assets(fresh)
-    this.pendingTx = null
+    this.pendingTx = this.pendingSnapshot = null
     this._saveBlocked = this.unsaved = false
     Sfx.setEnabled(true)
     this.state.lastSeen = Date.now()
@@ -6102,7 +6259,7 @@ class App {
     const g = this.game
     this.openModal({
       kind:'recovery', title:'存档恢复',
-      lines:[{text:confirm ? '确认清空全部进度？此操作无法撤销。' : g.assetConflict ? '资产记录不一致，已暂停。请复制原档待恢复。' : '读取异常，已暂停游戏。可先复制原档留存。'}],
+      lines:[{text:confirm ? '确认清空全部进度？此操作无法撤销。' : g.futureSave ? '存档版本过新，请更新游戏后重试。' : g.assetConflict ? '资产记录不一致，已暂停。请复制原档待恢复。' : '读取异常，已暂停游戏。可先复制原档留存。'}],
       buttons:[
         {label:'重试读取', color:C.COLOR.gold, onTap:() => {
           if (!g._saveBlocked) return
@@ -7166,7 +7323,7 @@ class App {
     this.ui.add({id:'settings-body',x:px,y:py,w:pw,h:totalH,onTap:()=>{}})
     Hnr.seal(ctx,3,px+pad+10*s,py+31*s,32*s)
     D.text(ctx, '设 置', px + pad + 30 * s, py + 31 * s, { size: 18 * s, color: C.COLOR.text, weight: 'bold' })
-    D.text(ctx, 'v3.8.8', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
+    D.text(ctx, 'v3.8.9', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
 
     const xr = 13 * s
     const xcx = px + pw - pad - xr
