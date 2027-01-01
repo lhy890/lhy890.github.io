@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.8.7</title>
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.8.8</title>
 <style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:35%;padding:14px 19px;background:#122841;color:#f6e8cd;border-radius:3px;opacity:0;pointer-events:none}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
 <canvas id="game"></canvas><dialog id="ad"><p>网页试玩 · 模拟激励视频</p><button onclick="done(false)">提前关闭</button><button onclick="done(true)">模拟看完</button></dialog>
 <script>
@@ -267,7 +267,11 @@ const generation = d => (d && d.resetSeq) || 0
 
 function readRaw (key) {
   for (let attempt = 0; ; attempt++) {
-    try { return wx.getStorageSync(key) } catch (e) {
+    try {
+      const value = wx.getStorageSync(key)
+      if ((value == null || value === '') && attempt < 3) continue
+      return value
+    } catch (e) {
       if (attempt >= 3) throw e
     }
   }
@@ -280,15 +284,15 @@ function validItem (item, id) {
 }
 
 const checks = {
-  layer:positive, bestStage:positive, level:positive, vein:count, doubleCoupons:count,
+  stage:positive, layer:positive, bestStage:positive, level:positive, vein:count, doubleCoupons:count,
   offlineDouble:count, levelMile:count, exp:amount, train:amount, doubleUntil:amount,
   stones:amount, materials:amount, flySeen:v => record(v) && Object.values(v).every(x => typeof x === 'boolean'),
-  pets:v => record(v) && Object.values(v).every(n => count(n) && n <= T.pets.maxStar),
+
   petsActive:v => Array.isArray(v) && v.every(id => typeof id === 'string')
 }
 for (const k of ['petTrain','petTickets','petEssence','petDraws']) checks[k] = n => Number.isSafeInteger(n) && n >= 0
 const nested = {
-  equip:validItem, equipLv:positive, artifacts:count, skills:n => count(n) && n <= T.skills.maxLv,
+  pets:n => positive(n) && n <= T.pets.maxStar, equip:validItem, equipLv:positive, artifacts:count, skills:n => count(n) && n <= T.skills.maxLv,
   equipAffix:a => a === null || (record(a) && Number.isFinite(a.value) &&
     T.equip.affix.some(def => def.kind === a.kind && a.value >= def.min && a.value <= def.max))
 }
@@ -296,12 +300,28 @@ const nested = {
 function decodeSlot (raw) {
   if (raw == null || raw === '') return { empty:true, raw }
   const d = safe(() => JSON.parse(typeof raw === 'string' ? raw : JSON.stringify(raw)), null)
-  if (!record(d) || !positive(d.v) || d.v > 5 || !positive(d.stage) ||
-      ('resetSeq' in d && !positive(d.resetSeq)) ||
-      ('commitSeq' in d && !(Number.isSafeInteger(d.commitSeq) && d.commitSeq >= 0)) ||
-      ('saveVersion' in d && d.saveVersion !== 1) ||
+  if (!record(d) || !positive(d.v) || d.v > 5 ||
       (d.v < 4 && !['layer','bestStage',...balances,'pets'].some(k => k in d))) return {raw}
   const bad = []
+  const tx = d.transaction
+  const stamped = tx && tx.status === 'committed' && (tx.resetSeq === 0 || positive(tx.resetSeq)) &&
+    Number.isSafeInteger(tx.commitSeq) && tx.commitSeq > 0 && record(tx.after)
+  let repaired = false
+  // 同一快照内的冗余序号只补缺失或非法值。两个合法值冲突时不能猜。
+  for (const k of ['resetSeq','commitSeq']) {
+    const valid = k === 'resetSeq' ? positive(d[k]) : Number.isSafeInteger(d[k]) && d[k] >= 0
+    if (valid) {
+      if (stamped && d[k] !== tx[k]) return {raw, uncertain:d}
+    } else if (stamped && tx[k]) {
+      d[k] = tx[k]
+      repaired = true
+    } else if (k in d) return {raw, uncertain:d}
+  }
+  if ('saveVersion' in d && d.saveVersion !== 1) return d.v < 4 ? {raw} : {raw, uncertain:d}
+  if (!('stage' in d)) bad.push(['stage'])
+  if (seq(d)) {
+    for (const k of [...balances,'petDraws','pets','petTrain']) if (!(k in d)) bad.push([k])
+  }
   for (const k of Object.keys(checks)) if (k in d && !checks[k](d[k])) bad.push([k])
   for (const k of Object.keys(nested)) {
     if (!(k in d)) continue
@@ -310,7 +330,7 @@ function decodeSlot (raw) {
       if (!nested[k](d[k][id],id)) bad.push([k,id])
     }
   }
-  return bad.length ? {raw, damaged:d, bad} : {raw, data:d}
+  return bad.length ? {raw, damaged:d, bad} : {raw, data:d, repaired}
 }
 
 const fields = ['layer','bestStage','level','pets','petsActive','petTrain','flySeen','vein','exp','doubleCoupons',...balances]
@@ -322,23 +342,56 @@ function complete (d) {
 
 function select (main, backup) {
   const a = main.data || main.damaged
-  const b = backup.data
-  if (!a) return b ? {data:b,recovered:true} : {blocked:!(main.empty && backup.empty)}
-  if (generation(b) > generation(a) || (generation(b) === generation(a) && seq(b) > seq(a))) {
-    return {data:b,recovered:true}
+  const b = backup.data || backup.damaged
+  if (main.uncertain || backup.uncertain) return {blocked:true}
+  if (!a && !b) return {blocked:!(main.empty && backup.empty)}
+  if (a && b) {
+    // 同一代次内序号递增。旧档无 resetSeq 表示初始代次，
+    // 但两槽顺序相反时不能把缺失的代次直接当成零。
+    const reversed = (!generation(a) && generation(b) && seq(a) >= seq(b)) ||
+      (!generation(b) && generation(a) && seq(b) > seq(a))
+    if (reversed && !(generation(a) ? a : b).sequenceRollover) return {blocked:true}
+    if (a.v === 5 && !('commitSeq' in a) && seq(b) && generation(a) === generation(b)) {
+      return {blocked:true}
+    }
   }
-  const source = b && generation(a) === generation(b) ? b : null
-  if (main.bad && !source) return {blocked:true}
+  const newer = !a || (b && (generation(b) > generation(a) ||
+    (generation(b) === generation(a) && seq(b) > seq(a))))
+  if (newer) return backup.data ? {data:b,recovered:true} : {blocked:true}
+  const source = backup.data && generation(a) === generation(b) ? b : null
   const d = JSON.parse(JSON.stringify(a))
-  // 语义错误只能从同代次的有效字段修复，不能交给迁移器归零。
+  const tx = d.transaction
+  const after = tx && tx.status === 'committed' && tx.commitSeq === seq(d) &&
+    tx.resetSeq === generation(d) && tx.after
   for (const [k,id] of main.bad || []) {
-    if (!(k in source)) return {blocked:true}
-    if (id === undefined) d[k] = source[k]
-    else if (id in source[k]) d[k][id] = source[k][id]
-    else return {blocked:true}
+    if (k === 'pets' && id !== undefined) {
+      if (d.pets[id] === 0) d.isolatedPets = {...d.isolatedPets,[id]:0}
+      // 只隔离坏成员，绝不从另一笔抽卡移入宠物。
+      if (after && record(after.pets) && nested.pets(after.pets[id])) d.pets[id] = after.pets[id]
+      else delete d.pets[id]
+    } else if ([...balances,'petDraws','petTrain','pets'].includes(k) ||
+        (seq(a) && ['doubleCoupons','exp'].includes(k))) {
+      if (!after || !checks[k] || !checks[k](after[k]) ||
+          JSON.stringify(d.pets) !== JSON.stringify(after.pets) ||
+          ['petTickets','petEssence','petDraws','petTrain'].some(field =>
+            field !== k && d[field] !== after[field])) return {blocked:true, assetConflict:true}
+      d[k] = after[k]
+    } else if (k === 'stage' && !source && d.v === 5 && positive(d.bestStage)) {
+      d.stage = d.bestStage
+    } else {
+      if (!source || !(k in source)) return {blocked:true}
+      if (id === undefined) d[k] = source[k]
+      else if (id in source[k]) d[k][id] = source[k][id]
+      else return {blocked:true}
+    }
   }
   if (source) {
     for (const k of [...fields,'train','petDraws','levelMile','doubleUntil']) {
+      // 残缺旧档只要已有抽卡结果，就不能再回填另一槽的消费前余额。
+      if (!(k in d) && ['petTickets','petEssence'].includes(k) &&
+          (d.petDraws || d.petTrain || Object.keys(d.pets || {}).length)) {
+        return {blocked:true,assetConflict:true}
+      }
       if (!(k in d) && k in source) d[k] = source[k]
     }
     for (const k of Object.keys(groups)) {
@@ -360,18 +413,37 @@ function select (main, backup) {
       }
     }
   }
-  return {data:d, recovered:!!main.bad || JSON.stringify(d) !== JSON.stringify(a)}
+  return {data:d, recovered:!!main.repaired || !!main.bad || JSON.stringify(d) !== JSON.stringify(a)}
 }
 
 function slots (key) {
   const main = decodeSlot(readRaw(key))
   const backup = decodeSlot(readRaw(key + '.bak'))
+  if (main.empty || backup.empty) {
+    // 微信若仍列出对应键，空读不能作为覆盖依据。
+    const keys = wx.getStorageInfoSync && wx.getStorageInfoSync().keys
+    if (keys && ((main.empty && keys.includes(key)) || (backup.empty && keys.includes(key+'.bak')))) {
+      throw Error('storage temporarily empty')
+    }
+    if (main.empty && backup.empty && [key+'.seq',key+'.seq.bak'].some(name =>
+      counterValue(safe(() => readRaw(name),null)))) return {main,backup,selected:{blocked:true}}
+  }
   return {main, backup, selected:select(main,backup)}
 }
 
 function loadSave (key) {
   if (!hasWx) return {}
-  return safe(() => slots(key).selected, {blocked:true, unavailable:true})
+  return safe(() => {
+    const result = slots(key).selected
+    // 只认完整槽中的提交。日志没有对应提交即整笔回滚，绝不再执行奖励函数。
+    const pending = safe(() => JSON.parse(readRaw(key+'.pending')), null)
+    if (!result.blocked && pending && pending.id) {
+      const committed = result.data && result.data.transaction
+      result.interrupted = {id:pending.id, status:committed && committed.id === pending.id ? 'committed' : 'failed'}
+      safe(() => wx.removeStorageSync(key+'.pending'))
+    }
+    return result
+  }, {blocked:true, unavailable:true})
 }
 
 function restore (key, old) {
@@ -393,11 +465,26 @@ function verifiedWrite (key, value, old, isSlot = true) {
 function preserve (key, raw) {
   const name = key + '.conflict'
   const old = readRaw(name)
-  const history = old ? JSON.parse(old) : []
-  if (!Array.isArray(history)) return false
-  if (history.some(item => JSON.stringify(item) === JSON.stringify(raw))) return true
-  const value = JSON.stringify(history.concat([raw]))
-  return verifiedWrite(name, value, {raw:old, empty:old == null || old === ''}, false)
+  const parsed = safe(() => JSON.parse(old), null)
+  const history = Array.isArray(parsed) ? parsed : []
+  let dropped = old && !Array.isArray(parsed) ? 1 : 0
+  if (history[0] && positive(history[0].dropped)) dropped += history.shift().dropped
+  const items = history.filter(item => JSON.stringify(item) !== JSON.stringify(raw))
+  items.push(raw)
+  // UTF-16 每码元至多三个 UTF-8 字节。
+  while (items.length > 8 || JSON.stringify(items).length > 80000) {
+    items.shift()
+    dropped++
+  }
+  const retained = items.length > 0
+  if (dropped) items.unshift({dropped})
+  return verifiedWrite(name, JSON.stringify(items), {raw:old, empty:!old}, false) && retained
+}
+
+function counterValue (raw) {
+  if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) return 0
+  const n = Number(raw)
+  return positive(n) ? n : 0
 }
 
 function writeSlots (key, value, main, backup, reset, recovered) {
@@ -412,7 +499,7 @@ function writeSlots (key, value, main, backup, reset, recovered) {
       if (!committed) restore(bak,backup)
     }
   }
-  if (!recovered && main.data && complete(main.data)) {
+  if (!recovered && !main.repaired && main.data && complete(main.data)) {
     const previous = JSON.stringify(main.data)
     require('../core/state').migrate(JSON.parse(previous))
     if (!verifiedWrite(bak,previous,backup)) return false
@@ -420,24 +507,56 @@ function writeSlots (key, value, main, backup, reset, recovered) {
   return verifiedWrite(key,value,main)
 }
 
-function save (key, data, reset = false) {
+function save (key, data, reset = false, transaction) {
   if (!hasWx) return false
   return safe(function () {
     const {main,backup,selected} = slots(key)
     const current = selected.data
+    if (!reset && transaction && current && current.transaction &&
+        current.transaction.id === transaction.id) {
+      // 写入已生效但回执丢失。仅确认同一快照，禁止同 ID 提交第二份结果。
+      if (JSON.stringify(current.transaction.after) !== JSON.stringify(transaction.after)) return false
+      data.commitSeq = current.commitSeq
+      data.transaction = current.transaction
+      safe(() => wx.removeStorageSync(key+'.pending'))
+      return true
+    }
+    if (transaction && transaction.baseSeq !== seq(current)) return false
     const next = {...data}
+    delete next.sequenceRollover
+    const heads = [main,backup].map(s => s.data || s.damaged || s.uncertain)
+    const maxGeneration = Math.max(...heads.map(d => positive(generation(d)) ? generation(d) : 0))
     if (reset) {
-      next.resetSeq = Math.max(...[main,backup].map(s => generation(s.data || s.damaged))) + 1
+      next.resetSeq = maxGeneration + 1
     } else {
       if (selected.blocked || generation(data) !== generation(current) ||
           seq(data) < seq(current) || (main.data && seq(data) !== seq(current))) return false
     }
     const counter = key + '.seq'
-    const raw = readRaw(counter)
-    const oldCounter = {raw, empty:raw == null || raw === ''}
-    const reserved = Number(raw)
-    const floor = Number.isSafeInteger(reserved) && reserved >= 0 ? reserved : 0
-    next.commitSeq = Math.max(floor, seq(data), seq(main.data || main.damaged), seq(backup.data || backup.damaged)) + 1
+    const counters = [counter,counter+'.bak'].map(name => {
+      try {
+        const raw = readRaw(name)
+        return {name,raw,empty:raw == null || raw === ''}
+      } catch (e) { return {name,unavailable:true} }
+    })
+    const floor = Math.max(...counters.map(c => counterValue(c.raw)),
+      ...heads.map(d => generation(d) === maxGeneration && Number.isSafeInteger(seq(d)) ? seq(d) : 0), seq(data))
+    if (floor >= 0x7fffffff || (!main.data && !main.damaged && current &&
+        counters.every(c => !counterValue(c.raw)) && seq(current))) {
+      next.resetSeq = maxGeneration + 1
+      next.sequenceRollover = true
+      next.commitSeq = 1
+    } else next.commitSeq = floor + 1
+    if (transaction) {
+      next.transaction = {...transaction,status:'committed',commitSeq:next.commitSeq,resetSeq:generation(next)}
+    } else delete next.transaction
+    if (!reset) {
+      for (const slot of [main,backup]) {
+        if (!slot.empty && (slot.damaged || slot.repaired || (slot === main && selected.recovered))) {
+          if (!safe(() => preserve(key,slot.raw),false)) next.conflictLost = true
+        }
+      }
+    }
     const value = JSON.stringify(next, (k,v) => {
       if (typeof v === 'number' && !Number.isFinite(v)) throw Error(k)
       return v
@@ -452,20 +571,32 @@ function save (key, data, reset = false) {
     const reload = S.migrate(JSON.parse(value))
     if (!decodeSlot(reload).data || ['stage','layer','level','vein','exp','doubleCoupons',...balances]
       .some(k => reload[k] !== candidate[k])) return false
-    if (!reset && selected.recovered && !main.empty && !preserve(key,main.raw)) return false
-    if (!reset && backup.damaged && !preserve(key,backup.raw)) return false
-    // 先预留序号，主槽完全损坏后也不能重用上次的提交号。
-    if (!verifiedWrite(counter, String(next.commitSeq), oldCounter, false)) return false
+    // 双计数器任一可用即可，失败时还原已预留的键。
+    const reserved = counters.filter(c => !c.unavailable && safe(() =>
+      verifiedWrite(c.name,String(next.commitSeq),c,false),false))
+    if (!reserved.length) return false
+    const journal = key+'.pending'
     let committed = false
     try {
+      if (transaction) {
+        const pending = JSON.stringify(transaction)
+        wx.setStorageSync(journal,pending)
+        if (wx.getStorageSync(journal) !== pending) return false
+      }
       committed = writeSlots(key, value, main, backup, reset, selected.recovered)
       if (!committed) return false
     } finally {
-      if (!committed) restore(counter,oldCounter)
+      if (!committed) for (const c of reserved) safe(() => restore(c.name,c))
     }
+    safe(() => wx.removeStorageSync(journal))
     data.commitSeq = next.commitSeq
+    if (next.resetSeq) data.resetSeq = next.resetSeq
+    if (next.sequenceRollover) data.sequenceRollover = true
+    else delete data.sequenceRollover
+    if (next.transaction) data.transaction = next.transaction
+    else delete data.transaction
+    if (next.conflictLost) data.conflictLost = true
     if (reset) {
-      data.resetSeq = next.resetSeq
       safe(() => wx.removeStorageSync(key + '.conflict'))
     }
     return true
@@ -474,7 +605,7 @@ function save (key, data, reset = false) {
 
 function exportSave (key) {
   return safe(() => copyText(JSON.stringify({main:readRaw(key), backup:readRaw(key+'.bak'),
-    conflict:readRaw(key+'.conflict')})), false)
+    conflict:safe(() => readRaw(key+'.conflict'),'读取失败'), pending:safe(() => readRaw(key+'.pending'),undefined)})), false)
 }
 
 function load (key) { return loadSave(key).data || null }
@@ -723,7 +854,7 @@ module.exports = {
     }, {"../config/gameConfig":"js/config/gameConfig.js","../core/state":"js/core/state.js","../config/cloudConfig":"js/config/cloudConfig.js"}],
     "js/config/gameConfig.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.8.7 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
+ * 长生挂机 v3.8.8 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
  * 属性：攻击/生命/暴击/暴伤/攻速
  * 成长：历练(人物等级·固定) / 装备(基础+部位强化%) / 功法(修为·百分比) / 法宝(灵材·被动与主动技) / 灵脉(灵材·攻血与历练减免) / 灵宠(百分比+出战技)
  */
@@ -1555,7 +1686,7 @@ function migrate (raw) {
   if (raw.v < 4) {
     const progress = {}
     for (const k of ['commitSeq','resetSeq','doubleCoupons','offlineDouble','doubleUntil','stage','bestStage','layer','exp','level','train','stones','materials',
-      'petTickets','petEssence','petDraws','petTrain','pets','petsActive','petDex','skills',
+      'petTickets','petEssence','petDraws','petTrain','pets','isolatedPets','petsActive','petDex','skills',
       'equip','equipLv','equipAffix','levelMile','levelCurve','artifacts','vein','flySeen','milestones','trialCleared','createdAt','lastSeen']) {
       if (Object.prototype.hasOwnProperty.call(raw,k)) progress[k] = raw[k]
     }
@@ -1639,6 +1770,7 @@ function migrate (raw) {
 
   if (!s.pets || typeof s.pets !== 'object') s.pets = {}
   for (const k in s.pets) {
+    if (s.pets[k] === 0) s.isolatedPets = {...s.isolatedPets,[k]:0}
     if (!s.pets[k] || s.pets[k] < 1) delete s.pets[k]
     else s.pets[k] = Math.min(C.TUNING.pets.maxStar, s.pets[k] | 0)
   }
@@ -2571,7 +2703,7 @@ module.exports = {
     }, {"../config/gameConfig":"js/config/gameConfig.js"}],
     "js/game/game.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.8.7 主控制器
+ * 长生挂机 v3.8.8 主控制器
  * 挂机：攻速自动攻击 + 怪物反击 + 计时掉装备 + 每秒灵石/灵材/修为/历练
  * 新增：灵宠出战自动技、法宝主动技、系统解锁、收益记录
  */
@@ -2596,6 +2728,12 @@ const T = C.TUNING
 const SAVE_INTERVAL = 8
 const SHARE_IMG = 'assets/share.jpg'
 const GAIN_LOG_MAX = 7
+
+let transactionSerial = 0
+function assets (s) {
+  const {stones,materials,exp,petTickets,petEssence,petDraws,petTrain,doubleCoupons,pets} = s
+  return {stones,materials,exp,petTickets,petEssence,petDraws,petTrain,doubleCoupons,pets:{...pets}}
+}
 
 class Game {
   constructor () {
@@ -2634,6 +2772,8 @@ class Game {
   readProgress () {
     const slot = sdk.loadSave(C.SAVE_KEY)
     this._saveBlocked = slot.blocked
+    this.assetConflict = slot.assetConflict
+    this.interrupted = slot.interrupted
     if (slot.blocked) {
       this.unsaved = true
       sdk.toast('存档异常，未保存，已保护原档')
@@ -2642,6 +2782,8 @@ class Game {
     this.unsaved = false
     const raw = slot.data
     this.state = S.migrate(raw)
+    this._lastAssets = assets(this.state)
+    this.pendingTx = null
     Events.first(this.state, 'enter')
     if (this.state.stats.drops > 0) this.state.firstEvents.equip = true
 
@@ -2653,7 +2795,7 @@ class Game {
     this.now = now
     X.visit(this.state, Q.ensure(this.state, now).date)
     if (reward || slot.recovered || !raw || raw.v < this.state.v) {
-      if (this.save() && slot.recovered) sdk.toast('已修复存档')
+      if (this.save() && slot.recovered) sdk.toast(this.state.conflictLost ? '已修复，冲突原文未完整留存' : '已修复存档')
     }
 
     return true
@@ -2704,7 +2846,16 @@ class Game {
     if (this._bulk) return // 一键连升时由调用方最后统一存档
     this.state.lastSeen = Date.now()
     this.state.saveVersion = 1
-    const ok = !this._saveBlocked && sdk.save(C.SAVE_KEY, this.state)
+    if (this._saveBlocked || this.silent) return false
+    // 保存重试只更新同一笔待提交快照，不调用业务操作。
+    const tx = this.pendingTx || {
+      id: Date.now().toString(36) + '-' + (++transactionSerial) + '-' + (this.state.commitSeq || 0),
+      baseSeq:this.state.commitSeq || 0, before:this._lastAssets || assets(S.createState()), status:'pending'
+    }
+    tx.after = assets(this.state)
+    const ok = sdk.save(C.SAVE_KEY, this.state, false, tx)
+    this.pendingTx = ok ? null : tx
+    if (ok) this._lastAssets = tx.after
     if (!ok && !this.unsaved) {
       sdk.toast('进度未保存，请检查本地存储')
       this.pushLog('进度未保存，请检查本地存储')
@@ -2730,6 +2881,8 @@ class Game {
     const fresh = S.createState()
     if (sdk.hasWx && !sdk.save(C.SAVE_KEY, fresh, true)) return false
     this.state = fresh
+    this._lastAssets = assets(fresh)
+    this.pendingTx = null
     this._saveBlocked = this.unsaved = false
     Sfx.setEnabled(true)
     this.state.lastSeen = Date.now()
@@ -3341,8 +3494,7 @@ class Game {
     Sfx.play('milestone')
     this.pushLog('人物 ' + lv + ' 级里程碑：' + txt, '#e0b84a')
     this.spawnFloat('Lv.' + lv + ' 里程碑 · ' + txt, '#e0b84a', 14, true)
-    sdk.toast('Lv.' + lv + ' 里程碑：' + txt)
-    this.save()
+    if (this.save()) sdk.toast('Lv.' + lv + ' 里程碑：' + txt)
     return gain
   }
 
@@ -3382,9 +3534,8 @@ class Game {
         if (logs) logs.push([message, '#e0b84a'])
         else this.pushLog(message, '#e0b84a')
         this.spawnFloat('灵宠图鉴 ' + rw.count + '/18 · ' + txt, '#e0b84a', 14, true)
-        if (!logs) sdk.toast(message)
         sdk.vibrate('medium')
-        if (!logs) this.save()
+        if (!logs && this.save()) sdk.toast(message)
       }
     }
   }
@@ -3402,6 +3553,8 @@ class Game {
   }
 
   useArtifact (id) {
+    const blocked = !this.silent && this.pendingTransaction()
+    if (blocked) return blocked
     const s = this.state
     const def = T.artifacts.list.find(function (a) { return a.id === id })
     if (!def || !def.active) return { ok: false, reason: '没有这个法宝' }
@@ -3454,12 +3607,13 @@ class Game {
       if (!this.silent) Sfx.play('coin')
       this.spawnFloat('纳材 灵材 +' + fmt.num(v), '#8fa6c9', 13)
     }
-    this.save()
-    return { ok: true, def: def, cd: sk.cd }
+    return { ok: true, saved:this.save(), def: def, cd: sk.cd }
   }
 
   // ---------------- 掉落决策 ----------------
   resolveDrop (index, equip) {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
     const s = this.state
     const q = s.dropQueue || []
     const item = q[index]
@@ -3474,18 +3628,18 @@ class Game {
       s.stats.totalStones += stones
       s.stats.drops++
       this.pushLog('换装 ' + C.qualityById(item.q).name + '·' + (C.slotById(item.slot) || { name: '' }).name, C.qualityById(item.q).color)
-      this.save()
-      return { action: 'equip', item: item, stones: stones }
+      return { ok:true, saved:this.save(), action: 'equip', item: item, stones: stones }
     }
     const stones = Math.ceil(item.score * 2)
     s.stones += stones
     s.stats.totalStones += stones
     s.stats.drops++
-    this.save()
-    return { action: 'melt', item: item, stones: stones }
+    return { ok:true, saved:this.save(), action: 'melt', item: item, stones: stones }
   }
 
   setAutoEquip (on) {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
     this.state.autoEquip = !!on
     if (on) {
       const q = this.state.dropQueue || []
@@ -3507,7 +3661,7 @@ class Game {
         this.state.stats.drops++
       }
     }
-    this.save()
+    return {ok:true,saved:this.save()}
   }
 
   // ---------------- 机缘助力 ----------------
@@ -3808,6 +3962,8 @@ class Game {
   }
 
   resolveEnchant (slot, accept) {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
     const s = this.state
     const candidate = s.pendingEnchant && s.pendingEnchant[slot]
     if (!candidate || !s.equip[slot]) return false
@@ -3964,17 +4120,20 @@ class Game {
   }
 
   sweepTrial (id) {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
     const info = this.trialInfo()
     const diff = info.diffs.find(d => d.id === id && d.cleared)
     if (!diff || !info.can || this.state.pendingTrial) return null
     this.state.daily.used++
     Q.bump(this.state, this.now, 'trial', 1)
     const text = this.grantRewardBundle(diff.reward)
-    this.save()
-    return text
+    return {ok:true,saved:this.save(),text}
   }
 
   startTrial (diffId) {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
     if (this.trial && !this.trial.done && this.trial.day !== Q.dateKey(this.now)) this.restoreTrial(this.now)
     if (!this.trial && this.state.pendingTrial) {
       this.restoreTrial(this.now)
@@ -4005,12 +4164,13 @@ class Game {
     s.pendingTrial = this.trial
     Sfx.play('click')
     sdk.vibrate('light')
-    this.save()
+    const saved = this.save()
     this.emit('trialStart', this.trial)
-    return { ok: true, trial: this.trial, left: this.trialLeft() }
+    return { ok: true, saved, trial: this.trial, left: this.trialLeft() }
   }
 
   trialTap () {
+    if (sdk.hasWx && this.unsaved) return {ok:false,saved:false}
     const tr = this.trial
     if (!tr || tr.done) return { ok: false, reason: '试炼未开始或已结束' }
     if ((tr.tapCd || 0) > 0) return { ok: false, reason: '手速太快，稍等' }
@@ -4021,6 +4181,7 @@ class Game {
   }
 
   tickTrial (dt) {
+    if (sdk.hasWx && this.unsaved) return {ok:false,saved:false}
     const tr = this.trial
     if (!tr || tr.done) return tr && tr.result
     tr.tapCd = Math.max(0, tr.tapCd - dt)
@@ -4054,6 +4215,7 @@ class Game {
   }
 
   finishTrial () {
+    if (sdk.hasWx && this.unsaved) return {ok:false,saved:false}
     const tr = this.trial
     if (!tr || tr.done) return tr && tr.result
     const s = this.state
@@ -4103,14 +4265,17 @@ class Game {
     tr.result = res
     Sfx.play(win ? 'milestone' : 'error')
     sdk.vibrate(win ? 'medium' : 'light')
-    this.pushLog('每日试炼 · ' + tr.diffName + ' · 评级 ' + rating + '：' + rewardText, win ? '#e0b84a' : '#8fa6c9', true)
-    this.spawnFloat('每日试炼 ' + rating + ' · ' + rewardText, '#e0b84a', 14, true)
-    this.save()
+    res.saved = this.save()
+    const prefix = res.saved === false ? '待保存 · ' : ''
+    this.pushLog(prefix + '每日试炼 · ' + tr.diffName + ' · 评级 ' + rating + '：' + rewardText, win ? '#e0b84a' : '#8fa6c9', true)
+    this.spawnFloat(prefix + '每日试炼 ' + rating + ' · ' + rewardText, '#e0b84a', 14, true)
     this.emit('trialDone', res)
     return res
   }
 
   abortTrial () {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
     if (this.trial && !this.trial.done) {
       this.trial.done = true
       this.trial.result = null
@@ -4118,14 +4283,25 @@ class Game {
       this.trialInfo()
       this.state.daily.used++
       Q.bump(this.state, this.now, 'trial', 1)
-      this.save()
-      sdk.toast('已放弃，消耗 1 次试炼')
+      const saved = this.save()
+      if (saved) sdk.toast('已放弃，消耗 1 次试炼')
+      this.trial = null
+      return {ok:true,saved}
     }
     this.trial = null
   }
+  claimWeek () {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
+    const earned = X.claim(this.state)
+    return earned.length ? {ok:true,earned,saved:this.save()} : {ok:false}
+  }
+
   claimQuest (id) {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
     const r = Q.claim(this.state, this.now, id)
-    if (r) { sdk.vibrate('medium'); this.save() }
+    if (r) { sdk.vibrate('medium'); r.saved = this.save(); r.ok = true }
     return r
   }
 
@@ -5926,7 +6102,7 @@ class App {
     const g = this.game
     this.openModal({
       kind:'recovery', title:'存档恢复',
-      lines:[{text:confirm ? '确认清空全部进度？此操作无法撤销。' : '读取异常，已暂停游戏。可先复制原档留存。'}],
+      lines:[{text:confirm ? '确认清空全部进度？此操作无法撤销。' : g.assetConflict ? '资产记录不一致，已暂停。请复制原档待恢复。' : '读取异常，已暂停游戏。可先复制原档留存。'}],
       buttons:[
         {label:'重试读取', color:C.COLOR.gold, onTap:() => {
           if (!g._saveBlocked) return
@@ -6470,7 +6646,7 @@ class App {
     const py = Math.max(L.menuBottom + 4, (L.H - ph) / 2)
     A.plate(ctx, px, py, pw, ph, s, 'navy', false)
     Hnr.seal(ctx,5,px+28*s,py+30*s,32*s)
-    D.text(ctx, '每 日 试 炼', px + 50 * s, py + 30 * s, { size: 18 * s, color: C.COLOR.text, weight: 'bold' })
+    D.text(ctx, g.unsaved ? '试炼待保存' : '每 日 试 炼', px + 50 * s, py + 30 * s, { size: 18 * s, color: C.COLOR.text, weight: 'bold' })
     const ti = g.trialInfo()
     const aff = ti.affix
     D.text(ctx, '词缀 · ' + aff.name, px + pw - 48 * s, py + 30 * s, { size: 10 * s, color: C.COLOR.gold, align: 'right' })
@@ -6488,7 +6664,7 @@ class App {
       const r = tr.result
       const col = r.rating === 'S' ? '#ffd76a' : r.rating === 'A' ? '#8fe0c8' : r.rating === 'B' ? '#b9c8d8' : '#8fa2b4'
       D.text(ctx, r.rating, L.cx, py + 96 * s, { size: 62 * s, color: col, weight: 'bold', align: 'center' })
-      D.text(ctx, r.win ? '讨伐成功' : '差一点', L.cx, py + 142 * s, { size: 15 * s, color: r.win ? C.COLOR.gold : C.COLOR.sub, weight: 'bold', align: 'center' })
+      D.text(ctx, g.unsaved ? '试炼结果待保存' : r.win ? '讨伐成功' : '差一点', L.cx, py + 142 * s, { size: 15 * s, color: r.win ? C.COLOR.gold : C.COLOR.sub, weight: 'bold', align: 'center' })
       D.text(ctx, r.diffName + ' · ' + r.affixName + ' · 伤害 ' + fmt.num(r.damage) + '（' + Math.round(r.damagePct * 100) + '%）', L.cx, py + 170 * s, { size: 10.5 * s, color: C.COLOR.sub, align: 'center', maxWidth: pw - 36 * s })
       D.text(ctx, '剩余气血 ' + Math.round(r.hpPct * 100) + '% · 用时 ' + r.timeUsed + ' 秒 · 今日剩余 ' + r.left + '/' + ti.attempts + ' 次', L.cx, py + 192 * s, { size: 10 * s, color: C.COLOR.dim, align: 'center', maxWidth: pw - 36 * s })
       D.text(ctx, '奖励：' + r.rewardText, L.cx, py + 220 * s, { size: 11.5 * s, color: '#e0b84a', align: 'center', maxWidth: pw - 36 * s })
@@ -6547,7 +6723,7 @@ class App {
       D.text(ctx, '你的气血 ' + Math.round(Math.max(0, tr.playerHp / tr.playerMax) * 100) + '% · 已造成 ' + fmt.num(tr.damage) + '（' + Math.round(Math.min(1, tr.damage / tr.bossMax) * 100) + '%）', L.cx, py + 268 * s, { size: 9.5 * s, color: C.COLOR.sub, align: 'center', maxWidth: pw - 36 * s })
       D.text(ctx, '点击加速，同步推进倒计时· 30 秒内击败', L.cx, py + 296 * s, { size: 10 * s, color: C.COLOR.gold, align: 'center', maxWidth: pw - 36 * s })
       D.text(ctx, '今日剩余 ' + ti.left + '/' + ti.attempts + ' 次 · 词缀「' + aff.name + '」' + aff.desc, L.cx, py + 322 * s, { size: 9 * s, color: C.COLOR.dim, align: 'center', maxWidth: pw - 36 * s })
-      this.ui.button({ id: 'trial-close', x: px + 24 * s, y: py + ph - 54 * s, w: pw - 48 * s, h: 38 * s, label: '放弃本次试炼（消耗 1 次）', color: '#22252b', textColor: '#b9b3a4', fontSize: 11.5 * s, radius: 9 * s, onTap: function () { g.abortTrial(); self.closeModal(); if (g.offlineResult) self.showOfflineModal() } })
+      this.ui.button({ id: 'trial-close', x: px + 24 * s, y: py + ph - 54 * s, w: pw - 48 * s, h: 38 * s, label: '放弃本次试炼（消耗 1 次）', color: '#22252b', textColor: '#b9b3a4', fontSize: 11.5 * s, radius: 9 * s, onTap: function () { if (g.unsaved) return g.pendingTransaction(); g.abortTrial(); self.closeModal(); if (g.offlineResult) self.showOfflineModal() } })
       for (let i = 0; i < (this.trialFloats || []).length; i++) {
         const f = this.trialFloats[i]
         D.text(ctx, f.text, f.x, f.y, { size: Math.min(14,f.size) * s, color: f.color, weight: 'bold', align: 'center', alpha: Math.min(1, f.life / 0.3), stroke: 'rgba(0,0,0,0.5)', strokeWidth: 3 })
@@ -6574,7 +6750,7 @@ class App {
       })
       if (d.cleared) this.ui.button({
         id:'sweep-'+d.id, x:px+pw-96*s, y, w:74*s, h:44*s, label:'扫荡基础', fontSize:11*s,
-        onTap:()=>{ const text = g.sweepTrial(d.id); if (text) self.toast(text) }
+        onTap:()=>{ const r = g.sweepTrial(d.id); if (r && r.saved) self.toast(r.text) }
       })
       y += 50 * s
     }
@@ -6990,7 +7166,7 @@ class App {
     this.ui.add({id:'settings-body',x:px,y:py,w:pw,h:totalH,onTap:()=>{}})
     Hnr.seal(ctx,3,px+pad+10*s,py+31*s,32*s)
     D.text(ctx, '设 置', px + pad + 30 * s, py + 31 * s, { size: 18 * s, color: C.COLOR.text, weight: 'bold' })
-    D.text(ctx, 'v3.8.7', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
+    D.text(ctx, 'v3.8.8', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
 
     const xr = 13 * s
     const xcx = px + pw - pad - xr
@@ -7079,7 +7255,8 @@ class App {
     this.ui.add({
       id: 'settings-auto', x: px + pad, y: y, w: rowW, h: rowH,
       onTap: function () {
-        g.setAutoEquip(!g.state.autoEquip)
+        const result = g.setAutoEquip(!g.state.autoEquip)
+        if (!result.saved) return
         self.toast(g.state.autoEquip ? '已开启自动装备' : '每部位留最高分和第7档以上最高品质')
       }
     })
@@ -8864,11 +9041,11 @@ function week (app) {
   const g = app.game
   const s = g.state
   const rows = X.goals(s)
-  const lines = rows.map((r,i) => (r.claimed ? '已领' : r.ready ? '可领' : '第'+(i+1)+'天') + ' · ' + r.label + ' · ' + (r.claimed || !r.reward ? r.title : '精魄+'+r.reward))
+  const lines = rows.map((r,i) => (r.claimed ? (g.unsaved ? '待保存' : '已领') : r.ready ? '可领' : '第'+(i+1)+'天') + ' · ' + r.label + ' · ' + (r.claimed || !r.reward ? r.title : '精魄+'+r.reward))
   lines.unshift('累计活跃 ' + s.practice.days.length + '/7 天 · 可预修明日，断签可补')
   lines.push('佩戴称号 · ' + (s.practice.title || '暂无'))
   const buttons = []
-  if (rows.some(r => r.ready)) buttons.push(button('领取称号与精魄', () => { X.claim(s); g.save(); week(app) }))
+  if (rows.some(r => r.ready)) buttons.push(button('领取称号与精魄', () => { g.claimWeek(); week(app) }))
   const titles = rows.filter(r => r.claimed).map(r => r.title)
   if (titles.length) buttons.push(button('更换称号', () => {
     s.practice.title = titles[(titles.indexOf(s.practice.title)+1) % titles.length]
@@ -9562,7 +9739,8 @@ function affixText (affix) {
 function review(app,slot){
   const g=app.game,s=g.state,id=slot.id,next=s.pendingEnchant[id],old=s.equipAffix[id]
   const choose=accept=>{
-    g.resolveEnchant(id,accept)
+    const result=g.resolveEnchant(id,accept)
+    if(!result || !result.ok)return app.toast(result && result.reason || '词条已变化')
     app.closeModal()
     app.toast(slot.name+' · '+affixText(s.equipAffix[id]))
   }
@@ -9589,6 +9767,7 @@ function reroll(app,slot){
   ],buttons:[{label:'生成新词条',color:C.COLOR.gold,onTap:()=>{
     if(F.enchantCost(s,id)>cost)return reroll(app,slot)
     const r=g.enchantEquip(id)
+    if(r.ok&&r.saved===false)return app.toast('词条待保存')
     if(r.ok)review(app,slot)
     else {app.closeModal();app.toast(r.reason)}
   }},{label:'取消',color:'#22252b',onTap:()=>app.closeModal()}]})
@@ -10452,7 +10631,7 @@ module.exports=function bounty(a){
  const text=(u,v,str,size,color,width,align='left',bold=false)=>A.label(c,x+u*s,y+v*s,str,size*s,color,width*s,align,bold)
  H.seal(c,1,x+34*s,y+32*s,42*s)
  text(62,25,'每日悬赏',18,'#ffe4af',136,'left',true)
- text(62,47,'已领取 '+items.slice(0,4).filter(p=>p.claimed).length+' / 4    周一重置周挑战',10.5,'#b6cfdf',218)
+ text(62,47,(g.unsaved?'待保存 ':'已领取 ')+items.slice(0,4).filter(p=>p.claimed).length+' / 4    周一重置周挑战',10.5,'#b6cfdf',218)
  A.plate(c,x+292*s,y+17*s,29*s,29*s,s,'navy',ui.pressed==='quest-close')
  text(306.5,31,'×',19,'#f1e0c4',26,'center')
  ui.add({id:'quest-close',x:x+284*s,y:y+9*s,w:44*s,h:44*s,onTap:()=>a.closeModal()})
@@ -10464,8 +10643,8 @@ module.exports=function bounty(a){
   text(61,v+16,p.title,12,p.claimed?'#a1b4bd':'#fff3dc',167,'left',true)
   text(61,v+36,p.reward,11,p.claimed?'#8ca7b4':'#ffda91',161)
   if(p.done&&!p.claimed){
-   ui.button({id:'quest-'+p.id,x:x+242*s,y:ry+11*s,w:71*s,h:30*s,fontSize:12*s,label:'领取',onTap:()=>{if(g.claimQuest(p.id))a.toast(p.reward)}})
-  }else if(p.claimed)text(276,v+26,'已领取',11,'#98bbae',68,'center')
+   ui.button({id:'quest-'+p.id,x:x+242*s,y:ry+11*s,w:71*s,h:30*s,fontSize:12*s,label:'领取',onTap:()=>{const r=g.claimQuest(p.id);if(r&&r.saved)a.toast(p.reward)}})
+  }else if(p.claimed)text(276,v+26,g.unsaved?'待保存':'已领取',11,'#98bbae',68,'center')
   else{
    text(276,v+18,p.progress+' / '+p.need,11,'#bee7ec',76,'center')
    D.fillRR(c,x+242*s,ry+32*s,68*s,4*s,2*s,'#33495c')
@@ -10479,7 +10658,7 @@ module.exports=function bounty(a){
  text(61,395,'限时 30 秒，点击首领加速，获 S 级多得 1 券',10.5,'#cedfeb',254)
  ui.button({id:'quest-trial',x:x+15*s,y:y+427*s,w:148*s,h:40*s,label:ti.can?'进入试炼':'今日已挑战',disabled:!ti.can,color:ready.length?'#5f9e7f':'#e2b36e',fontSize:13*s,onTap:()=>{if(ti.can)a.showTrialModal()}})
  ui.button({id:'quest-all',x:x+175*s,y:y+427*s,w:148*s,h:40*s,label:ready.length?'一键领取 ('+ready.length+')':'暂无可领取',disabled:!ready.length,fontSize:13*s,onTap:()=>{
-  const n=ready.filter(p=>g.claimQuest(p.id)).length
+  const n=ready.filter(p=>{const r=g.claimQuest(p.id);return r&&r.saved}).length
   if(n)a.toast('已领取 '+n+' 项每日奖励')
  }})
 }
