@@ -3645,7 +3645,7 @@ class Game {
     // 伤害数字（纯视觉）
     if (s.hp > 0) {
       this._hitAcc += dt
-      if (this._hitAcc >= 0.85) {
+      if (this._hitAcc >= 0.35) {
         this._hitAcc = 0
         const crit = Math.random() < F.critRate(s)
         const val = F.atk(s) * (crit ? F.critDmg(s) : 1)
@@ -9955,8 +9955,8 @@ function draw (app) {
     :[1,4,5,6,1,4,5,6,4][(st.stage+area-1)%9]
   const hurt=g.fx.find(f=>f.type==='hurt')
   const kick=hurt?Math.sin(hurt.t/hurt.dur*Math.PI):0
-  const ex=W*.724+shakeX-30*s*kick,py=mid+7*s+Math.sin(app.time*3.2)*4*s
-  const hx=W*.255+hitGlow*29*s-kick*10*s,ew=size*(boss?1.13:.91)
+  const ex=W*.5+shakeX-30*s*kick,py=mid+7*s+Math.sin(app.time*3.2)*4*s
+  const hx=W*.22+hitGlow*29*s-kick*10*s,ew=size*1.35*(boss?1.13:.91)
   function unit(x,y,w,k,i,dim){
     ctx.save();ctx.translate(x,mid+size*.33);ctx.scale(1,.18)
     D.glowDot(ctx,0,0,w*.48,'#01101c',.9);ctx.restore()
