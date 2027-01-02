@@ -10615,7 +10615,7 @@ function draw (app) {
     if (regH > 6) {
       app.ui.add({
         id: 'eq-' + sid,
-        x: pad, y: regTop, w: w, h: regH,
+        x: pad + w - 86 * s, y: regTop, w: 86 * s, h: regH,
         repeat: up,
         onTap: function () {
           if (app.equipMode === 'enchant') {
