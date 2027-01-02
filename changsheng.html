@@ -5375,14 +5375,11 @@ function dealDamage (state, dmg, rng) {
     state.exp += exp
     out.expGain += exp
 
-    // 章节首领：额外保证掉一件高品质装备
+    // 章节首领：额外灵材奖励
     if (F.isChapterBoss(cleared)) {
-      const item = L.rollDrop(state, cleared, rng, 99)   // 99 → clamp 到当前已解锁的最高品质
-      const applied = L.applyDrop(state, item)
-      applied.cleared = cleared
-      applied.bonus = true
-      out.drops.push(applied)
-      Events.first(state, 'equip')
+      const bonus = F.rewardFor(state, 60).mats
+      state.materials += bonus
+      state.stats.totalMats += bonus
     }
 
     // 里程碑
@@ -5531,19 +5528,10 @@ function tick (state, dt, rng, effects) {
   }
 
   if (state.pozhang >= T.pozhangEvery) Events.first(state, 'stuck')
-  // ---------- 装备计时掉落（每秒都在掉） ----------
-  const refined = state.pozhang >= 60
-  state.dropTimer = (state.dropTimer || 0) + dt * F.dropSpeed(state) / (refined ? 6 : 1) * (effects ? effects.dropMul : 1)
-  const eqInterval = T.equip.dropInterval
-  let dg = 0
-  while (state.dropTimer >= eqInterval && dg++ < 20) {
-    state.dropTimer -= eqInterval
-    const item = L.rollDrop(state, F.highestReached(state), rng, refined ? 3 : 0)
-    const applied = L.applyDrop(state, item)
-    applied.timer = true
-    out.drops.push(applied)
-    Events.first(state, 'equip')
-  }
+  // 装备不再掉落：挂机直接产灵材
+  const matGain = F.rewardFor(state, dt).mats
+  state.materials += matGain
+  state.stats.totalMats += matGain
 
   return out
 }
