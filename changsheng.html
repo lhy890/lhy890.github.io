@@ -9297,10 +9297,10 @@ class UI {
     const cy = y + h / 2 + pressOffset
 
     if (opts.sub) {
-      D.text(ctx, opts.label, x + w / 2, cy - this.s(9), {
+      D.text(ctx, opts.label, x + w / 2, cy - h * 0.17, {
         ...ink, size: fs, color: tc, weight: 'bold', align: 'center', maxWidth: w - (h<=32*s?10:16)*s
       })
-      D.text(ctx, opts.sub, x + w / 2, cy + this.s(11), {
+      D.text(ctx, opts.sub, x + w / 2, cy + h * 0.26, {
         size: opts.subSize || this.s(11), color: tc, align: 'center', alpha: 0.85, maxWidth: w - 14
       })
     } else {
@@ -10787,9 +10787,9 @@ function draw (app) {
   const maxStar = C.TUNING.pets.maxStar
   const allMaxed = list.length >= C.TUNING.pets.pool.length && list.every(function (p) { return p.star >= maxStar })
 
-  A.plate(ctx,pad,top,100*s,28*s,s,'navy',app.ui.pressed==='teams')
-  app.ui.add({id:'teams',x:pad,y:top,w:100*s,h:28*s,onTap:()=>require('../choices').teams(app)})
-  D.text(ctx, '出战方案 ›', pad+9*s, top + 14 * s, { size: 14 * s, serif:true,color: C.COLOR.gold, weight: 'bold' })
+  A.plate(ctx,pad,top+2*s,86*s,23*s,s,'navy',app.ui.pressed==='teams')
+  app.ui.add({id:'teams',x:pad,y:top,w:86*s,h:27*s,onTap:()=>require('../choices').teams(app)})
+  D.text(ctx, '出战方案 ›', pad+43*s, top + 13.5 * s, { size: 12 * s, align:'center', serif:true,color: C.COLOR.gold, weight: 'bold' })
   D.text(ctx, '已收集 ' + list.length + ' / ' + C.TUNING.pets.pool.length + ' · 出战 ' + activeN + ' / ' + C.TUNING.pets.activeSlots + (g.tickets > 0 ? ' · 券×' + g.tickets : ''), pad + w, top + 14 * s, {
     size: 10.5 * s, color: C.COLOR.sub, align: 'right'
   })
