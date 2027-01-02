@@ -3630,10 +3630,6 @@ class Game {
 
     // 系统解锁提示
     this.checkUnlocks()
-    if (s.pozhang >= T.pozhangEvery && this.stuckStage !== s.stage) {
-      this.stuckStage = s.stage
-      this.pushLog(X.diagnose(s))
-    }
 
     // 每秒收益飘字
     this._gainAcc = (this._gainAcc || 0) + dt
@@ -9944,8 +9940,7 @@ function draw (app) {
   txt(tutorial,M,top+39*s,needTap?12:11.5,needTap?'#ffd98f':(boss?'#ffbf99':(showDbl||(nextU&&!affix)?'#ffd98f':white)),'center',W-20*s)
   ctx.restore()
   const size=Math.max(36*s,Math.min(150*s,(arenaBottom-arenaTop-22*s)/(boss?1.13:1),W*.4))
-  if(titles.length)txt((subtype||'目标')+' · 约 '+etaLabel,W*.73,titleTop+11*s,12,gold,'center',W*.43,true)
-  const ey=arenaTop+size*.62+Math.sin(app.time*3)*5*s
+  const ey=arenaTop+size*.55+Math.sin(app.time*3)*5*s
   const area=Math.floor((st.stage-1)/100)%10
   const enemy=C.isOverlord(st.stage)?[7,3,5,7,6,3,6,7,5,3][area]
     :chapterBoss?[3,6,3,7,3,5,3,6,3,7][area]
@@ -9953,8 +9948,8 @@ function draw (app) {
     :[1,4,5,6,1,4,5,6,4][(st.stage+area-1)%9]
   const hurt=g.fx.find(f=>f.type==='hurt')
   const kick=hurt?Math.sin(hurt.t/hurt.dur*Math.PI):0
-  const ex=W*.5+shakeX-30*s*kick,py=arenaBottom-size*.42+Math.sin(app.time*3.2)*4*s
-  const hx=W*.5+hitGlow*10*s-kick*10*s,ew=size*1.35*(boss?1.13:.91)
+  const ex=W*.5+shakeX-30*s*kick,py=arenaBottom-size*.38+Math.sin(app.time*3.2)*4*s
+  const hx=W*.5+hitGlow*10*s-kick*10*s,ew=size*1.05*(boss?1.13:.91)
   function unit(x,y,w,k,i,dim){
     ctx.save();ctx.translate(x,mid+size*.33);ctx.scale(1,.18)
     D.glowDot(ctx,0,0,w*.48,'#01101c',.9);ctx.restore()
@@ -9970,7 +9965,7 @@ function draw (app) {
   ctx.translate(hx,py)
   ctx.rotate(kick*-.17+hitGlow*.08)
   ctx.translate(-hx,-py)
-  unit(hx,py,size,'actors',0,dead)
+  unit(hx,py,size*.82,'actors',0,dead)
   ctx.restore()
   unit(ex,ey,ew,enemy>3?'foe':'actors',enemy%4,false)
   ctx.save()
