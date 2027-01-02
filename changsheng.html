@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.9.7</title>
-<style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:35%;padding:14px 19px;background:#122841;color:#f6e8cd;border-radius:3px;opacity:0;pointer-events:none}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
+<style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:35%;padding:14px 19px;background:transparent;color:#ffd98f;text-shadow:0 1px 4px #000;border-radius:3px;opacity:0;pointer-events:none}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
 <canvas id="game"></canvas><dialog id="ad"><p>网页试玩 · 模拟激励视频</p><button onclick="done(false)">提前关闭</button><button onclick="done(true)">模拟看完</button></dialog>
 <script>
 window.__SHOT_H=innerHeight
@@ -4031,7 +4031,7 @@ class Game {
     if (!plan.can) {
       const r = {
         ok: false,
-        reason: '精魄不足（十连需 ' + fmt.num(plan.cost) + '，当前 ' + fmt.num(state.petEssence || 0) + '，还差 ' + fmt.num(plan.short) + '）挂机每分钟+1',
+        reason: '精魄不足（十连需 ' + fmt.num(plan.cost) + '，当前 ' + fmt.num(state.petEssence || 0) + '，还差 ' + fmt.num(plan.short) + '）挂机每秒1%掉落',
         plan: plan
       }
       sdk.toast(r.reason)
@@ -5814,7 +5814,7 @@ function draw (state, rng) {
   const useTicket = (state.petTickets || 0) > 0
   const cost = F.petDrawCost(state)
   if (!useTicket && (state.petEssence || 0) < cost) {
-    return { ok: false, reason: '精魄不足，差'+(cost-(state.petEssence||0))+' · 挂机每分钟+1', cost: cost, ticket: false }
+    return { ok: false, reason: '精魄不足，差'+(cost-(state.petEssence||0))+' · 挂机每秒1%掉落', cost: cost, ticket: false }
   }
   if (useTicket) state.petTickets--
   else state.petEssence -= cost
@@ -7774,9 +7774,9 @@ class App {
     const x = (L.W - w) / 2
     const y = this.modal ? Math.max(L.menuBottom + 3, L.H*.15) : L.bodyBottom - 70 * s
     ctx.globalAlpha = alpha
-    D.fillRR(ctx, x, y, w, h, h / 2, 'rgba(0,0,0,0.78)')
-    D.strokeRR(ctx, x, y, w, h, h / 2, 'rgba(255,255,255,0.14)', 1)
-    D.text(ctx, this.toastMsg, L.cx, y + h / 2, { size: 13 * s, color: '#fff', align: 'center', maxWidth: w - 20 * s })
+    ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=4*s
+    D.text(ctx, this.toastMsg, L.cx, y + h / 2, { size: 13 * s, color: '#ffd98f', align: 'center', maxWidth: L.W - 20 * s, weight:'bold' })
+    ctx.shadowBlur=0
     ctx.globalAlpha = 1
   }
 
@@ -10788,7 +10788,7 @@ function starText (star, maxStar) {
 function previewTraining (app,single=false) {
   const g = app.game
   const p = g.previewEssence(single)
-  if (!p.levels) return app.toast('每级需 '+C.TUNING.pets.trainCost+' 精魄，挂机每分钟 +1')
+  if (!p.levels) return app.toast('每级需 '+C.TUNING.pets.trainCost+' 精魄，挂机每秒1%掉落')
   app.openModal({
     title:'精魄修炼',
     lines:[
@@ -10932,7 +10932,7 @@ function draw (app) {
   const rate=(st.petsActive||[]).reduce((sum,id)=>sum+1/F.petInterval(st,id),0)
   A.label(ctx,pad,top+35*s,'协战秒伤  '+fmt.num(F.petDps(st)),12*s,'#92ece1',w*.55,'left',true)
   A.label(ctx,pad+w,top+35*s,'出手 '+rate.toFixed(2)+' 次/秒',11*s,C.COLOR.sub,w*.43,'right')
-  A.label(ctx,pad,top+55*s,'精魄 '+fmt.num(st.petEssence)+' · 每分钟 +1',10.5*s,C.COLOR.sub,w-116*s,'left')
+  A.label(ctx,pad,top+55*s,'精魄 '+fmt.num(st.petEssence)+' · 每秒1%掉落',10.5*s,C.COLOR.sub,w-116*s,'left')
   app.ui.button({id:'pet-train',x:pad+w-112*s,y:top+44*s,w:112*s,h:22*s,
     label:'精魄修炼 Lv.'+trainLv,color:C.COLOR.gold,fontSize:10*s,onTap:()=>previewTraining(app)})
   // ---- 召唤：单抽 + 一键十连（两个并排按钮）----
