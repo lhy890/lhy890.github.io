@@ -4634,7 +4634,7 @@ class Game {
     const cost = F.upgradeCost(s, slot)
     if (s.stones < cost) return { ok: false, reason: '灵石不足', cost: cost }
     s.stones -= cost
-    s.equipLv[slot] = F.slotLv(s, slot) + 1
+    s.equipLv[slot] = Math.min(maxLv, F.slotLv(s, slot) + 10)
     Q.bump(s, this.now, 'upgrades', 1)
     Sfx.play('upgrade')
     sdk.vibrate('light')
@@ -10032,9 +10032,7 @@ function draw (app) {
   const target = nextU ? '距解锁'+nextU.short+'还差 '+(nextU.req-F.highestReached(st))+' 关' :
     '距下一境界还差 '+fmt.num(Math.max(0,F.expReq(st)-st.exp))+' 修为'
   const canSwap = rec && !rec.keep && rec.ids.length > 0
-  if(canSwap)shortcut('counter',176,W-208*s)
-  txt(canSwap ? '克制换阵 ›' : rec ? rec.hint : target,W-bx-(canSwap?8*s:0),foot+55*s,11,rec?gold:soft,'right',W-210*s)
-  if (canSwap) app.ui.add({id:'counter',x:bx+176*s,y:foot+41*s,w:W-210*s,h:27*s,onTap:()=>require('../choices').applyTeam(app,rec)})
+  txt(rec ? rec.hint : target,W-bx-(canSwap?8*s:0),foot+55*s,11,rec?gold:soft,'right',W-210*s)
   const n=compact?1:2
   if(!log.length)txt('下件装备还需 '+g.dropRemain.toFixed(1)+' 秒 · 下一里程碑 '+g.nextMilestone+' 关',bx,foot+74*s,11,soft,'left')
   log.slice(0,n).forEach((e,i)=>{ctx.save();if(!i)ctx.globalAlpha=.35+.65*g.logAnim;txt(e.text,bx+(1-g.logAnim)*8*s,foot+(74+i*18)*s,11.4,i?soft:white,'left',W-bx*2);ctx.restore()})
