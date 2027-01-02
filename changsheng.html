@@ -2185,18 +2185,28 @@ function slotStats (state, slot, replacement) {
   return { atk: it.atk * lvMul * aMul, hp: it.hp * lvMul * hMul }
 }
 
+function setTier (state) {
+  let min = Infinity
+  for (const slot of T.equip.slots) {
+    const it = state.equip && state.equip[slot.id]
+    if (!it) return 0
+    min = Math.min(min, it.q || 0)
+  }
+  return min === Infinity ? 0 : min
+}
+function setMul (state) { return 1 + setTier(state) * 0.15 }
 function equipAtk (state) {
   let total = 0
   const slots = T.equip.slots
   for (let i = 0; i < slots.length; i++) total += slotStats(state, slots[i].id).atk
-  return total
+  return total * setMul(state)
 }
 
 function equipHp (state) {
   let total = 0
   const slots = T.equip.slots
   for (let i = 0; i < slots.length; i++) total += slotStats(state, slots[i].id).hp
-  return total
+  return total * setMul(state)
 }
 
 function affixSum (state, kind) {
@@ -2496,7 +2506,7 @@ module.exports = {
   slotLv,
   slotMaxLv,
   slotAffix,
-  slotStats,
+  slotStats, setTier, setMul,
   equipAtk,
   equipHp,
   affixSum,
@@ -2791,6 +2801,7 @@ function createState (now) {
     monAtkTimer: 0,
     stones: 0,
     materials: 0,
+    crystals: 0,
     train: 0,
     level: 1,
     levelMile: 0,
@@ -2878,6 +2889,7 @@ function migrate (raw) {
   s.exp = Math.max(0, Number(s.exp) || 0)
   s.stones = Math.max(0, Number(s.stones) || 0)
   s.materials = Math.max(0, Number(s.materials) || 0)
+  s.crystals = Math.max(0, Math.floor(Number(s.crystals) || 0))
   s.train = Math.max(0, Number(s.train) || 0)
   s.level = Math.max(1, s.level | 0 || 1)
   // 旧等级曲线（1.09/级、每级仅 +3 攻）→ 新曲线（1.35/级、每级 +1% 攻 / +0.3% 血）：
@@ -4646,6 +4658,24 @@ class Game {
     return { ok:true, saved:this.save(), lv: s.equipLv[slot], cost: cost }
   }
 
+  promoteEquip (slot) {
+    const blocked = this.pendingTransaction()
+    if (blocked) return blocked
+    const s = this.state
+    const item = s.equip[slot]
+    if (!item) return { ok: false, reason: '该部位无装备' }
+    const qs = C.TUNING.equip.qualities
+    const q = item.q || 0
+    if (q >= qs.length - 1) return { ok: false, reason: '已最高品阶' }
+    const cost = q + 1
+    if ((s.crystals || 0) < cost) return { ok: false, reason: '进化晶石不足', cost: cost }
+    s.crystals -= cost
+    const ratio = qs[q + 1].mul / qs[q].mul
+    item.atk *= ratio; item.hp *= ratio; item.q = q + 1
+    Sfx.play('upgrade'); sdk.vibrate('light')
+    return { ok: true, saved: this.save(), q: item.q, cost: cost }
+  }
+
   enchantEquip (slot) {
     const blocked = this.pendingTransaction()
     if (blocked) return blocked
@@ -5396,12 +5426,8 @@ function dealDamage (state, dmg, rng) {
     out.expGain += exp
 
     if (F.isChapterBoss(cleared)) {
-      const item = L.rollDrop(state, cleared, rng, 99)
-      const applied = L.applyDrop(state, item)
-      applied.cleared = cleared
-      applied.bonus = true
-      out.drops.push(applied)
-      Events.first(state, 'equip')
+      state.crystals = (state.crystals || 0) + 1
+      out.crystals = (out.crystals || 0) + 1
     }
 
     // 里程碑
@@ -5539,17 +5565,12 @@ function tick (state, dt, rng, effects) {
   }
 
   if (state.pozhang >= T.pozhangEvery) Events.first(state, 'stuck')
-  const refined = state.pozhang >= 60
-  state.dropTimer = (state.dropTimer || 0) + dt * F.dropSpeed(state) / (refined ? 6 : 1) * (effects ? effects.dropMul : 1)
-  const eqInterval = T.equip.dropInterval
-  let dg = 0
-  while (state.dropTimer >= eqInterval && dg++ < 20) {
-    state.dropTimer -= eqInterval
-    const item = L.rollDrop(state, F.highestReached(state), rng, refined ? 3 : 0)
-    const applied = L.applyDrop(state, item)
-    applied.timer = true
-    out.drops.push(applied)
-    Events.first(state, 'equip')
+  // 进化晶石：稀有掉落，约每 10 分钟 1 颗
+  state.dropTimer = (state.dropTimer || 0) + dt
+  if (state.dropTimer >= 600) {
+    state.dropTimer -= 600
+    state.crystals = (state.crystals || 0) + 1
+    out.crystals = (out.crystals || 0) + 1
   }
 
   return out
@@ -10513,7 +10534,7 @@ function draw (app) {
     size: 10.5 * s, color: C.COLOR.dim, maxWidth: w - 96 * s
   })
   // 一键强化 / 一键附魔（按当前模式）：一次点完能点的，按预算升满
-  const ocLabel = mode === 'up' ? '一键强化' : '补齐空位'
+  const ocLabel = mode === 'up' ? '一键强化' : '套装'
   A.plate(ctx, pad + w - 88 * s, top + 5 * s, 88 * s, 31 * s, s, 'navy', app.ui.pressed === 'equip-oneclick')
   D.text(ctx, ocLabel, pad + w - 44 * s, top + 20 * s, { size: 12 * s, color: C.COLOR.gold, align: 'center', weight: 'bold' })
   app.ui.add({
@@ -10542,7 +10563,7 @@ function draw (app) {
   const modeW = 92 * s
   const modes = [
     { id: 'up', label: '强 化', hint: '消耗灵石 · 攻击/生命 +5% / 级' },
-    { id: 'enchant', label: '附 魔', hint: '消耗灵石 · 随机词条' }
+    { id: 'enchant', label: '升 品', hint: '消耗进化晶石' }
   ]
   for (let i = 0; i < modes.length; i++) {
     const m = modes[i]
@@ -10559,7 +10580,7 @@ function draw (app) {
       onTap: function () { app.equipMode = mid }
     })
   }
-  D.text(ctx, mode === 'up' ? '每级攻击与生命 +5%' : '重铸可选新旧词条', pad + w, modeY + modeH / 2, {
+  D.text(ctx, mode === 'up' ? '每级攻击与生命 +5%' : '进化晶石 ×' + (st.crystals || 0), pad + w, modeY + modeH / 2, {
     size: 10.5 * s, color: C.COLOR.dim, align: 'right'
   })
 
@@ -10614,15 +10635,14 @@ function draw (app) {
     D.text(ctx, '攻 +' + fmt.num(effective.atk) + ' · 血 +' + fmt.num(effective.hp), tx + 38 * s, cy + 38 * s, {
       size: 10 * s,maxWidth:w-190*s,color:'#c2d4e1'
     })
-    if (aff) {
-      D.text(ctx, '词条  ' + affixText(aff), tx, cy + 58 * s, { size: 10.5 * s, color: '#c9aff5' })
-    } else if (mode !== 'up') {
-      D.text(ctx, '无词条', tx, cy + 58 * s, { size: 10.5 * s, color: C.COLOR.dim })
+    if (mode !== 'up') {
+      const qs = C.TUNING.equip.qualities
+      D.text(ctx, (it.q||0) >= qs.length-1 ? '已最高品阶' : '升至 ' + qs[(it.q||0)+1].name + ' · 属性 ×' + (qs[(it.q||0)+1].mul/qs[it.q||0].mul).toFixed(2), tx, cy + 58 * s, { size: 10.5 * s, color: '#c9aff5' })
     }
 
     const up=mode==='up',full=up&&lv>=maxLv
     const pending=st.pendingEnchant[slot.id]
-    A.action(app,cy+cardH/2,'eq-'+slot.id,full?'已满级':up?'强化':pending?'选词条':aff?'重铸':'附魔',full?'':(!up&&pending)?'已付费':fmt.num(up?uCost:eCost)+' 灵石',up?uCan:!!pending||eCan)
+    A.action(app,cy+cardH/2,'eq-'+slot.id,full?'已满级':up?'强化×10':'升品',full?'':up?fmt.num(uCost)+' 灵石':'晶石 ×'+((it.q||0)+1),up?uCan:(st.crystals||0)>=((it.q||0)+1))
     const sid = slot.id
     const sname = slot.name
     const regTop = Math.max(cy, clipTop)
@@ -10634,10 +10654,9 @@ function draw (app) {
         repeat: up,
         onTap: function () {
           if (app.equipMode === 'enchant') {
-            if(st.equipAffix[sid]){reroll(app,slot);return false}
-            const r = g.enchantEquip(sid)
-            if (r.ok) { app.toast(sname + ' 附魔：' + affixText(r.affix)); return true }
-            app.toast(r.reason || '灵石不足')
+            const r = g.promoteEquip(sid)
+            if (r.ok) { app.toast(sname + ' 升至 ' + C.TUNING.equip.qualities[r.q].name); return true }
+            app.toast(r.reason || '进化晶石不足')
             return false
           }
           const r = g.upgradeEquip(sid)
