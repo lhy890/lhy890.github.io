@@ -6661,7 +6661,7 @@ class App {
 
     AdManager.resize(W, H, safeBottom)
 
-    const tabH = 65 * scale
+    const tabH = 54 * scale
     const bannerH = this.bannerH || 0
     const tabY = H - safeBottom - bannerH - tabH
     const headerTop = Math.max(menuBottom + 6, safeTop + 40)
@@ -8499,8 +8499,8 @@ class App {
 
     const pw = Math.min(L.W - 44 * s, 318 * s)
     const pad = 17 * s
-    const btnH = 32 * s
-    const btnGap = 8 * s
+    const btnH = 27 * s
+    const btnGap = 7 * s
     const hasIcon = m.gear >= 0 || m.portrait >= 0 || m.emblem >= 0
     const titleH = (hasIcon ? 108 : 42) * s
     const LF = 0.88 // 弹窗正文统一收小到 88%，避免离线奖励/结果页大字压屏
@@ -8542,9 +8542,9 @@ class App {
       const b = btns[i]
       this.ui.button({
         id: 'modal-btn-' + i,
-        x: px + pad, y: y, w: pw - pad * 2, h: btnH,
+        x: px + pw * 0.14, y: y, w: pw * 0.72, h: btnH,
         label: b.label, color: b.color, textColor: b.textColor,
-        radius: 7 * s, fontSize: 12.5 * s,
+        radius: 7 * s, fontSize: 11.5 * s,
         onTap: b.onTap
       })
       y += btnH + btnGap
@@ -10804,11 +10804,11 @@ function draw (app) {
   const cost = F.petDrawCost(st)
   const can = g.tickets > 0 || st.petEssence >= cost
   const plan = Pet.planDraws(st, 10)
-  const bh = 38 * s
+  const bh = 30 * s
   const by = top + 69 * s
   const gap = 8 * s
   // 召唤按钮做小一点：更紧凑的胶囊，右侧按钮略收窄并居中成组，把空间让给灵宠列表
-  const bw = Math.min((w - gap) / 2, 152 * s)
+  const bw = Math.min((w - gap) / 2, 128 * s)
   const bx0 = L.cx - (bw * 2 + gap) / 2
   const singleSub = g.tickets > 0 ? '灵宠券 ×1' : (fmt.num(cost) + ' 精魄')
   const tenSub = plan.tickets > 0 && plan.essencePulls > 0
