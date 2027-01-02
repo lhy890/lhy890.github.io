@@ -10920,8 +10920,9 @@ function draw (app) {
   A.plate(ctx,pad,top,100*s,28*s,s,'navy',app.ui.pressed==='teams')
   app.ui.add({id:'teams',x:pad,y:top,w:100*s,h:28*s,onTap:()=>require('../choices').teams(app)})
   D.text(ctx, '出战方案 ›', pad+9*s, top + 14 * s, { size: 14 * s, color: C.COLOR.gold, weight: 'bold' })
-  app.ui.add({id:'pet-sort',x:pad+106*s,y:top,w:86*s,h:28*s,label:sortMode==='quality'?'品阶排序':'星级排序',fontSize:11*s,onTap:()=>{st.petSort=sortMode==='quality'?'star':'quality';app.toast(st.petSort==='quality'?'按品阶排序':'按星级排序')}})
-  D.text(ctx, sortMode==='quality'?'品阶排序':'星级排序', pad+149*s, top+14*s, {size:11*s,color:C.COLOR.gold,align:'center',weight:'bold'})
+  A.plate(ctx,pad+106*s,top,86*s,28*s,s,'navy',app.ui.pressed==='pet-sort')
+  app.ui.add({id:'pet-sort',x:pad+106*s,y:top,w:86*s,h:28*s,onTap:()=>{st.petSort=sortMode==='quality'?'star':'quality';app.toast(st.petSort==='quality'?'按品阶排序':'按星级排序')}})
+  D.text(ctx, sortMode==='quality'?'品阶排序':'星级排序', pad+149*s, top+14*s, {size:12*s,color:C.COLOR.gold,align:'center',weight:'bold'})
   D.text(ctx, '已收集 ' + list.length + ' / ' + C.TUNING.pets.pool.length + ' · 出战 ' + activeN + ' / ' + C.TUNING.pets.activeSlots + (g.tickets > 0 ? ' · 券×' + g.tickets : ''), pad + w, top + 14 * s, {
     size: 10.5 * s, color: C.COLOR.sub, align: 'right'
   })
