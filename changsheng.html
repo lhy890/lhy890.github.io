@@ -8799,7 +8799,7 @@ function action(a,y,id,label,cost,ready,active=false){
  D.text(c,cost,x+w/2,y+19*s,{size:10.5*s,color:ready?'#f2d49b':'#a0b3c3',align:'center',maxWidth:w})
 }
 function label(c,x,y,str,size,col,w,align='center',bold=false){
- D.text(c,str,x,y,{size,color:col,maxWidth:w,align,weight:bold?'bold':'normal',serif:bold})
+ D.text(c,str,x,y,{size,color:col,maxWidth:w,align,weight:bold?'bold':'normal',serif:false})
 }
 module.exports={world,icon,mist,row,action,plate,label}
 
