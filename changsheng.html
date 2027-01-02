@@ -3816,7 +3816,7 @@ class Game {
       this.pushLog('重伤 · 本关护心生效 · 灵材 +'+fmt.num(r.relief))
       sdk.vibrate('light')
       this.pushFx({ type: 'down', dur: 0.6 })
-      this.spawnFloat(r.retreated ? '打不过 · 回退一关挂机攒收益' : '重伤 · 调息中', '#a8452f', 15, true)
+      this.spawnFloat('重伤 · 调息中', '#a8452f', 15, true)
     }
   }
 
@@ -4634,28 +4634,11 @@ class Game {
     const cost = F.upgradeCost(s, slot)
     if (s.stones < cost) return { ok: false, reason: '灵石不足', cost: cost }
     s.stones -= cost
-    s.equipLv[slot] = Math.min(maxLv, F.slotLv(s, slot) + 10)
+    s.equipLv[slot] = F.slotLv(s, slot) + 1
     Q.bump(s, this.now, 'upgrades', 1)
     Sfx.play('upgrade')
     sdk.vibrate('light')
     return { ok:true, saved:this.save(), lv: s.equipLv[slot], cost: cost }
-  }
-
-  promoteEquip (slot) {
-    const blocked = this.pendingTransaction()
-    if (blocked) return blocked
-    const s = this.state
-    const item = s.equip[slot]
-    if (!item) return { ok: false, reason: '该部位无装备' }
-    const maxQ = C.TUNING.equip.qualities.length - 1
-    if ((item.q || 0) >= maxQ) return { ok: false, reason: '已最高品阶' }
-    const cost = Math.ceil(F.rewardFor(s, 300 * ((item.q || 0) + 1)).mats)
-    if (s.materials < cost) return { ok: false, reason: '灵材不足', cost: cost }
-    s.materials -= cost
-    item.q = (item.q || 0) + 1
-    Sfx.play('upgrade')
-    sdk.vibrate('light')
-    return { ok: true, saved: this.save(), q: item.q, cost: cost }
   }
 
   enchantEquip (slot) {
@@ -5392,11 +5375,13 @@ function dealDamage (state, dmg, rng) {
     state.exp += exp
     out.expGain += exp
 
-    // 章节首领：额外灵材奖励
     if (F.isChapterBoss(cleared)) {
-      const bonus = F.rewardFor(state, 60).mats
-      state.materials += bonus
-      state.stats.totalMats += bonus
+      const item = L.rollDrop(state, cleared, rng, 99)
+      const applied = L.applyDrop(state, item)
+      applied.cleared = cleared
+      applied.bonus = true
+      out.drops.push(applied)
+      Events.first(state, 'equip')
     }
 
     // 里程碑
@@ -5516,20 +5501,9 @@ function tick (state, dt, rng, effects) {
       state.hp = Math.max(state.guarded ? maxHp * .1 : 0, state.hp - dmg)
       out.hurt++
       if (state.hp <= 0) {
-        // 打不过自动回退一关挂机攒收益，清掉回退关自动再冲
-        if (state.stage > 1) {
-          state.stage -= 1
-          state.stageDmg = 0
-          state.hp = maxHp
-          state.guarded = false
-          state.pozhang = 0
-          state.monAtkTimer = 0
-          out.retreated = true
-        } else {
-          state.hp = 0
-          state.reviveTimer = T.reviveSeconds
-          state.guarded = true
-        }
+        state.hp = 0
+        state.reviveTimer = T.reviveSeconds
+        state.guarded = true
         // 每关只补偿一次调息时间，沿用本档挂机产出。
         out.relief = F.rewardFor(state, T.reviveSeconds).mats
         state.materials += out.relief
@@ -5545,10 +5519,18 @@ function tick (state, dt, rng, effects) {
   }
 
   if (state.pozhang >= T.pozhangEvery) Events.first(state, 'stuck')
-  // 装备不再掉落：挂机直接产灵材
-  const matGain = F.rewardFor(state, dt).mats
-  state.materials += matGain
-  state.stats.totalMats += matGain
+  const refined = state.pozhang >= 60
+  state.dropTimer = (state.dropTimer || 0) + dt * F.dropSpeed(state) / (refined ? 6 : 1) * (effects ? effects.dropMul : 1)
+  const eqInterval = T.equip.dropInterval
+  let dg = 0
+  while (state.dropTimer >= eqInterval && dg++ < 20) {
+    state.dropTimer -= eqInterval
+    const item = L.rollDrop(state, F.highestReached(state), rng, refined ? 3 : 0)
+    const applied = L.applyDrop(state, item)
+    applied.timer = true
+    out.drops.push(applied)
+    Events.first(state, 'equip')
+  }
 
   return out
 }
@@ -7087,6 +7069,7 @@ class App {
         actions.push(ChoiceUI.button('追加基础收益 · 视频广告 / 翻倍券', () => ChoiceUI.extra(self,r)))
       } else lines.push({ text: r.claimed ? (r.claimed === 'coupon' ? '翻倍券' : '视频') + '已追加基础收益' : '离线满 5 分钟可追加', size: 11 })
     }
+    actions.push(ChoiceUI.button('下次计划 · ' + X.plans[g.state ? g.state.plan : r.plan][0], () => ChoiceUI.plans(self, () => self.showOfflineModal())))
     this.openModal({
       title: '闭关归来',
       accent: C.COLOR.gold,
@@ -9943,7 +9926,6 @@ function draw (app) {
     const side=snap(w)
     A.icon(ctx,k,i,snap(x-side/2)+side/2,snap(y-side/2)+side/2,side,dim?.42:1)
   }
-  ctx.fillStyle='rgba(4,12,24,0.22)';ctx.fillRect(0,arenaTop,W,arenaBottom-arenaTop)
   ctx.save()
   ctx.beginPath();ctx.rect(0,arenaTop,W,arenaBottom-arenaTop);ctx.clip()
   if(!dead)ascent.aura(app,hx,py,size,hitGlow,kick)
@@ -9962,7 +9944,7 @@ function draw (app) {
   }
   drawFx(app,ex,ey,ew*.29,hx-22*s,py-14*s,size*.45)
   ctx.restore()
-  ascent.paint(app,titles,titleTop+Math.sin(app.time*3.2)*4*s)
+  ascent.paint(app,titles,titleTop)
   A.mist(ctx,0,arenaBottom-8*s,W,sky-arenaBottom+8*s,'rgba(5,19,32,0)','#06192b')
   ctx.fillStyle='#06192b';ctx.fillRect(0,sky,W,bottom-sky)
   if(!compact){
@@ -10032,7 +10014,8 @@ function draw (app) {
   const target = nextU ? '距解锁'+nextU.short+'还差 '+(nextU.req-F.highestReached(st))+' 关' :
     '距下一境界还差 '+fmt.num(Math.max(0,F.expReq(st)-st.exp))+' 修为'
   const canSwap = rec && !rec.keep && rec.ids.length > 0
-  txt(rec ? rec.hint : target,W-bx-(canSwap?8*s:0),foot+55*s,11,rec?gold:soft,'right',W-210*s)
+  txt(canSwap ? '克制换阵 ›' : rec ? rec.hint : target,W-bx-(canSwap?8*s:0),foot+55*s,11,rec?gold:soft,'right',W-210*s)
+  if (canSwap) app.ui.add({id:'counter',x:bx+176*s,y:foot+41*s,w:W-210*s,h:27*s,onTap:()=>require('../choices').applyTeam(app,rec)})
   const n=compact?1:2
   if(!log.length)txt('下件装备还需 '+g.dropRemain.toFixed(1)+' 秒 · 下一里程碑 '+g.nextMilestone+' 关',bx,foot+74*s,11,soft,'left')
   log.slice(0,n).forEach((e,i)=>{ctx.save();if(!i)ctx.globalAlpha=.35+.65*g.logAnim;txt(e.text,bx+(1-g.logAnim)*8*s,foot+(74+i*18)*s,11.4,i?soft:white,'left',W-bx*2);ctx.restore()})
@@ -10491,47 +10474,165 @@ function reroll(app,slot){
 }
 
 function draw (app) {
-  const ctx = app.ctx, L = app.L, s = L.scale, g = app.game, st = g.state
-  const pad = 16 * s, w = L.W - pad * 2, top = L.bodyTop, bottom = L.bodyBottom
-  if (!app.equipSel) app.equipSel = C.TUNING.equip.slots[0].id
-  D.text(ctx, '装 备', pad, top + 14 * s, { size: 17 * s, serif:true, color: C.COLOR.gold, weight: 'bold' })
-  D.text(ctx, '强化上限 Lv.' + F.slotMaxLv(st), pad + w, top + 14 * s, { size: 10 * s, color: C.COLOR.gold, align: 'right', weight: 'bold' })
-  const slots = C.TUNING.equip.slots
-  const gap = 10 * s, cw = (w - gap * 2) / 3, ch = Math.min(150 * s, (bottom - top - 120 * s) / 2)
-  slots.forEach((slot, i) => {
-    const cx = pad + (i % 3) * (cw + gap), cy = top + 36 * s + Math.floor(i / 3) * (ch + gap)
-    const it = st.equip[slot.id], q = it ? C.qualityById(it.q) : null
-    const lv = F.slotLv(st, slot.id)
-    A.mist(ctx, cx, cy, cw, ch, '#12283e', '#0b2032')
-    if (app.equipSel === slot.id) D.strokeRR(ctx, cx, cy, cw, ch, 10*s, C.COLOR.gold, 1.8*s)
-    else D.strokeRR(ctx, cx, cy, cw, ch, 10*s, q ? q.color : '#345162', s)
-    A.icon(ctx, 'gear', i, cx + cw/2, cy + ch*0.34, Math.min(cw, ch) * 0.62)
-    D.text(ctx, slot.name, cx + cw/2, cy + ch*0.68, { size: 13*s, color: C.COLOR.text, align:'center', weight:'bold' })
-    D.text(ctx, (q ? q.name : '未获得') + ' · Lv.' + lv, cx + cw/2, cy + ch*0.82, { size: 10.5*s, color: q ? q.color : C.COLOR.dim, align:'center' })
-    const eff = F.slotStats(st, slot.id)
-    D.text(ctx, '攻+' + fmt.num(eff.atk), cx + cw/2, cy + ch*0.93, { size: 10*s, color:'#c2d4e1', align:'center' })
-    app.ui.add({ id: 'eq-' + slot.id, x: cx, y: cy, w: cw, h: ch, onTap: () => { app.equipSel = slot.id; return true } })
+  const ctx = app.ctx
+  const L = app.L
+  const s = L.scale
+  const g = app.game
+  const st = g.state
+  const pad = 16 * s
+  const w = L.W - pad * 2
+  const top = L.bodyTop
+  const bottom = L.bodyBottom
+  const scroll = app.scroll.equip || 0
+  if (app.equipMode !== 'enchant') app.equipMode = 'up'
+  const mode = app.equipMode
+
+  D.text(ctx, '装 备', pad, top + 14 * s, { size: 17 * s, serif:true,color: C.COLOR.gold, weight: 'bold' })
+  D.text(ctx, '强化上限 Lv.' + F.slotMaxLv(st), pad + w-99*s, top + 14 * s, { maxWidth:w-162*s,
+    size: 10 * s, color: C.COLOR.gold, align: 'right', weight: 'bold'
   })
-  const selId = app.equipSel
-  const selSlot = slots.find(v => v.id === selId), selIt = st.equip[selId]
-  const barY = bottom - 52 * s
-  ctx.fillStyle = 'rgba(6,25,43,0.96)'; ctx.fillRect(0, barY - 6*s, L.W, 58*s)
-  const bw2 = (w - 16*s) / 3
-  const uC = F.upgradeCost(st, selId)
-  const pC = selIt ? Math.ceil(F.rewardFor(st, 300 * ((selIt.q || 0) + 1)).mats) : 0
-  const btns = [
-    { id:'eq-up', label:'强化×10', sub:fmt.num(uC)+' 灵石', can:st.stones>=uC, fn:()=>{const r=g.upgradeEquip(selId);app.toast(r.ok?selSlot.name+' Lv.'+r.lv:r.reason)} },
-    { id:'eq-promote', label:'升品', sub:fmt.num(pC)+' 灵材', can:st.materials>=pC, fn:()=>{const r=g.promoteEquip(selId);app.toast(r.ok?selSlot.name+' 升至 '+C.TUNING.equip.qualities[r.q].name:r.reason)} },
-    { id:'eq-all', label:'一键强化', sub:'全部部位', can:true, fn:()=>require('../choices').training(app,1,1) }
+  D.text(ctx, mode==='up'?'40关后旧装成长 · 换装保留强化':'只填空位', pad, top + 32 * s, {
+    size: 10.5 * s, color: C.COLOR.dim, maxWidth: w - 96 * s
+  })
+  // 一键强化 / 一键附魔（按当前模式）：一次点完能点的，按预算升满
+  const ocLabel = mode === 'up' ? '一键强化' : '补齐空位'
+  A.plate(ctx, pad + w - 88 * s, top + 5 * s, 88 * s, 31 * s, s, 'navy', app.ui.pressed === 'equip-oneclick')
+  D.text(ctx, ocLabel, pad + w - 44 * s, top + 20 * s, { size: 12 * s, color: C.COLOR.gold, align: 'center', weight: 'bold' })
+  app.ui.add({
+    id: 'equip-oneclick', x: pad + w - 92 * s, y: top + s, w: 96 * s, h: 38 * s,
+    onTap: function () {
+      if(mode==='enchant'){
+        const ids=C.TUNING.equip.slots.map(v=>v.id).filter(id=>st.equip[id]&&!st.equipAffix[id])
+        if(!ids.length)return app.toast('没有待附魔的空位')
+        const cost=ids.reduce((v,id)=>v+F.enchantCost(st,id),0)
+        app.openModal({title:'补齐空位',lines:[
+          {text:ids.length+' 个空位  ·  合计 '+fmt.num(cost)+' 灵石',color:C.COLOR.gold,size:15},
+          {text:'已有词条全部保留。灵石不足时只补可支付的部位。',size:11}
+        ],buttons:[{label:'确认附魔',color:C.COLOR.gold,onTap:()=>{
+          const r=g.oneClickEquip('enchant',ids.length,cost)
+          app.closeModal();app.toast(r.ok?'已填入 '+r.count+' 条属性':r.reason)
+        }},{label:'取消',color:'#22252b',onTap:()=>app.closeModal()}]})
+        return
+      }
+      require('../choices').training(app, 1, 1)
+    }
+  })
+
+  // ---- 模式切换：强化 / 附魔 ----
+  const modeY = top + 44 * s
+  const modeH = 30 * s
+  const modeW = 92 * s
+  const modes = [
+    { id: 'up', label: '强 化', hint: '消耗灵石 · 攻击/生命 +5% / 级' },
+    { id: 'enchant', label: '附 魔', hint: '消耗灵石 · 随机词条' }
   ]
-  btns.forEach((b,i)=>{
-    const bx2 = pad + i*(bw2+8*s)
-    A.plate(ctx,bx2,barY,bw2,44*s,s,b.can?'gold':'navy',app.ui.pressed===b.id)
-    D.text(ctx,b.label,bx2+bw2/2,barY+17*s,{size:13*s,color:b.can?'#1a1508':C.COLOR.sub,align:'center',weight:'bold'})
-    D.text(ctx,b.sub,bx2+bw2/2,barY+34*s,{size:10*s,color:b.can?'#5a4a20':C.COLOR.dim,align:'center'})
-    app.ui.add({id:b.id,x:bx2,y:barY,w:bw2,h:44*s,onTap:b.fn})
+  for (let i = 0; i < modes.length; i++) {
+    const m = modes[i]
+    const mx = pad + i * (modeW + 8 * s)
+    const on = mode === m.id
+    A.plate(ctx,mx,modeY,modeW,modeH,s,on?'gold':'navy',app.ui.pressed==='equip-mode-'+m.id)
+    D.text(ctx, m.label, mx + modeW / 2, modeY + modeH / 2 + 1 * s, {
+      size: 12 * s, color: on ? '#1a1508' : C.COLOR.sub, align: 'center', weight: 'bold'
+    })
+    const mid = m.id
+    app.ui.add({
+      id: 'equip-mode-' + mid,
+      x: mx, y: modeY - 5 * s, w: modeW, h: modeH + 10 * s,
+      onTap: function () { app.equipMode = mid }
+    })
+  }
+  D.text(ctx, mode === 'up' ? '每级攻击与生命 +5%' : '重铸可选新旧词条', pad + w, modeY + modeH / 2, {
+    size: 10.5 * s, color: C.COLOR.dim, align: 'right'
   })
-  app.contentH = bottom - top
+
+  // ---- 装备卡片（固定顶部模式条，卡片在下方滚动） ----
+  const clipTop = top + 80 * s
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, clipTop, L.W, bottom - clipTop)
+  ctx.clip()
+  let y = top + 84 * s - scroll
+  const cardH = 78 * s
+  const gap = 9 * s
+  const slots = C.TUNING.equip.slots
+
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i]
+    const it = st.equip[slot.id]
+    const cy = y + i * (cardH + gap)
+    if (cy + cardH < top - 30 * s) continue
+    if (cy > bottom) break
+
+    const has = !!it
+    const q = has ? C.qualityById(it.q) : null
+    const lv = F.slotLv(st, slot.id)
+    const maxLv = F.slotMaxLv(st)
+    const aff = F.slotAffix(st, slot.id)
+    const uCost = F.upgradeCost(st, slot.id)
+    const eCost = F.enchantCost(st, slot.id)
+    const uCan = lv < maxLv && st.stones >= uCost
+    const eCan = st.stones >= eCost
+
+    A.row(app,cy,cardH,'gear',i,'eq-'+slot.id,has?q.color:'#586d80',has?1:.32)
+    const tx=pad+61*s
+    D.text(ctx, slot.name, tx, cy + 18 * s, { size: 12 * s, color: has ? C.COLOR.text : C.COLOR.sub, weight: 'bold' })
+    D.text(ctx, 'Lv.' + lv, tx + 46 * s, cy + 18 * s, {
+      size: 10.5 * s, color: lv >= maxLv ? C.COLOR.gold : C.COLOR.dim
+    })
+    if (!has) {
+      D.text(ctx, '未获得', tx, cy + 42 * s, { size: 10 * s, color: C.COLOR.dim })
+      const rTop0 = Math.max(cy, clipTop)
+      const rH0 = Math.min(bottom, cy + cardH) - rTop0
+      if (rH0 > 6) {
+        app.ui.add({
+          id: 'eq-' + slot.id, x: pad, y: rTop0, w: w, h: rH0,
+          onTap: function () { app.toast('该部位还没有装备，挂机等掉落') }
+        })
+      }
+      continue
+    }
+    D.text(ctx, q.name, tx, cy + 38 * s, { size: 10 * s, color: q.color, weight: 'bold' })
+    const effective = F.slotStats(st, slot.id)
+    D.text(ctx, '攻 +' + fmt.num(effective.atk) + ' · 血 +' + fmt.num(effective.hp), tx + 38 * s, cy + 38 * s, {
+      size: 10 * s,maxWidth:w-190*s,color:'#c2d4e1'
+    })
+    if (aff) {
+      D.text(ctx, '词条  ' + affixText(aff), tx, cy + 58 * s, { size: 10.5 * s, color: '#c9aff5' })
+    } else if (mode !== 'up') {
+      D.text(ctx, '无词条', tx, cy + 58 * s, { size: 10.5 * s, color: C.COLOR.dim })
+    }
+
+    const up=mode==='up',full=up&&lv>=maxLv
+    const pending=st.pendingEnchant[slot.id]
+    A.action(app,cy+cardH/2,'eq-'+slot.id,full?'已满级':up?'强化':pending?'选词条':aff?'重铸':'附魔',full?'':(!up&&pending)?'已付费':fmt.num(up?uCost:eCost)+' 灵石',up?uCan:!!pending||eCan)
+    const sid = slot.id
+    const sname = slot.name
+    const regTop = Math.max(cy, clipTop)
+    const regH = Math.min(bottom, cy + cardH) - regTop
+    if (regH > 6) {
+      app.ui.add({
+        id: 'eq-' + sid,
+        x: pad + w - 86 * s, y: regTop, w: 86 * s, h: regH,
+        repeat: up,
+        onTap: function () {
+          if (app.equipMode === 'enchant') {
+            if(st.equipAffix[sid]){reroll(app,slot);return false}
+            const r = g.enchantEquip(sid)
+            if (r.ok) { app.toast(sname + ' 附魔：' + affixText(r.affix)); return true }
+            app.toast(r.reason || '灵石不足')
+            return false
+          }
+          const r = g.upgradeEquip(sid)
+          if (r.ok) { app.toast(sname + ' 强化至 Lv.' + r.lv); return true }
+          app.toast(r.reason || '灵石不足')
+          return false
+        }
+      })
+    }
+  }
+  ctx.restore()
+
+  app.contentH = 84 * s + slots.length * (cardH + gap) + 48 * s
 }
 
 module.exports = { draw }
@@ -10686,9 +10787,12 @@ function draw (app) {
   const maxStar = C.TUNING.pets.maxStar
   const allMaxed = list.length >= C.TUNING.pets.pool.length && list.every(function (p) { return p.star >= maxStar })
 
-  D.text(ctx, '已收集 ' + list.length + ' / ' + C.TUNING.pets.pool.length + ' · 出战 ' + activeN + ' / ' + C.TUNING.pets.activeSlots + (g.tickets > 0 ? ' · 券×' + g.tickets : ''), pad, top + 14 * s, {
-    size: 10.5 * s, color: C.COLOR.sub, align: 'left'
+  D.text(ctx, '已收集 ' + list.length + ' / ' + C.TUNING.pets.pool.length + ' · 出战 ' + activeN + ' / ' + C.TUNING.pets.activeSlots + (g.tickets > 0 ? ' · 券×' + g.tickets : ''), pad + w, top + 14 * s, {
+    size: 10.5 * s, color: C.COLOR.sub, align: 'right'
   })
+  A.plate(ctx,pad,top+2*s,86*s,23*s,s,'navy',app.ui.pressed==='teams')
+  app.ui.add({id:'teams',x:pad,y:top,w:86*s,h:27*s,onTap:()=>require('../choices').teams(app)})
+  D.text(ctx, '出战方案 ›', pad+43*s, top + 13.5 * s, { size: 12 * s, align:'center', serif:true,color: C.COLOR.gold, weight: 'bold' })
   const trainLv=st.petTrain||0
   const rate=(st.petsActive||[]).reduce((sum,id)=>sum+1/F.petInterval(st,id),0)
   A.label(ctx,pad,top+35*s,'协战秒伤  '+fmt.num(F.petDps(st)),12*s,'#92ece1',w*.55,'left',true)
@@ -10818,7 +10922,7 @@ function draw (app) {
 
 module.exports = { draw }
 
-    }, {"../atelier":"js/ui/atelier.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/pets":"js/core/pets.js","../../core/choices":"js/core/choices.js","../choices":"js/ui/choices.js"}],
+    }, {"../atelier":"js/ui/atelier.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/pets":"js/core/pets.js","../choices":"js/ui/choices.js","../../core/choices":"js/core/choices.js"}],
     "js/ui/scenes/artifacts.js": [function (module, exports, require) {
 const A=require('../atelier')
 /**
@@ -11129,14 +11233,18 @@ function draw (app) {
   const plan = require('../../core/choices').plans[g.state.plan]
   const last = g.state.settlement
   y = adSlot(y, {
-    id: 'offline-plan', title: '离线修炼',
+    id: 'offline-plan', title: '离线计划 · ' + plan[0],
     state: '追加视频剩余 ' + oleft + '/' + omax,
     desc: plan[1] + ' · 满 ' + omin + ' 分钟可追加' + (g.state.doubleCoupons ? ' · 翻倍券 ×' + g.state.doubleCoupons : ''),
-    ready: !!last, label: last ? '查看最近战报' : '暂无战报',
+    ready: true, label: last ? '更改计划 / 最近战报' : '更改计划',
     onTap: () => {
       const choices = require('../choices')
-      if (!last) return
-      g.offlineResult = last; app.showOfflineModal()
+      const choices = require('../choices')
+      if (!last) return choices.plans(app)
+      app.openModal({title:'离线修炼', lines:[{text:'最近战报 · ' + (last.claimed ? '已追加' : '可选择追加')}],
+        buttons:[choices.button('免费更改计划', () => choices.plans(app)),
+          choices.button('查看最近战报', () => { g.offlineResult = last; app.showOfflineModal() }),
+          choices.button('返回', () => app.closeModal())]})
     }
   })
   app.contentH = y - top + 14 * s
