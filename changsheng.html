@@ -10037,10 +10037,6 @@ function draw (app) {
       }})
     })
   }
-  const jy=g.jianyi,can=jy>=100&&!dead
-  txt('剑意   '+Math.floor(jy)+' / 100',bx,foot+14*s,12,gold,'left')
-  bar(bx,foot+27*s,W-157*s,jy/100,['#b76537','#f7d89d'])
-  app.ui.button({id:'ult',x:W-121*s,y:foot+4*s,w:105*s,h:32*s,label:'万剑归宗',color:C.COLOR.gold,disabled:!can,fontSize:13*s,onTap:()=>can?g.ult():app.toast('御剑积累剑意，满 100 可施放')})
   const fy=bottom-61*s,log=g.gainLog||[]
   function shortcut(id,offset,width){
     A.plate(ctx,bx+offset*s,foot+42*s,width,23*s,s,'navy',app.ui.pressed===id)
