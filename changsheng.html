@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.9.8</title>
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.9.9</title>
 <style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:35%;padding:14px 19px;background:transparent;color:#ffd98f;text-shadow:0 1px 4px #000;border-radius:3px;opacity:0;pointer-events:none}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
 <canvas id="game"></canvas><dialog id="ad"><p>网页试玩 · 模拟激励视频</p><button onclick="done(false)">提前关闭</button><button onclick="done(true)">模拟看完</button></dialog>
 <script>
@@ -522,7 +522,7 @@ function select (main, backup) {
   if (source && source.economy !== d.economy && (source.economy || d.economy)) {
     const units = require('../core/units')
     const target = Math.max(source.economy || 0, d.economy || 0)
-    if (target === 396 || target === 397 || target === 398) {
+    if (target === 396 || target === 397 || target === 398 || target === 399) {
       if (source.economy !== target) {
         source = {...source}
         units.migrate(source, source.economy, target)
@@ -1118,7 +1118,7 @@ module.exports = {
     }, {"../config/gameConfig":"js/config/gameConfig.js","../core/receipt":"js/core/receipt.js","../core/quests":"js/core/quests.js","../core/units":"js/core/units.js","../core/state":"js/core/state.js","../config/cloudConfig":"js/config/cloudConfig.js"}],
     "js/config/gameConfig.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.9.8 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
+ * 长生挂机 v3.9.9 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
  * 属性：攻击/生命/暴击/暴伤/攻速
  * 成长：历练(人物等级·固定) / 装备(基础+部位强化%) / 功法(修为·百分比) / 法宝(灵材·被动与主动技) / 灵脉(灵材·攻血与历练减免) / 灵宠(百分比+出战技)
  */
@@ -2603,9 +2603,10 @@ const extra = {
 }
 const current = {}
 for (const key of Object.keys(legacy)) current[key] = x => legacy[key](x) * extra[key](x)
+const hp399 = (n = 1) => 1.3 * Math.exp(.001 * Math.min(600, n - 1))
 // 相对 397 的关卡总血量倍率。各段连续，600 关后沿用原有斜率。
 function hpGrowth (n = 1) {
-  return Math.exp(.17 * Math.min(99, n - 1) +
+  return hp399(n) * Math.exp(.17 * Math.min(99, n - 1) +
     .014 * Math.min(100, Math.max(0, n - 100)) +
     .003 * Math.min(100, Math.max(0, n - 200)) -
     .038 * Math.min(150, Math.max(0, n - 300)) -
@@ -2620,7 +2621,8 @@ const attack = n => current.attack(n) * combatUnit(n)
 const life = n => current.life(n) * Math.pow(combatUnit(n), .82)
 const enemy = current.enemy
 // 角色攻击与怪物血量的成长速度不同，命中时换算一次。
-const hpDisplay = n => 1 + Math.min(3, Math.max(0, n - 20) / 30)
+const hpDisplay = n => hp399(n) * display398(n)
+const display398 = n => 1 + Math.min(3, Math.max(0, n - 20) / 30)
 const hit = n => attack(n) / enemy(n) * (hpDisplay(n) / hpGrowth(n))
 function ceil (value, unit) {
   return value >= 2**52 / unit ? value : Math.ceil(value * unit) / unit
@@ -2662,8 +2664,10 @@ function trialTier (tr) {
   const diff = require('../config/gameConfig').TUNING.trial.diffs.find(d => d.id === tr.diffId)
   return diff ? diff.tier : 1
 }
-function migrate (s, from = s.economy || 0, target = 398) {
+function migrate (s, from = s.economy || 0, target = 399) {
   if (from === target) return
+  if (target >= 399 && from < 399 && s.stageDmg > 0) s.stageDmg *= hp399(s.stage)
+  if (from >= 398) return
   const oldUnits = target === 396 ? legacy : from === 396 ? extra : current
   // 与原始存档分离，重复读同一个旧档也只折算一次。
   for (const key of ['stats','settlement','equip','dropQueue','pendingTrial']) {
@@ -2684,7 +2688,7 @@ function migrate (s, from = s.economy || 0, target = 398) {
   compensate(s)
   compensate(s.settlement)
   for (const row of Object.values((s.settlement && s.settlement.ledger) || {})) compensate(row)
-  if (s.stageDmg > 0) s.stageDmg *= hpDisplay(s.stage)
+  if (s.stageDmg > 0) s.stageDmg *= display398(s.stage)
   const unit = life(s.stage) / current.life(s.stage)
   if (s.hp > 0) s.hp /= unit
   const tr = s.pendingTrial
@@ -2913,7 +2917,7 @@ function createState (now) {
   now = now || Date.now()
   return {
     v: 5,
-    economy: 398,
+    economy: 399,
     saveVersion: 1,
     pendingTrial: null,
     firstEvents: {},
@@ -3027,8 +3031,8 @@ function migrate (raw) {
   }
   s.levelCurve = 2
   const F = require('./formula')
-  if (raw.economy !== 398) require('./units').migrate(s, raw.economy || 0)
-  s.economy = 398
+  if (raw.economy !== 399) require('./units').migrate(s, raw.economy || 0)
+  s.economy = 399
   s.stageDmg = Math.min(F.stageHp(s.stage), Math.max(0, Number(s.stageDmg) || 0))
   s.autoClock = Number.isFinite(s.autoClock) ? Math.max(0, Math.min(C.TUNING.autoSlashCd, s.autoClock)) : 0
   if (!s.trialCleared || typeof s.trialCleared !== 'object') s.trialCleared = {}
@@ -3473,7 +3477,7 @@ module.exports = { forecast, stageArmor, diagnosis, diagnose, plans, focus, slot
     "js/game/game.js": [function (module, exports, require) {
 const U = require('../core/units')
 /**
- * 长生挂机 v3.9.8 主控制器
+ * 长生挂机 v3.9.9 主控制器
  * 挂机：攻速自动攻击 + 怪物反击 + 计时掉装备 + 每秒灵石/灵材/修为/历练
  * 新增：灵宠出战自动技、法宝主动技、系统解锁、收益记录
  */
@@ -3565,7 +3569,7 @@ class Game {
     this.state.lastSeen = Math.max(this.state.lastSeen, now)
     this.now = now
     X.visit(this.state, Q.ensure(this.state, now).date)
-    if (reward || slot.recovered || !raw || raw.economy !== 398 || raw.v < this.state.v) {
+    if (reward || slot.recovered || !raw || raw.economy !== 399 || raw.v < this.state.v) {
       if (this.save() && slot.recovered) sdk.toast(this.state.conflictLost ? '已修复，冲突原文未完整留存' : '已修复存档')
     }
 
@@ -5500,23 +5504,21 @@ function copyInto (out, r) {
 }
 
 /** 对当前关卡造成 dmg 伤害，处理击杀、奖励、掉落、里程碑 */
-function dealDamage (state, dmg, rng) {
+function dealDamage (state, dmg, rng, elapsed = state.pozhang || 0) {
   rng = rng || Math.random
   const out = { kills: 0, expGain: 0, drops: [], milestones: [], stageRewards: [], awakenings: [], layersUp: 0, overlord: null, fly: null }
   // 本关首次重伤前，连续作战每 10 秒增伤 5%，最多 50%。
-  let left = F.bounded(dmg * F.endurance(state))
-  let guard = 0
-  while (left > 0 && guard++ < 300) {
-    const hp = F.stageHp(state.stage)
-    const remain = Math.max(0, hp - (state.stageDmg || 0))
-    const armMul = X.stageArmor(state) * U.hit(state.stage)
-    const eff = left * armMul
-    if (eff < remain) {
-      state.stageDmg = (state.stageDmg || 0) + eff
-      left = 0
-      break
-    }
-    left -= remain / armMul
+  // 久战后提高伤害，抵消长线积累的额外等待。
+  const siege = state.pozhang >= 60 ? 1.2 + .0004 * Math.min(600, state.stage) : 1
+  const damage = F.bounded(dmg * F.endurance(state) * siege)
+  const hp = F.stageHp(state.stage)
+  const dealt = state.stageDmg || 0
+  // 所有攻击共用本关进度。开场允许主动技立即命中，溢出不波及下一关。
+  const budget = elapsed >= 11 ? hp : Math.max(0, hp * (1 + elapsed) / 12 - dealt)
+  const eff = Math.min(damage * X.stageArmor(state) * U.hit(state.stage), hp * .2, budget)
+  if (eff < hp - dealt || damage <= 0) {
+    state.stageDmg = dealt + eff
+  } else {
     state.stageDmg = 0
     const cleared = state.stage
     const firstClear = cleared > F.highestCleared(state)
@@ -5524,7 +5526,6 @@ function dealDamage (state, dmg, rng) {
     state.stage = cleared + 1
     if (state.stage > (state.bestStage || 1)) state.bestStage = state.stage
     U.rebase(state, previous / U.cash(state), 1, out)
-    left *= U.attack(cleared) / U.attack(state.stage)
     state.pozhang = 0
     state.guarded = false
     state.monAtkTimer = 0
@@ -5607,7 +5608,7 @@ function applyRegen (state, dt) {
   const aff = C.bossAffix(state.stage)
   if (!aff || aff.id !== 'regen') return
   const heal = U.hit(state.stage) * F.dps(state) * (C.flyCycle(state.stage) > 0 ? 0.50 : 0.35) * dt * (X.counter(state, 'fox') ? 0.5 : 1)
-  state.stageDmg = Math.max(0, (state.stageDmg || 0) - heal)
+  state.stageDmg = Math.max(0, (state.stageDmg || 0) - Math.min(heal, F.stageHp(state.stage) * .03 * dt))
 }
 
 /** 每帧战斗 */
@@ -5641,7 +5642,7 @@ function tick (state, dt, rng, effects) {
     }
     if (attacks > 0) {
       const critExp = 1 + F.critRate(state) * (F.critDmg(state) - 1)
-      const r = dealDamage(state, F.atk(state) * attacks * critExp * (effects ? effects.damageMul : 1), rng)
+      const r = dealDamage(state, F.atk(state) * attacks * critExp * (effects ? effects.damageMul : 1), rng, (state.pozhang || 0) + dt)
       copyInto(out, r)
     }
 
@@ -7855,7 +7856,7 @@ class App {
     this.ui.add({id:'settings-body',x:px,y:py,w:pw,h:totalH,onTap:()=>{}})
     Hnr.seal(ctx,3,px+pad+10*s,py+31*s,32*s)
     D.text(ctx, '设 置', px + pad + 30 * s, py + 31 * s, { size: 18 * s, color: C.COLOR.text, weight: 'bold' })
-    D.text(ctx, 'v3.9.8', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
+    D.text(ctx, 'v3.9.9', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
 
     const xr = 13 * s
     const xcx = px + pw - pad - xr
