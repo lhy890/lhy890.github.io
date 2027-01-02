@@ -10519,16 +10519,8 @@ function draw (app) {
     id: 'equip-oneclick', x: pad + w - 92 * s, y: top + s, w: 96 * s, h: 38 * s,
     onTap: function () {
       if(mode==='enchant'){
-        const ids=C.TUNING.equip.slots.map(v=>v.id).filter(id=>st.equip[id]&&!st.equipAffix[id])
-        if(!ids.length)return app.toast('没有待附魔的空位')
-        const cost=ids.reduce((v,id)=>v+F.enchantCost(st,id),0)
-        app.openModal({title:'补齐空位',lines:[
-          {text:ids.length+' 个空位  ·  合计 '+fmt.num(cost)+' 灵石',color:C.COLOR.gold,size:15},
-          {text:'已有词条全部保留。灵石不足时只补可支付的部位。',size:11}
-        ],buttons:[{label:'确认附魔',color:C.COLOR.gold,onTap:()=>{
-          const r=g.oneClickEquip('enchant',ids.length,cost)
-          app.closeModal();app.toast(r.ok?'已填入 '+r.count+' 条属性':r.reason)
-        }},{label:'取消',color:'#22252b',onTap:()=>app.closeModal()}]})
+        let n=0; for (const v of C.TUNING.equip.slots) { if (g.promoteEquip(v.id).ok) n++ }
+        app.toast(n ? '已升品 ' + n + ' 件' : '灵材不足')
         return
       }
       require('../choices').training(app, 1, 1)
