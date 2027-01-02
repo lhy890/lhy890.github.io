@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.9.5</title>
-<style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:35%;padding:14px 19px;background:#122841;color:#f6e8cd;border-radius:3px;opacity:0;pointer-events:none}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
+<style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:38%;left:50%;transform:translateX(-50%);max-width:88vw;text-align:center;color:#ffe9b8;font-size:15px;text-shadow:0 1px 6px #000,0 0 12px #000;opacity:0;pointer-events:none;transition:opacity .25s}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
 <canvas id="game"></canvas><dialog id="ad"><p>网页试玩 · 模拟激励视频</p><button onclick="done(false)">提前关闭</button><button onclick="done(true)">模拟看完</button></dialog>
 <script>
 window.__SHOT_H=innerHeight
@@ -89,6 +89,8 @@ window.__SHOT_W=Math.min(innerWidth,Math.floor(innerHeight*.59))
     },
     showToast: function (o) {
       var el = toastEl()
+      if (el._last === o.title && Date.now() - (el._at || 0) < 1500) return
+      el._last = o.title; el._at = Date.now()
       el.textContent = o.title
       el.className = 'show'
       clearTimeout(el._t)
@@ -3880,7 +3882,6 @@ class Game {
   applyDraw (skipLog, totals) {
     const r = Pet.draw(this.state, Math.random)
     if (!r.ok) {
-      sdk.toast(r.reason || '精魄不足')
       return r
     }
     r.logs = []
@@ -3930,7 +3931,6 @@ class Game {
         reason: '精魄不足（十连需 ' + fmt.num(plan.cost) + '，当前 ' + fmt.num(state.petEssence || 0) + '，还差 ' + fmt.num(plan.short) + '）挂机每分钟+1',
         plan: plan
       }
-      sdk.toast(r.reason)
       if (cb) cb(r)
       return r
     }
@@ -7641,15 +7641,15 @@ class App {
     const L = this.L
     const s = L.scale
     const alpha = Math.min(1, this.toastLife / 0.4)
-    ctx.font = D.font(13 * s)
-    const w = Math.min(L.W - 40 * s, ctx.measureText(this.toastMsg).width + 34 * s)
-    const h = 34 * s
-    const x = (L.W - w) / 2
-    const y = this.modal ? Math.max(L.menuBottom + 3, L.H*.15) : L.bodyBottom - 70 * s
+    const rise = (1.8 - this.toastLife) * 14 * s
+    const y = (this.modal ? Math.max(L.menuBottom + 20 * s, L.H*.18) : L.bodyBottom - 60 * s) - rise
     ctx.globalAlpha = alpha
-    D.fillRR(ctx, x, y, w, h, h / 2, 'rgba(0,0,0,0.78)')
-    D.strokeRR(ctx, x, y, w, h, h / 2, 'rgba(255,255,255,0.14)', 1)
-    D.text(ctx, this.toastMsg, L.cx, y + h / 2, { size: 13 * s, color: '#fff', align: 'center', maxWidth: w - 20 * s })
+    ctx.save()
+    ctx.shadowColor = 'rgba(0,0,0,0.9)'
+    ctx.shadowBlur = 6 * s
+    ctx.shadowOffsetY = 1 * s
+    D.text(ctx, this.toastMsg, L.cx, y, { size: 14 * s, color: '#ffe9b8', align: 'center', maxWidth: L.W - 48 * s })
+    ctx.restore()
     ctx.globalAlpha = 1
   }
 
