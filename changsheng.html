@@ -10563,6 +10563,7 @@ function draw (app) {
   })
 
   // ---- 装备卡片（固定顶部模式条，卡片在下方滚动） ----
+  if (!app.equipSel) app.equipSel = C.TUNING.equip.slots[0].id
   const clipTop = top + 80 * s
   ctx.save()
   ctx.beginPath()
@@ -10591,6 +10592,7 @@ function draw (app) {
     const eCan = st.materials >= eCost
 
     A.row(app,cy,cardH,'gear',i,'eq-'+slot.id,has?q.color:'#586d80',has?1:.32)
+    if (app.equipSel === slot.id) D.strokeRR(ctx, pad, cy, w, cardH, 10*s, C.COLOR.gold, 1.6*s)
     const tx=pad+61*s
     D.text(ctx, slot.name, tx, cy + 18 * s, { size: 12 * s, color: has ? C.COLOR.text : C.COLOR.sub, weight: 'bold' })
     D.text(ctx, 'Lv.' + lv, tx + 46 * s, cy + 18 * s, {
@@ -10620,7 +10622,6 @@ function draw (app) {
 
     const up=mode==='up',full=up&&lv>=maxLv
     const pending=st.pendingEnchant[slot.id]
-    A.action(app,cy+cardH/2,'eq-'+slot.id,full?'已满级':up?'强化':'升品',full?'':fmt.num(up?uCost:eCost)+(up?' 灵石':' 灵材'),up?uCan:eCan)
     const sid = slot.id
     const sname = slot.name
     const regTop = Math.max(cy, clipTop)
@@ -10628,20 +10629,8 @@ function draw (app) {
     if (regH > 6) {
       app.ui.add({
         id: 'eq-' + sid,
-        x: pad + w - 86 * s, y: regTop, w: 86 * s, h: regH,
-        repeat: up,
-        onTap: function () {
-          if (app.equipMode === 'enchant') {
-            const r = g.promoteEquip(sid)
-            if (r.ok) { app.toast(sname + ' 升至 ' + C.TUNING.equip.qualities[r.q].name); return true }
-            app.toast(r.reason || '灵材不足')
-            return false
-          }
-          const r = g.upgradeEquip(sid)
-          if (r.ok) { app.toast(sname + ' 强化至 Lv.' + r.lv); return true }
-          app.toast(r.reason || '灵石不足')
-          return false
-        }
+        x: pad, y: regTop, w: w, h: regH,
+        onTap: function () { app.equipSel = sid; return true }
       })
     }
   }
