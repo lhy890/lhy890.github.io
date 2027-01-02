@@ -5565,12 +5565,10 @@ function tick (state, dt, rng, effects) {
   }
 
   if (state.pozhang >= T.pozhangEvery) Events.first(state, 'stuck')
-  // 进化晶石：每杀一只怪 1% 概率掉落
-  for (let i = 0; i < out.kills; i++) {
-    if (rng() < 0.01) {
-      state.crystals = (state.crystals || 0) + 1
-      out.crystals = (out.crystals || 0) + 1
-    }
+  // 进化晶石：每秒 1% 概率掉落（每秒收益）
+  if (rng() < 0.01 * dt) {
+    state.crystals = (state.crystals || 0) + 1
+    out.crystals = (out.crystals || 0) + 1
   }
 
   return out
