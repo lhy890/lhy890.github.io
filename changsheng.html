@@ -10161,7 +10161,7 @@ function titles (app, preparing = sdk.rankPreparing()) {
   const me = board && !board.demo && !board.loading && !board.error && board.data && board.data.me
   const rank = !preparing && me && Number.isInteger(me.rank) && RP.titleOf(me.rank)
   const practice = app.game.state.practice.title
-  return [rank,practice && {title:practice,rank:4}].filter(Boolean)
+  return [rank || (practice && {title:practice,rank:4})].filter(Boolean)
 }
 function stage (layer) {
   return [30,90,300,600].filter(n=>layer>=n).length
