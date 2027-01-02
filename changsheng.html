@@ -9940,7 +9940,7 @@ function draw (app) {
   if (stuck && (!app.stuckHint || app.stuckHint.stage!==st.stage || g.now-app.stuckHint.at>=1000)) {
     app.stuckHint = {stage:st.stage,at:g.now,text:require('../../core/choices').diagnose(st)}
   }
-  const tutorial=stuck?app.stuckHint.text+' ›':needTap?'轻触战场追加御剑斩':affix?subtype+' · '+affix.name+'   '+(titles.length?affix.text:'预计 '+etaLabel):boss?'首领现身 · 预计 '+etaLabel:showDbl?'挂机 ×2 · '+dblTxt:advice
+  const tutorial=needTap?'轻触战场追加御剑斩':affix?subtype+' · '+affix.name+'   '+(titles.length?affix.text:'预计 '+etaLabel):boss?'首领现身 · 预计 '+etaLabel:showDbl?'挂机 ×2 · '+dblTxt:advice
   txt(tutorial,M,top+39*s,needTap?12:11.5,needTap?'#ffd98f':(boss?'#ffbf99':(showDbl||(nextU&&!affix)?'#ffd98f':white)),'center',W-20*s)
   ctx.restore()
   const size=Math.max(36*s,Math.min(150*s,(arenaBottom-arenaTop-22*s)/(boss?1.13:1),W*.4))
@@ -9989,8 +9989,7 @@ function draw (app) {
     ctx.fillStyle='#06192b';ctx.fillRect(0,sky-18*s,W,19*s)
     const goal=C.nextMilestone(Math.max(0,st.stage-1))
     const prize=C.milestoneAt(goal)
-    const info=st.stage>=150 ? '目标 · 通关 '+goal+' 关    灵宠券 ×'+prize.tickets+'    灵石折合 '+fmt.time(prize.stoneSec) :
-      '攻速 '+g.speed.toFixed(2)+'/秒      暴击 '+fmt.pct(g.critRate,1)+'      暴伤 '+fmt.pct(g.critDmg)
+    const info='攻速 '+g.speed.toFixed(2)+'/秒      暴击 '+fmt.pct(g.critRate,1)+'      暴伤 '+fmt.pct(g.critDmg)
     txt(info,M,sky-54*s,11,'#e1edef')
   }
   if(g.petsActiveCount){
