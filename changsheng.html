@@ -10911,8 +10911,8 @@ function draw (app) {
   const scroll = app.scroll.pets || 0
 
   const sortMode = st.petSort || 'star'
-  const qOf = id => (C.TUNING.pets.pool.find(v=>v.id===id)||{}).q||0
-  const list = g.petList().slice().sort((a,b)=> sortMode==='quality' ? (qOf(b.id)-qOf(a.id))||(b.star-a.star) : (b.star-a.star)||(qOf(b.id)-qOf(a.id)))
+  const qOf = p => (p.def&&p.def.q)||0
+  const list = g.petList().slice().sort((a,b)=> sortMode==='quality' ? (qOf(b)-qOf(a))||(b.star-a.star) : (b.star-a.star)||(qOf(b)-qOf(a)))
   const activeN = g.petsActiveCount
   const maxStar = C.TUNING.pets.maxStar
   const allMaxed = list.length >= C.TUNING.pets.pool.length && list.every(function (p) { return p.star >= maxStar })
