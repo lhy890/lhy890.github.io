@@ -3708,9 +3708,11 @@ class Game {
   tickAutoSkills () {
     const s = this.state
     if (s.autoSkill === false) return
-    // 万剑归宗：剑意满自动放（不受自动施放解锁门槛限制，手动点可提前放）
-    if (s.hp > 0 && (s.jianyi || 0) >= 100) this.ult()
-    if (!F.autoSlashUnlocked(s)) return
+    if (!F.autoSlashUnlocked(s)) {
+      // 未解锁自动施放时，万剑归宗仍剑意满自动放（手动点可提前放）
+      if (s.hp > 0 && (s.jianyi || 0) >= 100) this.ult()
+      return
+    }
     const hpMax = F.hp(s)
     // 重伤：只自动用镇魂塔救起（不会白交其他技能）
     if (s.hp <= 0) {
@@ -3724,6 +3726,7 @@ class Game {
         : id==='tower' ? s.hp<=hpMax*.65 : id==='mirror' ? s.jianyi<100 : true
       if (ready) this.useArtifact(id)
     }
+    if ((s.jianyi || 0) >= 100) this.ult()
   }
 
   tickCooldowns (dt) {
