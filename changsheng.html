@@ -4667,7 +4667,7 @@ class Game {
     const qs = C.TUNING.equip.qualities
     const q = item.q || 0
     if (q >= qs.length - 1) return { ok: false, reason: '已最高品阶' }
-    const cost = q + 1
+    const cost = 1
     if ((s.crystals || 0) < cost) return { ok: false, reason: '进化晶石不足', cost: cost }
     s.crystals -= cost
     const ratio = qs[q + 1].mul / qs[q].mul
@@ -10640,7 +10640,7 @@ function draw (app) {
 
     const up=mode==='up',full=up&&lv>=maxLv
     const pending=st.pendingEnchant[slot.id]
-    A.action(app,cy+cardH/2,'eq-'+slot.id,full?'已满级':up?'强化×10':'升品',full?'':up?fmt.num(uCost)+' 灵石':'晶石 ×'+((it.q||0)+1),up?uCan:(st.crystals||0)>=((it.q||0)+1))
+    A.action(app,cy+cardH/2,'eq-'+slot.id,full?'已满级':up?'强化×10':'升品',full?'':up?fmt.num(uCost)+' 灵石':'晶石 ×1',up?uCan:(st.crystals||0)>=1)
     const sid = slot.id
     const sname = slot.name
     const regTop = Math.max(cy, clipTop)
