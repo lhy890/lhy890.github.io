@@ -3635,6 +3635,13 @@ class Game {
       this.pushLog(X.diagnose(s))
     }
 
+    // 每秒收益飘字
+    this._gainAcc = (this._gainAcc || 0) + dt
+    if (this._gainAcc >= 1) {
+      this._gainAcc = 0
+      const r = F.rewardFor(s, 1)
+      this.spawnFloat('灵石 +' + fmt.num(r.stones) + ' · 灵材 +' + fmt.num(r.mats), '#ffd98f', 11)
+    }
     // 伤害数字（纯视觉）
     if (s.hp > 0) {
       this._hitAcc += dt
