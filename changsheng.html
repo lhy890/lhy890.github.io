@@ -9928,6 +9928,7 @@ function draw (app) {
     const side=snap(w)
     A.icon(ctx,k,i,snap(x-side/2)+side/2,snap(y-side/2)+side/2,side,dim?.42:1)
   }
+  ctx.fillStyle='rgba(4,12,24,0.22)';ctx.fillRect(0,arenaTop,W,arenaBottom-arenaTop)
   ctx.save()
   ctx.beginPath();ctx.rect(0,arenaTop,W,arenaBottom-arenaTop);ctx.clip()
   if(!dead)ascent.aura(app,hx,py,size,hitGlow,kick)
@@ -9942,11 +9943,11 @@ function draw (app) {
   if(hitGlow){
     const r=1-hitGlow,x=hx+(ex-hx)*Math.min(1,r*2+.3)
     ctx.save();ctx.globalAlpha=hitGlow*.78;ctx.shadowColor='#57ffef';ctx.shadowBlur=4*s
-    ctx.fillStyle='#aafff4';ctx.beginPath();ctx.moveTo(x+48*s,ey-8*s);ctx.lineTo(x,ey+3*s);ctx.lineTo(x-65*s,ey+7*s);ctx.lineTo(x,ey-2*s);ctx.fill();ctx.restore()
+    ctx.fillStyle='#aafff4';ctx.beginPath();ctx.moveTo(x+58*s,ey-13*s);ctx.lineTo(x,ey+4*s);ctx.lineTo(x-80*s,ey+11*s);ctx.lineTo(x,ey-3*s);ctx.fill();ctx.globalAlpha=hitGlow*.5;D.glowDot(ctx,ex,ey,ew*.34,'#b8fff2',.8);ctx.restore()
   }
   drawFx(app,ex,ey,ew*.29,hx-22*s,py-14*s,size*.45)
   ctx.restore()
-  ascent.paint(app,titles,titleTop)
+  ascent.paint(app,titles,titleTop+Math.sin(app.time*3.2)*4*s)
   A.mist(ctx,0,arenaBottom-8*s,W,sky-arenaBottom+8*s,'rgba(5,19,32,0)','#06192b')
   ctx.fillStyle='#06192b';ctx.fillRect(0,sky,W,bottom-sky)
   if(!compact){
