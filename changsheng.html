@@ -3723,6 +3723,8 @@ class Game {
       this.pushLog(X.diagnose(s))
     }
 
+    // 精魄每秒1%掉落
+    if (Math.random() < 0.01 * dt) s.petEssence = (s.petEssence || 0) + 1
     // 伤害数字（纯视觉）
     if (s.hp > 0) {
       this._hitAcc += dt
