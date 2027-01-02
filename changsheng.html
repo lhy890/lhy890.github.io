@@ -10036,16 +10036,7 @@ function draw (app) {
   function shortcut(id,offset,width){
     A.plate(ctx,bx+offset*s,foot+42*s,width,23*s,s,'navy',app.ui.pressed===id)
   }
-  shortcut('week',0,94*s)
-  shortcut('overview',98,74*s)
-  require('../honor').seal(ctx,4,bx+9*s,foot+54*s,19*s)
   const X = require('../../core/choices')
-  const ready = X.goals(st).some(row => row.ready)
-  txt('七日修炼 ›',bx+57*s,foot+54*s,12,gold,'center',72*s,true)
-  if (ready) txt('●',bx+89*s,foot+55*s,9,'#ff6054')
-  app.ui.add({id:'week',x:bx,y:foot+41*s,w:96*s,h:27*s,onTap:()=>require('../choices').week(app)})
-  txt('修炼总览 ›',bx+135*s,foot+54*s,11,ice,'center',70*s,true)
-  app.ui.add({id:'overview',x:bx+98*s,y:foot+41*s,w:76*s,h:27*s,onTap:()=>require('../choices').overview(app)})
   const rec = (affix || stuck) && X.recommend(st,affix && affix.id)
   const target = nextU ? '距解锁'+nextU.short+'还差 '+(nextU.req-F.highestReached(st))+' 关' :
     '距下一境界还差 '+fmt.num(Math.max(0,F.expReq(st)-st.exp))+' 修为'
@@ -10184,7 +10175,7 @@ function drawFx (app, cx, ey, er, px, py, pw) {
 
 module.exports = { draw }
 
-    }, {"../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/realm":"js/core/realm.js","../ascent":"js/ui/ascent.js","../../core/choices":"js/core/choices.js","../atelier":"js/ui/atelier.js","../choices":"js/ui/choices.js","../honor":"js/ui/honor.js"}],
+    }, {"../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/realm":"js/core/realm.js","../ascent":"js/ui/ascent.js","../../core/choices":"js/core/choices.js","../atelier":"js/ui/atelier.js","../choices":"js/ui/choices.js"}],
     "js/ui/ascent.js": [function (module, exports, require) {
 const RP = require('../config/rankProfile')
 const D = require('./draw')
