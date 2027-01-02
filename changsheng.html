@@ -11108,6 +11108,10 @@ function draw (app) {
   const compact = L.bodyH < 450 * s
   require('../honor').seal(ctx,4,pad+13*s,top+13*s,27*s)
   D.text(ctx, '机 缘', pad+32*s, top + 14 * s, { size: 17 * s, serif: true, color: C.COLOR.gold, weight: 'bold' })
+  const nowD = new Date()
+  const pad2 = n => (n < 10 ? '0' : '') + n
+  const clockTxt = nowD.getFullYear() + '-' + pad2(nowD.getMonth() + 1) + '-' + pad2(nowD.getDate()) + ' ' + pad2(nowD.getHours()) + ':' + pad2(nowD.getMinutes()) + ':' + pad2(nowD.getSeconds())
+  D.text(ctx, clockTxt, pad + w, top + 14 * s, { size: 12 * s, color: C.COLOR.sub, align: 'right' })
   const y0 = top + 40 * s
   const gap = (compact ? 13 : 22) * s
   const cardH = Math.max(112*s, Math.min(162*s, (L.bodyH - 54*s - gap*2)/3))
