@@ -10910,14 +10910,17 @@ function draw (app) {
   const bottom = L.bodyBottom
   const scroll = app.scroll.pets || 0
 
-  const list = g.petList().slice().sort((a,b)=>(b.star-a.star)||(b.level-a.level))
+  const sortMode = app.petSort || 'star'
+  const qOf = id => (C.TUNING.pets.pool.find(v=>v.id===id)||{}).q||0
+  const list = g.petList().slice().sort((a,b)=> sortMode==='quality' ? (qOf(b.id)-qOf(a.id))||(b.star-a.star) : (b.star-a.star)||(qOf(b.id)-qOf(a.id)))
   const activeN = g.petsActiveCount
   const maxStar = C.TUNING.pets.maxStar
   const allMaxed = list.length >= C.TUNING.pets.pool.length && list.every(function (p) { return p.star >= maxStar })
 
   A.plate(ctx,pad,top,100*s,28*s,s,'navy',app.ui.pressed==='teams')
   app.ui.add({id:'teams',x:pad,y:top,w:100*s,h:28*s,onTap:()=>require('../choices').teams(app)})
-  D.text(ctx, '出战方案 ›', pad+9*s, top + 14 * s, { size: 14 * s, serif:true,color: C.COLOR.gold, weight: 'bold' })
+  D.text(ctx, '出战方案 ›', pad+9*s, top + 14 * s, { size: 14 * s, color: C.COLOR.gold, weight: 'bold' })
+  app.ui.button({id:'pet-sort',x:pad+106*s,y:top,w:86*s,h:28*s,label:sortMode==='quality'?'品阶排序':'星级排序',fontSize:11*s,onTap:()=>{app.petSort=sortMode==='quality'?'star':'quality'}})
   D.text(ctx, '已收集 ' + list.length + ' / ' + C.TUNING.pets.pool.length + ' · 出战 ' + activeN + ' / ' + C.TUNING.pets.activeSlots + (g.tickets > 0 ? ' · 券×' + g.tickets : ''), pad + w, top + 14 * s, {
     size: 10.5 * s, color: C.COLOR.sub, align: 'right'
   })
