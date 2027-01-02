@@ -10004,10 +10004,10 @@ function draw (app) {
   require('../honor').seal(ctx,4,bx+9*s,foot+54*s,19*s)
   const X = require('../../core/choices')
   const ready = X.goals(st).some(row => row.ready)
-  txt('七日修炼 ›',bx+21*s,foot+55*s,12,gold,'left',76*s,true)
+  txt('七日修炼 ›',bx+57*s,foot+54*s,12,gold,'center',72*s,true)
   if (ready) txt('●',bx+89*s,foot+55*s,9,'#ff6054')
   app.ui.add({id:'week',x:bx,y:foot+41*s,w:96*s,h:27*s,onTap:()=>require('../choices').week(app)})
-  txt('修炼总览 ›',bx+105*s,foot+55*s,11,ice,'left',72*s,true)
+  txt('修炼总览 ›',bx+135*s,foot+54*s,11,ice,'center',70*s,true)
   app.ui.add({id:'overview',x:bx+98*s,y:foot+41*s,w:76*s,h:27*s,onTap:()=>require('../choices').overview(app)})
   const rec = (affix || stuck) && X.recommend(st,affix && affix.id)
   const target = nextU ? '距解锁'+nextU.short+'还差 '+(nextU.req-F.highestReached(st))+' 关' :
