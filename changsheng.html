@@ -3816,7 +3816,7 @@ class Game {
       this.pushLog('重伤 · 本关护心生效 · 灵材 +'+fmt.num(r.relief))
       sdk.vibrate('light')
       this.pushFx({ type: 'down', dur: 0.6 })
-      this.spawnFloat('重伤 · 调息中', '#a8452f', 15, true)
+      this.spawnFloat(r.retreated ? '打不过 · 回退一关挂机攒收益' : '重伤 · 调息中', '#a8452f', 15, true)
     }
   }
 
@@ -5502,9 +5502,20 @@ function tick (state, dt, rng, effects) {
       state.hp = Math.max(state.guarded ? maxHp * .1 : 0, state.hp - dmg)
       out.hurt++
       if (state.hp <= 0) {
-        state.hp = 0
-        state.reviveTimer = T.reviveSeconds
-        state.guarded = true
+        // 打不过自动回退一关挂机攒收益，清掉回退关自动再冲
+        if (state.stage > 1) {
+          state.stage -= 1
+          state.stageDmg = 0
+          state.hp = maxHp
+          state.guarded = false
+          state.pozhang = 0
+          state.monAtkTimer = 0
+          out.retreated = true
+        } else {
+          state.hp = 0
+          state.reviveTimer = T.reviveSeconds
+          state.guarded = true
+        }
         // 每关只补偿一次调息时间，沿用本档挂机产出。
         out.relief = F.rewardFor(state, T.reviveSeconds).mats
         state.materials += out.relief
@@ -7070,7 +7081,6 @@ class App {
         if (extra.length) add(['可追加 ' + extra.join(' · ')], C.COLOR.sub, 11)
         actions.push(ChoiceUI.button('追加基础收益 · 视频广告 / 翻倍券', () => ChoiceUI.extra(self,r)))
       } else lines.push({ text: r.claimed ? (r.claimed === 'coupon' ? '翻倍券' : '视频') + '已追加基础收益' : '离线满 5 分钟可追加', size: 11 })
-      actions.push(ChoiceUI.button('下次计划 · ' + X.plans[g.state ? g.state.plan : r.plan][0], () => ChoiceUI.plans(self, () => self.showOfflineModal())))
     }
     this.openModal({
       title: '闭关归来',
@@ -10791,11 +10801,8 @@ function draw (app) {
   const maxStar = C.TUNING.pets.maxStar
   const allMaxed = list.length >= C.TUNING.pets.pool.length && list.every(function (p) { return p.star >= maxStar })
 
-  A.plate(ctx,pad,top+2*s,86*s,23*s,s,'navy',app.ui.pressed==='teams')
-  app.ui.add({id:'teams',x:pad,y:top,w:86*s,h:27*s,onTap:()=>require('../choices').teams(app)})
-  D.text(ctx, '出战方案 ›', pad+43*s, top + 13.5 * s, { size: 12 * s, align:'center', serif:true,color: C.COLOR.gold, weight: 'bold' })
-  D.text(ctx, '已收集 ' + list.length + ' / ' + C.TUNING.pets.pool.length + ' · 出战 ' + activeN + ' / ' + C.TUNING.pets.activeSlots + (g.tickets > 0 ? ' · 券×' + g.tickets : ''), pad + w, top + 14 * s, {
-    size: 10.5 * s, color: C.COLOR.sub, align: 'right'
+  D.text(ctx, '已收集 ' + list.length + ' / ' + C.TUNING.pets.pool.length + ' · 出战 ' + activeN + ' / ' + C.TUNING.pets.activeSlots + (g.tickets > 0 ? ' · 券×' + g.tickets : ''), pad, top + 14 * s, {
+    size: 10.5 * s, color: C.COLOR.sub, align: 'left'
   })
   const trainLv=st.petTrain||0
   const rate=(st.petsActive||[]).reduce((sum,id)=>sum+1/F.petInterval(st,id),0)
@@ -10926,7 +10933,7 @@ function draw (app) {
 
 module.exports = { draw }
 
-    }, {"../atelier":"js/ui/atelier.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/pets":"js/core/pets.js","../choices":"js/ui/choices.js","../../core/choices":"js/core/choices.js"}],
+    }, {"../atelier":"js/ui/atelier.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/pets":"js/core/pets.js","../../core/choices":"js/core/choices.js","../choices":"js/ui/choices.js"}],
     "js/ui/scenes/artifacts.js": [function (module, exports, require) {
 const A=require('../atelier')
 /**
@@ -11237,17 +11244,14 @@ function draw (app) {
   const plan = require('../../core/choices').plans[g.state.plan]
   const last = g.state.settlement
   y = adSlot(y, {
-    id: 'offline-plan', title: '离线计划 · ' + plan[0],
+    id: 'offline-plan', title: '离线修炼',
     state: '追加视频剩余 ' + oleft + '/' + omax,
     desc: plan[1] + ' · 满 ' + omin + ' 分钟可追加' + (g.state.doubleCoupons ? ' · 翻倍券 ×' + g.state.doubleCoupons : ''),
-    ready: true, label: last ? '更改计划 / 最近战报' : '更改计划',
+    ready: !!last, label: last ? '查看最近战报' : '暂无战报',
     onTap: () => {
       const choices = require('../choices')
-      if (!last) return choices.plans(app)
-      app.openModal({title:'离线修炼', lines:[{text:'最近战报 · ' + (last.claimed ? '已追加' : '可选择追加')}],
-        buttons:[choices.button('免费更改计划', () => choices.plans(app)),
-          choices.button('查看最近战报', () => { g.offlineResult = last; app.showOfflineModal() }),
-          choices.button('返回', () => app.closeModal())]})
+      if (!last) return
+      g.offlineResult = last; app.showOfflineModal()
     }
   })
   app.contentH = y - top + 14 * s
