@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.9.3</title>
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.9.5</title>
 <style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:35%;padding:14px 19px;background:#122841;color:#f6e8cd;border-radius:3px;opacity:0;pointer-events:none}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
 <canvas id="game"></canvas><dialog id="ad"><p>网页试玩 · 模拟激励视频</p><button onclick="done(false)">提前关闭</button><button onclick="done(true)">模拟看完</button></dialog>
 <script>
@@ -185,28 +185,50 @@ function boot () {
   const ctx = cv.getContext('2d')
 
   try { sdk.initCloud() } catch (e) {}
-  const game = new Game().init()
+  const game = new Game().init(true)
   const app = new App(game, cv, ctx, info)
 
   // 离线收益弹窗
   if (typeof wx !== 'undefined' && wx.onWindowResize) {
     wx.onWindowResize(() => app.resize(sdk.getWindowInfo()))
   }
-  if (game.trial) app.showTrialModal()
+  if (!game.job && game.trial) app.showTrialModal()
   else if (game.offlineResult) {
     setTimeout(function () { app.showOfflineModal() }, 260)
   }
 
+  const clock = require('./core/clock')()
   let last = Date.now()
   function loop () {
     const now = Date.now()
-    let dt = (now - last) / 1000
-    last = now
-    if (dt > 0.1) dt = 0.1
-    if (dt < 0) dt = 0
-    game.tick(dt, now)
-    app.frame(dt, now)
     requestAnimationFrame(loop)
+    if (game.hidden) return
+    if (game.clockReset) {
+      last = game.clockReset
+      game.clockReset = 0
+      clock.reset()
+    }
+    if (game.job) {
+      ctx.save()
+      ctx.fillStyle = '#06192b'
+      ctx.fillRect(0,0,cv.width,cv.height)
+      ctx.fillStyle = '#ffde9d'
+      ctx.font = 'bold 17px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText('闭关推演 · '+Math.floor(game.job.progress*100)+'%',app.L.cx,app.L.H/2)
+      ctx.restore()
+      if (!game.job.started) { game.job.started = true; return }
+      if (game.settleFrame()) {
+        last = game.now
+        if (game.trial) app.showTrialModal()
+        else if (game.offlineResult) app.showOfflineModal()
+      }
+      return
+    }
+    const elapsed = Math.max(0,now-last)
+    last = now
+    clock.advance(game,elapsed,now)
+    app.frame(Math.min(.1,elapsed/1000),now)
   }
   last = Date.now()
   requestAnimationFrame(loop)
@@ -224,7 +246,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = instance
 }
 
-    }, {"./platform/sdk":"js/platform/sdk.js","./game/game":"js/game/game.js","./ui/app":"js/ui/app.js"}],
+    }, {"./platform/sdk":"js/platform/sdk.js","./game/game":"js/game/game.js","./ui/app":"js/ui/app.js","./core/clock":"js/core/clock.js"}],
     "js/platform/sdk.js": [function (module, exports, require) {
 /**
  * 微信 API 薄封装。
@@ -1078,7 +1100,7 @@ module.exports = {
     }, {"../config/gameConfig":"js/config/gameConfig.js","../core/receipt":"js/core/receipt.js","../core/quests":"js/core/quests.js","../core/state":"js/core/state.js","../config/cloudConfig":"js/config/cloudConfig.js"}],
     "js/config/gameConfig.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.9.3 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
+ * 长生挂机 v3.9.5 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
  * 属性：攻击/生命/暴击/暴伤/攻速
  * 成长：历练(人物等级·固定) / 装备(基础+部位强化%) / 功法(修为·百分比) / 法宝(灵材·被动与主动技) / 灵脉(灵材·攻血与历练减免) / 灵宠(百分比+出战技)
  */
@@ -1771,7 +1793,7 @@ const inventory = {
   progress: 'stage bestStage layer level levelCurve train skills artifacts vein petsActive',
   rewards: 'levelMile milestones flySeen trialCleared adBonus',
   combat: 'stageDmg autoClock hp reviveTimer atkTimer monAtkTimer petClocks petAtkTimer petAtkIdx artCd jianyi pozhang guarded',
-  preferences: 'plan focus presets autoOfflineTeam autoEquip autoSkill sound',
+  preferences: 'plan focus links presets autoOfflineTeam autoEquip autoSkill sound',
   history: 'stats firstEvents unlockSeen',
   // 由版本准入处理，不能从旧凭证覆盖未来版本。
   version: 'v saveVersion'
@@ -2137,7 +2159,7 @@ function slotLv (state, slot) {
 }
 
 function slotMaxLv (state) {
-  return T.equip.slotLvBase + Math.floor(bestStage(state) / T.equip.slotLvStageStep) * T.equip.slotLvPerStage
+  return 12 * Math.max(0, (state.level || 1) - 600) + T.equip.slotLvBase + Math.floor(bestStage(state) / T.equip.slotLvStageStep) * T.equip.slotLvPerStage
 }
 
 function slotAffix (state, slot) {
@@ -2216,11 +2238,12 @@ function levelHpMul (state) {
   return 1 + (T.levelHpPct || 0) * (level(state) - 1)
 }
 
+const Tac = require('./tactics')
 function atk (state) {
   const flat = T.baseAtk + equipAtk(state) + T.levelAtk * (level(state) - 1)
   const pct = 1 + skillBonus(state, 'atk') + petBonus(state, 'atk') + awakenBonus(state, 'power')
   const mul = artifactMul(state, 'atkMul') * veinMul(state) * (1 + pozhangBonus(state))
-  return bounded(flat * pct * mul * levelMul(state) * layerMul(state))
+  return bounded(flat * pct * mul * levelMul(state) * layerMul(state) * (Tac.linked(state,'sword') ? 1.18 : 1))
 }
 
 function hp (state) {
@@ -2242,7 +2265,8 @@ function critRate (state) {
 }
 
 function critDmg (state) {
-  return T.baseCritDmg +
+  return T.baseCritDmg + (Tac.linked(state,'mirror') ? .65 : 0) +
+    (Tac.active(state,'sword') || Tac.active(state,'jiuwei') ? .5 : 0) +
     skillBonus(state, 'critDmg') +
     affixSum(state, 'critDmg') +
     awakenBonus(state, 'critDmg')
@@ -2507,7 +2531,62 @@ module.exports = {
   autoSlashUnlocked
 }
 
-    }, {"../config/gameConfig":"js/config/gameConfig.js"}],
+// 离线工作副本不接受用户操作。只在成长、换装、推关及破障档位变化时重算。
+const offlineStats = new WeakMap()
+module.exports.cacheOffline = (s,enabled) => {
+  if (enabled) offlineStats.set(s,{})
+  else offlineStats.delete(s)
+}
+for (const name of ['atk','hp','speed','critRate','critDmg','dps','dropSpeed','rewardRates','levelCost','stonePerSec','matPerSec','expPerSec']) {
+  const compute = module.exports[name]
+  module.exports[name] = function (s) {
+    const cache = offlineStats.get(s)
+    if (!cache) return compute(s)
+    const bonus = pozhangBonus(s)
+    if (cache.stage!==s.stage || cache.layer!==s.layer || cache.level!==s.level ||
+        cache.drops!==s.stats.drops || cache.bonus!==bonus) {
+      Object.assign(cache,{stage:s.stage,layer:s.layer,level:s.level,drops:s.stats.drops,bonus,values:{}})
+    }
+    const values = cache.values
+    if (values[name]===undefined) values[name]=compute(s)
+    return values[name]
+  }
+}
+
+    }, {"../config/gameConfig":"js/config/gameConfig.js","./tactics":"js/core/tactics.js"}],
+    "js/core/tactics.js": [function (module, exports, require) {
+// 共鸣只增强已解锁技能。切换不重置冷却。
+function linked (s,id) {
+  return !!(s.links && s.links.includes(id) && s.artifacts[id]>0)
+}
+function full (s) { return s.petsActive && s.petsActive.length===3 }
+function active (s,id) { return full(s) && s.petsActive.includes(id) && s.pets[id]>0 }
+function offense (s,aff) {
+  const armored=aff==='armor'||aff==='overlord'
+  const id=armored?'monkey':aff==='regen'?'fox':null
+  // 同星克制最强，避免低星替补无条件压过高星主力。
+  const match=id && active(s,id) ? .42*s.pets[id]/Math.max(...s.petsActive.map(k=>s.pets[k])) : 0
+  return (1+match)*(linked(s,'bell') && armored ? 1.45 : 1)
+}
+function defense (s,aff) {
+  return linked(s,'tower') ? (['rage','overlord','swift'].includes(aff) ? .65 : .9) : 1
+}
+function auto (s,id,aff,hp) {
+  if (!linked(s,id)) return false
+  if (id==='tower') return hp<=.45
+  if (id==='mirror') return s.jianyi<=40 && hp>0
+  if (id==='bell') return hp>0 && ['armor','overlord'].includes(aff)
+  return id==='sword' && !!aff && hp>0
+}
+function traitValue (s,tr) {
+  const boost = full(s) && ((tr.kind==='jianyi' && s.skills.sword>0) ||
+    (tr.kind==='heal' && s.skills.alchemy>0) ||
+    (['stone','mat','exp'].includes(tr.kind) && s.focus==='gather'))
+  return tr.value * (boost ? 2 : 1)
+}
+module.exports={traitValue,linked,active,full,offense,defense,auto}
+
+    }, {}],
     "js/utils/format.js": [function (module, exports, require) {
 /**
  * 数字格式化：把 1234567 变成 "123.5万"
@@ -2726,6 +2805,7 @@ function createState (now) {
     petAtkTimer: 0,       // 灵宠协同攻击计时
     petAtkIdx: 0,         // 下一个出手的出战灵宠
     skills: emptySkills(),
+    links: [],
     artifacts: emptyArtifacts(),
     artCd: emptyArtCd(),  // 法宝主动技冷却（秒）
     vein: 0,
@@ -2902,6 +2982,8 @@ function migrate (raw) {
     const id = C.TUNING.artifacts.list[i].id
     s.artifacts[id] = Math.max(0, s.artifacts[id] | 0 || 0)
   }
+  s.links = Array.from(new Set(Array.isArray(s.links) ? s.links : []))
+    .filter(id=>C.TUNING.artifacts.list.some(a=>a.id===id && s.artifacts[id]>0)).slice(0,2)
   if (!s.artCd || typeof s.artCd !== 'object') s.artCd = emptyArtCd()
   for (let i = 0; i < C.TUNING.artifacts.list.length; i++) {
     const id = C.TUNING.artifacts.list[i].id
@@ -2957,6 +3039,7 @@ module.exports = {
     }, {"../config/gameConfig":"js/config/gameConfig.js","./choices":"js/core/choices.js","./formula":"js/core/formula.js","./offline":"js/core/offline.js"}],
     "js/core/choices.js": [function (module, exports, require) {
 const C = require('../config/gameConfig')
+const Tac = require('./tactics')
 const T = C.TUNING
 const F = require('./formula')
 const plans = {
@@ -3002,14 +3085,20 @@ function evaluate (s, ids, aff, trial) {
   const reduction = heavy && counter(t,'tortoise') ? .8 : 1
   const hit = F.monsterAtk(s.stage)
   const incoming = trial ? trial.bossAtk * reduction / (trial.atkInterval || 2) :
-    (heavy ? Math.ceil(hit * (late ? 2.2 : 1.8) * reduction) : hit) / T.monsterInterval
-  return { damage, hp, survival:hp/incoming, seconds:damage ? target/damage : Infinity }
+    (heavy ? Math.ceil(hit * (late ? 2.2 : 1.8) * reduction) : hit) * Tac.defense(t,aff) / T.monsterInterval
+  // 关卡重伤后有护心，最多损失一次调息，调息期间首领仍回复。
+  const survival = hp/incoming
+  const slash = !trial && F.autoSlashUnlocked(t) ? F.dps(t)*T.autoSlashMul*mul/T.autoSlashCd : 0
+  const active = damage + slash
+  const downtime = !trial && target > active*survival ? T.reviveSeconds : 0
+  const seconds = active ? (target + downtime*heal*(counter(t,'fox')?.5:1))/active + downtime : Infinity
+  return { damage, hp, survival, seconds, effective:target/seconds }
 }
 const cache = new WeakMap()
 function recommend (s, aff, trial) {
   const key = JSON.stringify([aff,trial && [trial.bossMax,trial.bossAtk,trial.atkInterval,trial.affix],
     s.stage,s.bestStage,s.level,s.layer,s.equip,s.equipLv,s.equipAffix,s.skills,s.vein,
-    F.pozhangBonus(s),s.artifacts,s.pets,s.petTrain,s.petsActive])
+    F.pozhangBonus(s),s.links,s.artifacts,s.pets,s.petTrain,s.petsActive])
   const hit = cache.get(s)
   if (hit && hit.key === key) return hit.result
   const pool = T.pets.pool.filter(p => s.pets[p.id])
@@ -3017,10 +3106,16 @@ function recommend (s, aff, trial) {
   const before = evaluate(s,s.petsActive,aff,trial)
   let after = before, ids = s.petsActive.slice()
   const defensive = ['rage','swift','overlord'].includes(aff)
-  const score = m => defensive ? m.damage*m.survival : m.damage
+  const live = !trial && aff === (C.bossAffix(s.stage)||{}).id
+  const score = m => !live && defensive ? m.damage*m.survival : m.effective
+  let safe = before, safeIds = ids
   function choose (start, team) {
     if (team.length === size) {
       const m = evaluate(s,team,aff,trial)
+      if (m.survival>safe.survival || (m.survival===safe.survival && m.effective>safe.effective)) {
+        safe = m
+        safeIds = team
+      }
       if (score(m) > score(after)*(1+1e-12)) {
         ids = team
         after = m
@@ -3030,9 +3125,18 @@ function recommend (s, aff, trial) {
     for (let i=start;i<=pool.length-size+team.length;i++) choose(i+1,team.concat(pool[i].id))
   }
   choose(0,[])
+  // 对候选和当前阵容复核实际自动技能、调息及词缀。
+  if (live && after !== before) {
+    const check = team => forecast({...s,petsActive:team},.1)
+    const a = check(s.petsActive), b = check(ids)
+    if (b.seconds > a.seconds || (b.seconds === a.seconds && b.dps <= a.dps)) {
+      after = before
+      ids = s.petsActive.slice()
+    }
+  }
   const keep = after === before
   const rule = counters[aff]
-  const result = { ids, before, after, keep, aff, trial,
+  const result = { ids, safeIds, before, after, keep, aff, trial,
     names:ids.map(id=>pool.find(p=>p.id===id)).filter(Boolean).map(p=>p.name).join('、'),
     hint:!pool.length ? '先召唤灵宠' : keep ? '保持当前阵容' :
       rule && ids.includes(rule[0]) && aff !== 'overlord' ? rule[1] : defensive ? '兼顾输出与生存' : '提高有效秒伤' }
@@ -3144,8 +3248,8 @@ function claim (s) {
   const earned = []
   goals(s).forEach((row,i) => {
     if (row.ready) {
+      if (!Object.values(s.practice.claimed).some(Boolean)) s.practice.title = row.title
       s.practice.claimed[i] = true
-      s.practice.title = row.title
       s.petEssence += row.reward
       earned.push(row.title)
     }
@@ -3153,10 +3257,11 @@ function claim (s) {
   return earned
 }
 // 复用在线时间步，禁用随机掉装、存储和表现。不把手点或未来首通奖励算进本关。
-function forecast (s) {
+function forecast (s, dt = .1) {
   const Game = require('../game/game')
   const sim = new Game()
   const t = sim.state = JSON.parse(JSON.stringify(s))
+  F.cacheOffline(t,true) // 仅在本次推演副本中生效，结束后由 WeakMap 回收
   sim.silent = true
   sim.rng = () => .5
   sim.save = sim.pushLog = sim.spawnFloat = sim.pushFx = () => {}
@@ -3165,9 +3270,9 @@ function forecast (s) {
   const effects = {damageMul:1, dropMul:0}
   const remaining = Math.max(0,F.stageHp(s.stage)-s.stageDmg)
   const start = sim.now
-  for (let i=1; i<=120; i++) {
-    sim.advance(.5,start+i*500,0,undefined,effects)
-    if (t.stage !== s.stage) return {seconds:Math.ceil(i/2), gap:0, dps:remaining/(i/2)}
+  for (let i=1; i<=Math.round(60/dt); i++) {
+    sim.advance(dt,start+i*dt*1000,0,undefined,effects)
+    if (t.stage !== s.stage) return {seconds:i*dt, gap:0, dps:remaining/(i*dt)}
   }
   const dps = (t.stageDmg-s.stageDmg)/60
   return { dps, seconds:dps>0 ? Math.ceil(remaining/dps) : Infinity,
@@ -3208,7 +3313,7 @@ function diagnosis (s, details = true) {
   return {...current, tip, suggestion:{system,id,resource,budget,wait,afterGap:after.gap,afterSeconds:after.seconds}}
 }
 function stageArmor (s, aff = (C.bossAffix(s.stage)||{}).id) {
-  return armor(s,['armor','overlord'].includes(aff) ? (C.flyCycle(s.stage)>0 ? .72 : .8) : 1)
+  return Tac.offense(s,aff) * armor(s,['armor','overlord'].includes(aff) ? (C.flyCycle(s.stage)>0 ? .72 : .8) : 1)
 }
 function diagnose (s) {
   const d = diagnosis(s,false)
@@ -3217,17 +3322,18 @@ function diagnose (s) {
   return d.tip+(d.gap ? ' · 60秒差'+fmt.num(d.gap)+'秒伤' : ' · 60秒内可过')+' · '+eta
 }
 
-module.exports = { stageArmor, diagnosis, diagnose, plans, focus, slots, tag, counter, armor, evaluate, recommend, lineup, select, order, visit, goals, claim }
+module.exports = { forecast, stageArmor, diagnosis, diagnose, plans, focus, slots, tag, counter, armor, evaluate, recommend, lineup, select, order, visit, goals, claim }
 
-    }, {"../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js","../game/game":"js/game/game.js","../utils/format":"js/utils/format.js"}],
+    }, {"../config/gameConfig":"js/config/gameConfig.js","./tactics":"js/core/tactics.js","./formula":"js/core/formula.js","../game/game":"js/game/game.js","../utils/format":"js/utils/format.js"}],
     "js/game/game.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.9.3 主控制器
+ * 长生挂机 v3.9.5 主控制器
  * 挂机：攻速自动攻击 + 怪物反击 + 计时掉装备 + 每秒灵石/灵材/修为/历练
  * 新增：灵宠出战自动技、法宝主动技、系统解锁、收益记录
  */
 
 const X = require('../core/choices')
+const Tac = require('../core/tactics')
 const Training = require('../core/training')
 const Events = require('../core/events')
 const C = require('../config/gameConfig')
@@ -3307,6 +3413,7 @@ class Game {
 
     const now = Date.now()
     this.restoreTrial(now)
+    if (this.beginSettlement(now)) return true
     const reward = OF.simulate(this.state, now)
     if (reward) this.offlineResult = reward
     this.state.lastSeen = Math.max(this.state.lastSeen, now)
@@ -3319,7 +3426,35 @@ class Game {
     return true
   }
 
-  init () {
+  // 仅启动入口启用异步结算。中途退后台丢弃工作副本，原档仍从上次提交处开始。
+  beginSettlement (now) {
+    // 视频返场使用原对象完成短时结算，避免工作副本覆盖稍后到达的奖励。
+    if (!this.segmented || AdManager._pendingReward || this.pendingVideo || now-this.state.lastSeen < 5000) return false
+    const copy = JSON.parse(JSON.stringify(this.state))
+    this.job = { copy, now, iterator:OF.steps(copy,now), progress:0 }
+    return true
+  }
+
+  settleFrame () {
+    const job = this.job
+    const end = Date.now()+10
+    do {
+      const part = job.iterator.next()
+      if (!part.done) { job.progress = part.value; continue }
+      this.job = null
+      this.state = job.copy
+      this.now = job.now
+      this.restoreTrial(this.now)
+      X.visit(this.state,Q.ensure(this.state,this.now).date)
+      this.offlineResult = part.value
+      this.save()
+      return true
+    } while (Date.now()<end)
+    return false
+  }
+
+  init (segmented = false) {
+    this.segmented = segmented
     this.readProgress()
     const self = this
     AdManager.init({
@@ -3337,6 +3472,13 @@ class Game {
   }
 
   onHide () {
+    this.hidden = true
+    if (this.job) {
+      Sfx.pauseBgm()
+      this.job.iterator.return()
+      this.job = null
+      return
+    }
     this.state.lastSeen = Math.max(this.state.lastSeen, Date.now())
     Sfx.pauseBgm()
     // state.pendingTrial 与活动对象共享进度，挂起时停止 UI 驱动。
@@ -3345,10 +3487,14 @@ class Game {
   }
 
   onShow () {
+    this.hidden = false
+    this.clockReset = Date.now()
+    if (this.job) return
     if (this._saveBlocked) return
     Sfx.resumeBgm()
     const now = Date.now()
     this.restoreTrial(now)
+    if (this.beginSettlement(now)) return true
     const reward = OF.simulate(this.state, now)
     this.state.lastSeen = Math.max(this.state.lastSeen, now)
     this.now = now
@@ -3361,6 +3507,7 @@ class Game {
   }
 
   save () {
+    if (this.job) return false
     if (this._bulk) return // 一键连升时由调用方最后统一存档
     this.state.saveVersion = 1
     if (this._saveBlocked || this.silent) return false
@@ -3566,13 +3713,13 @@ class Game {
       if ((s.artifacts.tower || 0) >= 1 && (s.artCd.tower || 0) <= 0) this.useArtifact('tower')
       return
     }
-    // 残血（≤65%）：自动护体
-    if (s.hp <= hpMax * 0.65 && (s.artifacts.tower || 0) >= 1 && (s.artCd.tower || 0) <= 0) this.useArtifact('tower')
-    // 玄火鉴：剑意没满时聚意
-    if ((s.artifacts.mirror || 0) >= 1 && (s.artCd.mirror || 0) <= 0 && (s.jianyi || 0) < 100) this.useArtifact('mirror')
-    // 青莲剑 / 疾风铃：CD 好就放
-    if ((s.artifacts.sword || 0) >= 1 && (s.artCd.sword || 0) <= 0) this.useArtifact('sword')
-    if ((s.artifacts.bell || 0) >= 1 && (s.artCd.bell || 0) <= 0) this.useArtifact('bell')
+    for (const id of ['tower','mirror','sword','bell']) {
+      if (!s.artifacts[id] || s.artCd[id]>0) continue
+      const ready = Tac.linked(s,id)
+        ? Tac.auto(s,id,(C.bossAffix(s.stage)||{}).id,s.hp/hpMax)
+        : id==='tower' ? s.hp<=hpMax*.65 : id==='mirror' ? s.jianyi<100 : true
+      if (ready) this.useArtifact(id)
+    }
     // 万剑归宗：剑意满自动放
     if ((s.jianyi || 0) >= 100) this.ult()
   }
@@ -3587,7 +3734,7 @@ class Game {
     const s = this.state
     for (let i = 0; i < T.artifacts.list.length; i++) {
       const def = T.artifacts.list[i]
-      if (!def.active || !def.active.auto) continue
+      if (!def.active.auto) continue
       if (F.artifactLv(s, def.id) < 1) continue
       if ((s.artCd[def.id] || 0) > 0) continue
       this.useArtifact(def.id)
@@ -3926,25 +4073,26 @@ class Game {
     const s = this.state
     const tr = def && def.trait
     if (!tr) return
+    const value = Tac.traitValue(s,tr)
     if (tr.kind === 'jianyi') {
-      s.jianyi = Math.min(100, (s.jianyi || 0) + tr.value)
+      s.jianyi = Math.min(100, (s.jianyi || 0) + value)
     } else if (tr.kind === 'heal') {
       if (s.hp > 0) {
         const maxHp = F.hp(s)
-        s.hp = Math.min(maxHp, s.hp + maxHp * tr.value)
+        s.hp = Math.min(maxHp, s.hp + maxHp * value)
       }
     } else if (tr.kind === 'stone') {
-      const v = F.stonePerSec(s) * tr.value
+      const v = F.stonePerSec(s) * value
       if (this.passive) this.passive.stones += v
       s.stones += v
       s.stats.totalStones += v
     } else if (tr.kind === 'mat') {
-      const v = F.matPerSec(s) * tr.value
+      const v = F.matPerSec(s) * value
       if (this.passive) this.passive.mats += v
       s.materials += v
       s.stats.totalMats += v
     } else if (tr.kind === 'exp') {
-      const v = F.expPerSec(s) * tr.value
+      const v = F.expPerSec(s) * value
       s.exp += v
       if (this.passive) this.passive.exp += v
       const awakenings = []
@@ -4002,7 +4150,9 @@ class Game {
   /** 上榜数据：最高关卡为主，同关比境界/等级；ln 为境界显示名（避免开放数据域重复维护配置） */
   rankPayload () {
     const s = this.state
-    return { s: F.highestReached(s), lv: s.level || 1, ly: s.layer || 1, ln: C.layerName(s.layer || 1) }
+    // 好友域只用本地档案标记匹配本人，不以三项成绩相等认领同分玩家。
+    const tag = (Math.imul(s.createdAt,2654435761) >>> 0).toString(36)
+    return { s: F.highestReached(s), lv: s.level || 1, ly: s.layer || 1, ln: C.layerName(s.layer || 1), tag }
   }
 
   /** 成绩有变化才上报；节流 20 秒；tick 里调用，旧档/离线回来也会自动补报。
@@ -4047,9 +4197,9 @@ class Game {
     return gain
   }
 
-  previewEssence () {
+  previewEssence (single = false) {
     const {petEssence, petTrain} = this.state
-    const levels = Math.floor(petEssence / T.pets.trainCost)
+    const levels = Math.min(single ? 1 : Infinity, Math.floor(petEssence / T.pets.trainCost))
     const cost = levels * T.pets.trainCost
     return { levels, cost, train:petTrain + levels, essence:petEssence - cost }
   }
@@ -4057,7 +4207,7 @@ class Game {
   trainFromEssence (plan) {
     const blocked = this.pendingTransaction()
     if (blocked) return blocked
-    const current = this.previewEssence()
+    const current = this.previewEssence(plan && plan.levels === 1)
     if (!plan || !current.levels || Object.keys(current).some(k => current[k] !== plan[k])) {
       return { ok:false, levels:0, reason:'精魄不足或余额已变化，请重新预览' }
     }
@@ -4119,7 +4269,8 @@ class Game {
       const remain = Math.max(0, F.stageHp(s.stage) - (s.stageDmg || 0))
       const pctDmg = remain * (sk.pctHp || 0)
       const dmg = F.atk(s) * (sk.base + sk.per * lv) * critExp + pctDmg
-      const r = this.damage(dmg)
+      const opening = Tac.linked(s,id) && remain >= F.stageHp(s.stage)*.7
+      const r = this.damage(dmg * (opening ? 2 : 1))
       if (!this.silent) Sfx.play('skill')
       this.spawnFloat('青莲斩' + (pctDmg > 0 ? ' · 生命 -' + fmt.num(pctDmg) : ''), '#ffd27a', 14, true)
       this.applyOutcome(r, this.now)
@@ -4139,18 +4290,19 @@ class Game {
       const critExp = 1 + F.critRate(s) * (F.critDmg(s) - 1)
       const remain = Math.max(0, F.stageHp(s.stage) - (s.stageDmg || 0))
       const pctDmg = remain * (sk.pctHp || 0)
-      const r = this.damage(F.atk(s) * n * critExp + pctDmg)
+      const pierce = Tac.linked(s,id) && ['armor','overlord'].includes((C.bossAffix(s.stage)||{}).id)
+      const r = this.damage((F.atk(s) * n * critExp + pctDmg)*(pierce ? 2 : 1))
       if (!this.silent) Sfx.play('skill')
       this.spawnFloat('疾风连击' + (pctDmg > 0 ? ' · 生命 -' + fmt.num(pctDmg) : ''), '#ffd27a', 14, true)
       this.applyOutcome(r, this.now)
     } else if (sk.kind === 'stone') {
-      const v = F.stonePerSec(s) * sk.sec
+      const v = F.stonePerSec(s) * sk.sec * (Tac.linked(s,id) ? 2 : 1)
       if (this.passive) this.passive.stones += v
       s.stones += v; s.stats.totalStones += v
       if (!this.silent) Sfx.play('coin')
       this.spawnFloat('聚财 灵石 +' + fmt.num(v), '#c9a227', 13)
     } else if (sk.kind === 'mat') {
-      const v = F.matPerSec(s) * sk.sec
+      const v = F.matPerSec(s) * sk.sec * (Tac.linked(s,id) ? 2 : 1)
       if (this.passive) this.passive.mats += v
       s.materials += v; s.stats.totalMats += v
       if (!this.silent) Sfx.play('coin')
@@ -4587,7 +4739,7 @@ class Game {
     return { ok:true, saved:this.save(), lv: s.vein, cost: cost }
   }
 
-  // ---------------- 一键升级（点点点减负：一次把能升的升一轮；上限 24 次，避免误触花光） ----------------
+  // ---------------- 一键升级（点点点减负：一次把能升的升一轮；按预算结算） ----------------
   /** 一键强化 / 附魔：6 个部位轮流点，直到钱不够 / 满级 / 达到上限 */
   oneClickEquip (mode, max, budget = Infinity) {
     const blocked = this.pendingTransaction()
@@ -4608,7 +4760,7 @@ class Game {
     return {ok:count>0,saved:count>0 && this.save(),count,reason:count?'':reason}
   }
 
-  oneClickArtifacts (max) { return this.confirmTraining(Training.preview(this.state,3,1,max || 24)) }
+  oneClickArtifacts (max) { return this.confirmTraining(Training.preview(this.state,3,1,max)) }
   oneClickSkills (max) { return this.confirmTraining(Training.preview(this.state,2,1,max)) }
 
   confirmTraining (plan) {
@@ -4954,7 +5106,7 @@ class Game {
 
 module.exports = Game
 
-    }, {"../core/choices":"js/core/choices.js","../core/training":"js/core/training.js","../core/events":"js/core/events.js","../config/gameConfig":"js/config/gameConfig.js","../core/state":"js/core/state.js","../core/formula":"js/core/formula.js","../core/realm":"js/core/realm.js","../core/battle":"js/core/battle.js","../core/pets":"js/core/pets.js","../core/offline":"js/core/offline.js","../core/quests":"js/core/quests.js","../platform/sdk":"js/platform/sdk.js","../platform/adManager":"js/platform/adManager.js","../platform/sound":"js/platform/sound.js","../utils/format":"js/utils/format.js","../core/receipt":"js/core/receipt.js"}],
+    }, {"../core/choices":"js/core/choices.js","../core/tactics":"js/core/tactics.js","../core/training":"js/core/training.js","../core/events":"js/core/events.js","../config/gameConfig":"js/config/gameConfig.js","../core/state":"js/core/state.js","../core/formula":"js/core/formula.js","../core/realm":"js/core/realm.js","../core/battle":"js/core/battle.js","../core/pets":"js/core/pets.js","../core/offline":"js/core/offline.js","../core/quests":"js/core/quests.js","../platform/sdk":"js/platform/sdk.js","../platform/adManager":"js/platform/adManager.js","../platform/sound":"js/platform/sound.js","../utils/format":"js/utils/format.js","../core/receipt":"js/core/receipt.js"}],
     "js/core/training.js": [function (module, exports, require) {
 const T = require('../config/gameConfig').TUNING
 const F = require('./formula')
@@ -4968,7 +5120,7 @@ function metrics (s) {
 // 所有价格只读最高到达与对应项目等级。副本仅复制本轮可能写入的等级表。
 function preview (s, kind, ratio = .25, max) {
   if (![.25,.5,1].includes(ratio) || ![1,2,3].includes(kind)) throw new RangeError('培养参数无效')
-  const cap = Math.min(kind === 3 ? 240 : 24,max || Infinity)
+  const cap = Math.floor(max || Infinity)
   const group = ['','equipLv','skills','artifacts'][kind]
   const copy = Object.assign({},s,{[group]:Object.assign({},s[group])})
   const resources = [[],['stones'],['exp'],['materials']][kind]
@@ -4984,27 +5136,59 @@ function preview (s, kind, ratio = .25, max) {
       X.order(s,'equip',T.equip.slots)
   } else if (kind === 2) list = X.order(s,'skill',T.skills.list)
   else list = [{id:'vein',name:'灵脉'},...X.order(s,'art',T.artifacts.list)]
+  const k = resources[0]
   let count = 0
-  while (count < cap) {
-    const start = count
-    for (const {id,name} of list) {
-      if (count >= cap) break
-      const vein = id === 'vein'
-      const obj = vein ? copy : copy[group]
-      if (kind === 1 && (!s.equip[id] || obj[id] >= F.slotMaxLv(s))) continue
-      if (kind === 2 && obj[id] >= T.skills.maxLv) continue
-      const k = kind === 1 ? 'stones' : kind === 2 ? 'exp' : 'materials'
-      const cost = (vein ? F.veinCost : kind === 1 ? F.upgradeCost : kind === 2 ? F.skillCost : F.artifactCost)(copy,id)
-      const next = spent[k] + cost
-      if (!Number.isFinite(next) || next > budget[k]) continue
-      spent[k] = next
-      left[k] = s[k]-next
-      levels[id] = (levels[id] || 0)+1
-      names[id] = name
-      obj[id]++
-      count++
+  // 每项一次取整。保留单点原价，整批少付逐级向上取整的零头。
+  function sum (id, n) {
+    const lv = id === 'vein' ? copy.vein : copy[group][id]
+    const one = id === 'vein' ? F.veinCost : kind === 1 ? F.upgradeCost : kind === 2 ? F.skillCost : F.artifactCost
+    if (n === 1) return one(copy,id)
+    if (kind === 1) {
+      const mid = lv - 1 + (n-1)/2
+      return Math.ceil(F.stonePriceRate(s)*(T.equip.upgradeSecBase + mid*T.equip.upgradeSecPerLv)*n)
     }
-    if (start === count) break
+    const cfg = kind === 2 ? T.skills : id === 'vein' ? T.vein : T.artifacts
+    const base = kind === 2 ? cfg.costBase : F.matPriceRate(s)*cfg.secBase
+    const grow = cfg.secGrow || cfg.costGrow
+    return Math.ceil(base*Math.pow(grow,lv)*(Math.expm1(n*Math.log(grow))/(grow-1)))
+  }
+  const limit = kind === 1 ? F.slotMaxLv(s) : kind === 2 ? T.skills.maxLv : Infinity
+  let rows = list.filter(({id})=>kind!==1 || s.equip[id])
+  // 二分完整轮数。零头按原优先级分配，每次不足一轮至少淘汰一项。
+  while (rows.length && count < cap) {
+    rows = rows.filter(({id})=>(id==='vein' || copy[group][id]<limit) && sum(id,1)<=budget[k]-spent[k])
+    if (!rows.length) break
+    // 优先项在队列出现两次，整轮按权重计价和检查上限。
+    const unique = [...new Set(rows)]
+    const weight = row => rows.filter(r=>r===row).length
+    const room = Math.min(Math.floor((cap-count)/rows.length),...unique.map(row=>Math.floor((limit-(row.id==='vein'?copy.vein:copy[group][row.id]))/weight(row))))
+    const fits = n => unique.reduce((v,row)=>v+sum(row.id,n*weight(row)),spent[k]) <= budget[k]
+    let lo = 0, hi = 1
+    while (hi<=room && fits(hi)) { lo=hi; hi*=2 }
+    hi=Math.min(hi,room+1)
+    while (hi-lo>1) {
+      const mid=Math.floor((lo+hi)/2)
+      if (fits(mid)) lo=mid
+      else hi=mid
+    }
+
+    const start=count
+    for (const row of (lo ? unique : rows)) {
+      const {id,name}=row
+      if (copy[group][id]>=limit) continue
+      const n=lo ? lo*weight(row) : 1
+      if (count>=cap) break
+      const next=spent[k]+sum(id,n)
+      if (next>budget[k]) continue
+      spent[k]=next
+      left[k]=s[k]-next
+      levels[id]=(levels[id]||0)+n
+      names[id]=name
+      if (id==='vein') copy.vein+=n
+      else copy[group][id]+=n
+      count+=n
+    }
+    if (start===count) break
   }
   return { kind, ratio, group, focus:s.focus, stage:F.highestReached(s), budget, spent, left, levels, names, count,
     initial:Object.assign({},s[group]), vein:s.vein, before:metrics(s), after:metrics(copy) }
@@ -5309,6 +5493,7 @@ function tick (state, dt, rng, effects) {
       if (aff && (aff.id === 'rage' || aff.id === 'overlord') && (state.stageDmg || 0) > F.stageHp(state.stage) * 0.7) {
         dmg = Math.ceil(dmg * (C.flyCycle(state.stage) > 0 ? 2.2 : 1.8) * (X.counter(state, 'tortoise') ? 0.8 : 1))
       }
+      dmg *= require('./tactics').defense(state,aff && aff.id)
       // 久战调息，每次反击前恢复 1%。复苏后本关保留护心，避免反复重伤。
       if (state.pozhang >= 10) state.hp = Math.min(maxHp, state.hp + maxHp * .01)
       state.hp = Math.max(state.guarded ? maxHp * .1 : 0, state.hp - dmg)
@@ -5351,7 +5536,7 @@ function tick (state, dt, rng, effects) {
 
 module.exports = { tick, dealDamage }
 
-    }, {"./events":"js/core/events.js","./choices":"js/core/choices.js","../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js","./loot":"js/core/loot.js","./realm":"js/core/realm.js"}],
+    }, {"./events":"js/core/events.js","./choices":"js/core/choices.js","../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js","./loot":"js/core/loot.js","./realm":"js/core/realm.js","./tactics":"js/core/tactics.js"}],
     "js/core/loot.js": [function (module, exports, require) {
 /**
  * 装备掉落：品质、随机部位、基础攻击/生命
@@ -5565,15 +5750,27 @@ const Q = require('./quests')
 const T = C.TUNING
 
 function simulate (state, now) {
-  if (!state.autoOfflineTeam) return settle(state,now)
-  const online = state.petsActive
-  const copy = Object.assign({},state,{practice:{}})
-  if (!require('./choices').lineup(copy,2,false)) return settle(state,now)
-  state.petsActive = copy.petsActive
-  try { return settle(state,now) } finally { state.petsActive = online }
+  const job = steps(state, now)
+  let result
+  do { result = job.next() } while (!result.done)
+  return result.value
+}
+function * steps (state, now) {
+  const F = require("./formula")
+  F.cacheOffline(state,true)
+  try { return yield * withTeam(state,now) } finally { F.cacheOffline(state,false) }
 }
 
-function settle (state, now) {
+function * withTeam (state, now) {
+  if (!state.autoOfflineTeam) return yield * settle(state,now)
+  const online = state.petsActive
+  const copy = Object.assign({},state,{practice:{}})
+  if (!require('./choices').lineup(copy,2,false)) return yield * settle(state,now)
+  state.petsActive = copy.petsActive
+  try { return yield * settle(state,now) } finally { state.petsActive = online }
+}
+
+function * settle (state, now) {
   const last = state.lastSeen || now
   const gap = Math.max(0, (now - last) / 1000)
   const cap = T.offlineHours * 3600
@@ -5581,11 +5778,13 @@ function settle (state, now) {
   if (sec < 5) return null
 
   const eff = sec * T.offlineEff
-  // 双倍收益：离线时段里落在 doubleUntil 之前的部分，产出按 ×2 结算
+  // 旧档的截止时间与离开时间之差就是未用权益。按计入结算的墙钟秒扣减，
+  // 跨日仍使用最近的日历窗口，超出上限的时间不参与扣减。
   const dblUntil = state.doubleUntil || 0
   const windowStart = Math.max(last, now - cap * 1000)
-  const overlapWall = Math.max(0, Math.min(now, dblUntil) - windowStart) / 1000
+  const overlapWall = Math.max(0, dblUntil - last) / 1000
   const dblWall = Math.min(sec, overlapWall)
+  if (dblUntil > last) state.doubleUntil = now + Math.max(0, dblUntil - last - sec * 1000)
   const dblEff = dblWall * T.offlineEff
   const plan = state.plan || 'balanced'
   const effects = {
@@ -5655,6 +5854,7 @@ function settle (state, now) {
   const book = { base, bonus, increment }
   const midnight = new Date(windowStart)
   midnight.setHours(24, 0, 0, 0)
+  let batch = 0
   for (let elapsed = 0; elapsed < eff - 1e-8;) {
     const at = windowStart + Math.round(elapsed * 1000 / T.offlineEff)
     if (at >= +midnight) midnight.setDate(midnight.getDate() + 1)
@@ -5666,6 +5866,7 @@ function settle (state, now) {
     }
     sim.advance(dt, at, boosted / dt, plan, effects, book)
     elapsed += dt
+    if (++batch % 32 === 0) yield elapsed / eff
   }
   const kills = state.stats.kills - before.kills
   const drops = state.stats.drops - before.drops
@@ -5700,6 +5901,7 @@ function settle (state, now) {
     capped: gap > cap,
     efficiency: T.offlineEff,
     doubleSeconds: Math.round(dblWall),
+    doubleLeft: Math.max(0, Math.round((state.doubleUntil-now)/1000)),
     eligible: sec >= T.offlineAd.minSeconds,
     claimed: false,
     kills: kills,
@@ -5777,9 +5979,9 @@ function append (s, report, method) {
   return true
 }
 
-module.exports = { simulate, append, valid }
+module.exports = { simulate, steps, append, valid }
 
-    }, {"../config/gameConfig":"js/config/gameConfig.js","./quests":"js/core/quests.js","./choices":"js/core/choices.js","../game/game":"js/game/game.js"}],
+    }, {"../config/gameConfig":"js/config/gameConfig.js","./quests":"js/core/quests.js","./formula":"js/core/formula.js","./choices":"js/core/choices.js","../game/game":"js/game/game.js"}],
     "js/platform/adManager.js": [function (module, exports, require) {
 /**
  * 广告管理器（流量主变现的核心）
@@ -6662,6 +6864,7 @@ class App {
   }
 
   onTouchStart (x, y) {
+    if (this.game.job) return
     Sfx.unlock()
     this.touch = { startX: x, startY: y, moved: false, lastY: y, lastT: this.time, x: x, y: y }
     this.scrollVel = 0
@@ -6707,6 +6910,7 @@ class App {
   }
 
   onTouchEnd (x, y) {
+    if (this.game.job) { this.hold = this.touch = null; this.ui.release(); return }
     const t = this.touch
     const wasHeld = !!(this.hold && this.hold.fired)
     this.hold = null
@@ -6845,6 +7049,7 @@ class App {
     const amount = (label, n) => n && label + ' ' + signed(n)
     const count = (label, n) => n && label + ' ' + n
     add([r.ledger && X.plans[r.plan][0], '离线 ' + fmt.time(r.seconds) + (r.capped ? '（已达上限）' : ''), r.efficiency && '效率 ' + Math.round(r.efficiency*100) + '%'], C.COLOR.sub)
+    add([count('界域首领',r.overlords),count('里程碑',r.milestones),r.doubleSeconds && '双倍用 '+fmt.time(r.doubleSeconds)+' / 余 '+fmt.time(r.doubleLeft||0)],'#93efe3',11)
     if (r.kills) lines.push({ text: '推关 +' + fmt.num(r.kills) + ' 关', color: C.COLOR.gold, size: 15, weight: 'bold' })
     add([amount('灵石',net.stones), amount('灵材',net.mats)], C.COLOR.gold)
     add([amount('修为',net.exp), amount('历练',net.train)], '#bba6df')
@@ -7167,7 +7372,19 @@ class App {
   }
 
   // ---------------- 渲染 ----------------
+  refreshHonor (now) {
+    if (!this.honorDue) this.honorDue = now+1000
+    if (demoRank || this.tab!=='battle' || this.modal || now<(this.honorDue||0)) return
+    this.honorDue = now+60000
+    if (sdk.rankPreparing() || !sdk.hasCloud() || this.globalRank && this.globalRank.loading) return
+    const pending = this.globalRank = {loading:true}
+    Promise.resolve(this.game._rankSubmitPromise).then(()=>sdk.fetchGlobalRank()).then(data=>{
+      if (this.globalRank===pending) this.globalRank = data && data.ok ? {data} : null
+    }).catch(()=>{ if (this.globalRank===pending) this.globalRank=null })
+  }
+
   frame (dt, now) {
+    this.refreshHonor(now)
     this.time += dt
     this.now = now
     const L = this.L
@@ -7402,7 +7619,7 @@ class App {
       const leftSide = !f.center && i%2===0
       const cx = f.center ? L.cx : (leftSide ? L.W * 0.055 : L.W * 0.945)
       const align = f.center ? 'center' : (leftSide ? 'left' : 'right')
-      const y = Math.max(L.bodyTop+(L.bodyH/s<480?(f.center?58:78):(f.center?78:101))*s,(this.battleMid || L.bodyTop+120*s) - (f.center?88:50)*s - t*23*s)
+      const y = Math.max((this.titleBottom||0)+12*s,L.bodyTop+(L.bodyH/s<480?(f.center?58:78):(f.center?78:101))*s,(this.battleMid || L.bodyTop+120*s) - (f.center?88:50)*s - t*23*s)
       ctx.save()
       ctx.globalAlpha = alpha
       D.text(ctx, f.text, cx, y, {
@@ -7467,7 +7684,7 @@ class App {
     this.ui.add({id:'settings-body',x:px,y:py,w:pw,h:totalH,onTap:()=>{}})
     Hnr.seal(ctx,3,px+pad+10*s,py+31*s,32*s)
     D.text(ctx, '设 置', px + pad + 30 * s, py + 31 * s, { size: 18 * s, color: C.COLOR.text, weight: 'bold' })
-    D.text(ctx, 'v3.9.3', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
+    D.text(ctx, 'v3.9.5', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
 
     const xr = 13 * s
     const xcx = px + pw - pad - xr
@@ -7918,7 +8135,7 @@ class App {
       else if (gg.setup) note = '全服榜未开通 · 按最高关卡 → 境界 → 等级排序'
       else if (gg.error && !gg.data) note = (gg.pc || this.rankPc) ? '电脑端暂不支持全服榜 · 请用手机微信查看' : '全服榜加载失败 · 点下方刷新重试'
       else if (gg.loading) note = '全服榜加载中 · 首次可能要几秒'
-      else note = '点前十看称号 · 依次按最高关卡、境界、等级排序'
+      else note = '按关卡、境界、等级排序 · 同分按固定账号顺序'
     } else {
       note = (this.rankPc || sdk.isPC()) ? '电脑端暂不支持好友榜 · 请用手机微信查看'
         : (!demoRank || this.rankIsOdc ? '好友前 8 位 · 按最高关卡 → 境界 → 等级排序' : '网页演示数据 · 好友前 8 位 · 按最高关卡 → 境界 → 等级排序')
@@ -8044,7 +8261,7 @@ class App {
     } else {
       D.text(ctx, '我的排名', barX + 45 * s, barY + 14 * s, { size: 9.5 * s, color: '#ffd27a', weight: 'bold' })
     }
-    const rankText = meRow ? ('第 ' + myRank + ' 名') : '未上榜'
+    const rankText = meRow ? (myRank ? '第 ' + myRank + ' 名' : '名次未知') : '未上榜'
     D.text(ctx, rankText, barX + 45 * s, barY + 34 * s, { size: 16 * s, color: '#fff3d6', weight: 'bold' })
     const info = meRow || me
     D.text(ctx, '第 ' + info.s + ' 关 · Lv.' + info.lv, barX + barW - 10 * s, barY + 16 * s, { size: 11 * s, color: '#f6f1e2', weight: 'bold', align: 'right', maxWidth: 135 * s })
@@ -9271,7 +9488,7 @@ function training (app, kind, ratio = .25) {
   }
   changes({damage:'秒伤',hp:'生命'})
   changes({stones:'灵石',materials:'灵材',exp:'修为'},'每秒 ')
-  const change = () => sheet(app,'选择预算',[ '按每种资源当前余额分别计算' ],
+  const change = () => sheet(app,'选择预算',[ '同项每批合计取整，单升仍按原价' ],
     [.25,.5,1].map(r=>button(r===1?'全部':r*100+'%',()=>training(app,kind,r))),()=>training(app,kind,ratio))
   const buttons = [button('确认升级 ×'+p.count,()=>{
     const r = g.confirmTraining(p)
@@ -9301,15 +9518,30 @@ function applyTeam (app, rec) {
   const b = X.evaluate(s,rec.ids,aff,rec.trial)
   const names = ids => ids.map(id=>C.TUNING.pets.pool.find(p=>p.id===id).name).join('、') || '空阵'
   const sec = v => Number.isFinite(v) ? +v.toPrecision(3)+'秒' : '无法击杀'
+  const stage=s.stage
+  const income=ids=>{
+    const t={...s,petsActive:ids}, f=require('../core/formula')
+    const rates={stone:f.stonePerSec(t),mat:f.matPerSec(t),exp:f.expPerSec(t)}
+    for (const id of ids) {
+      const {trait}=C.TUNING.pets.pool.find(p=>p.id===id)
+      if (trait.kind in rates) rates[trait.kind]+=({stone:f.stonePerSec,mat:f.matPerSec,exp:f.expPerSec})[trait.kind](t)*
+        require('../core/tactics').traitValue(t,trait)/f.petInterval(t,id)
+    }
+    return rates
+  }
+  const old=income(s.petsActive), next=income(rec.ids)
+  const delta=(x,y)=>x?((y>=x?'+':'')+((y/x-1)*100).toFixed(1)+'%'):'—'
   const previous = app.modal
   sheet(app,'换阵预览',[
     '当前 · '+names(s.petsActive),'调整 · '+names(rec.ids),
-    '有效秒伤 '+fmt.num(a.damage)+' → '+fmt.num(b.damage),
+    '有效秒伤 '+fmt.num(a.effective)+' → '+fmt.num(b.effective),
+    '秒伤 '+delta(a.damage,b.damage)+' · 存活 '+delta(a.survival,b.survival),
     '满血首领预计击杀 '+sec(a.seconds)+' → '+sec(b.seconds),
+    '灵石 '+delta(old.stone,next.stone)+' · 灵材 '+delta(old.mat,next.mat)+' · 修为 '+delta(old.exp,next.exp),
     '生命 '+fmt.num(a.hp)+' → '+fmt.num(b.hp),
     '承伤存活（重击按峰值） '+sec(a.survival)+' → '+sec(b.survival)
   ],[button('确认换阵',()=>{
-    if (rec.before && X.recommend(s,aff,rec.trial)!==rec) {
+    if (s.stage!==stage || (rec.before && X.recommend(s,aff,rec.trial)!==rec)) {
       app.closeModal()
       return app.toast('战况已变化，请重新预览')
     }
@@ -9320,12 +9552,63 @@ function applyTeam (app, rec) {
     app.toast('出战 · '+names(rec.ids))
   })],previous ? ()=>app.openModal(previous) : null)
 }
+const effects = {
+  sword:'攻击 +18% · 词缀首领自动，敌血≥70%斩击翻倍',
+  tower:'减伤10%，狂暴减伤35% · 血≤45%自动救急',
+  bell:'铁壁增伤45% · 遇铁壁自动，连击翻倍',
+  mirror:'暴伤 +65个百分点 · 剑意≤40自动聚意',
+  pearl:'自动聚财每次 30 → 60 秒灵石',
+  bag:'自动纳材每次 30 → 60 秒灵材'
+}
+function links (app) {
+  const g=app.game, s=g.state, list=C.TUNING.artifacts.list
+  const current=s.links || []
+  const names=ids=>ids.map(id=>list.find(d=>d.id===id).name).join('、') || '未共鸣'
+  const back=()=>links(app)
+  function compare (ids) {
+    const stage=s.stage, aff=(C.bossAffix(stage)||{}).id
+    const metric=links=>X.evaluate({...s,links},s.petsActive,aff)
+    const a=metric(current), b=metric(ids)
+    const sec=v=>Number.isFinite(v)? +v.toPrecision(3)+'秒':'无法击杀'
+    sheet(app,'共鸣预览 · 第'+stage+'关',[
+      names(current)+' → '+names(ids),
+      ...ids.map(id=>effects[id]),
+      ...['pearl','bag'].filter(id=>current.includes(id)!==ids.includes(id)).map(id=>
+        (id==='pearl'?'聚财':'纳材')+'每次折算产出 '+(ids.includes(id)?'30 → 60秒':'60 → 30秒')),
+      '有效秒伤 '+fmt.num(a.effective)+' → '+fmt.num(b.effective),
+      '峰值承伤存活 '+sec(a.survival)+' → '+sec(b.survival),
+      '满血推关 '+sec(a.seconds)+' → '+sec(b.seconds),
+      '按常驻效果估算，不含主动技与命中回血',
+      '战斗自动需解锁御剑并开启自动施放'
+    ],[button('确认共鸣',()=>{
+      if (s.stage!==stage) return compare(ids)
+      s.links=ids
+      g.save()
+      app.closeModal()
+      app.toast('共鸣 · '+names(ids))
+    })],back)
+  }
+  sheet(app,'法宝共鸣 · '+current.length+'/2',[
+    '限选两件，未选保留原技能，切换保留冷却',
+    '点选查看效果与推关变化'
+  ],list.map(({id,name})=>button((current.includes(id)?'◆ 解除 ':'◇ ')+name+
+    (s.artifacts[id]?' · '+effects[id].split(' · ')[0]:' · 需激活'),()=>{
+      if (!s.artifacts[id]) return app.toast('先将法宝升到一级')
+      if (current.includes(id)) return compare(current.filter(k=>k!==id))
+      if (current.length<2) return compare(current.concat(id))
+      sheet(app,'用'+name+'替换',[effects[id]],current.map(k=>button(names([k]),()=>
+        compare(current.map(old=>old===k?id:old)))),back)
+    })))
+}
+
 function teams (app) {
   const g = app.game
   const s = g.state
   const name = id => C.TUNING.pets.pool.find(p => p.id === id)
   const labels = ids => ids.map(name).filter(Boolean).map(p => p.name).join('、') || '空'
-  const buttons = []
+  const rec=X.recommend(s,(C.bossAffix(s.stage)||{}).id)
+  const buttons = [button('快速推关 · '+(rec.names||rec.hint),()=>applyTeam(app,rec))]
+  if (rec.safeIds.length) buttons.push(button('稳健生存 · '+labels(rec.safeIds),()=>applyTeam(app,{ids:rec.safeIds})))
   X.slots.forEach((label,i) => {
     for (const save of [false,true]) {
       buttons.push(button(save ? '保存当前阵容到「' + label + '」' : '切换' + label + ' · ' + labels(s.presets[i]), () => {
@@ -9347,7 +9630,9 @@ function teams (app) {
     g.save()
     teams(app)
   }))
-  sheet(app, '出战方案', ['当前 · ' + labels(s.petsActive), '灵狐抑制回血 · 石猴破铁壁 · 玄龟抗狂暴'], buttons)
+  sheet(app, '出战方案', ['当前 · ' + labels(s.petsActive), '灵狐克回血 · 石猴破甲 · 玄龟抗狂暴',
+    '满阵剑灵或九尾加50点暴伤，休整留30%被动',
+    '剑诀增剑意、丹道增回血、聚灵增资源（命中翻倍）'], buttons)
 }
 
 function week (app) {
@@ -9359,12 +9644,15 @@ function week (app) {
   if (s.practice.title) lines.push('佩戴称号 · ' + s.practice.title)
   const buttons = []
   if (rows.some(r => r.ready)) buttons.push(button('领取称号与精魄', () => { g.claimWeek(); week(app) }))
-  const titles = rows.filter(r => r.claimed).map(r => r.title)
-  if (titles.length) buttons.push(button('更换称号', () => {
-    s.practice.title = titles[(titles.indexOf(s.practice.title)+1) % titles.length]
-    g.save()
-    week(app)
-  }))
+  function collection (page) {
+    const wear = name => { s.practice.title = name; g.save(); collection(page) }
+    const list = rows.slice(page*3,page*3+3)
+    const opts = list.filter(r=>r.claimed).map(r=>button((r.title===s.practice.title?'已佩戴 · ':'佩戴 · ')+r.title,()=>wear(r.title)))
+    if (s.practice.title) opts.push(button('卸下称号',()=>wear('')))
+    opts.push(button('下一页 · '+(page+1)+'/3',()=>collection((page+1)%3)))
+    sheet(app,'修炼称号收藏',list.map((r,i)=>r.title+' · '+(r.claimed?'已解锁':'第'+(page*3+i+1)+'天 · '+r.label)),opts,()=>week(app))
+  }
+  buttons.push(button('称号收藏 · 佩戴 / 卸下',()=>collection(0)))
   sheet(app, '七日修炼', lines, buttons)
 }
 
@@ -9393,7 +9681,7 @@ function extra (app, r) {
     '机缘仅保留最近一次满 5 分钟的战报'
   ].filter(Boolean), buttons, back)
 }
-module.exports = { plans, training, teams, applyTeam, week, extra, button }
+module.exports = { links, plans, training, teams, applyTeam, week, extra, button }
 
 function overview (app, mode='power') {
   const g = app.game, s = g.state
@@ -9443,7 +9731,7 @@ module.exports.diagnostic = function (app) {
   sheet(app,'卡关诊断',lines,[])
 }
 
-    }, {"../core/choices":"js/core/choices.js","../config/gameConfig":"js/config/gameConfig.js","../utils/format":"js/utils/format.js","../core/training":"js/core/training.js","../core/events":"js/core/events.js","../core/overview":"js/core/overview.js"}],
+    }, {"../core/choices":"js/core/choices.js","../config/gameConfig":"js/config/gameConfig.js","../utils/format":"js/utils/format.js","../core/training":"js/core/training.js","../core/formula":"js/core/formula.js","../core/tactics":"js/core/tactics.js","../core/events":"js/core/events.js","../core/overview":"js/core/overview.js"}],
     "js/core/overview.js": [function (module, exports, require) {
 const F = require('./formula')
 const T = require('../config/gameConfig').TUNING
@@ -9540,7 +9828,14 @@ function draw (app) {
   const monsterHp = F.stageHp(st.stage)
   const dmg = st.stageDmg || 0
   const leftRatio = Math.max(0, Math.min(1, 1 - dmg / monsterHp))
-  const ttk = g.totalDps > 0 ? Math.max(0, monsterHp - dmg) / g.totalDps : Infinity
+  const ascent = require('../ascent')
+  const titles = ascent.titles(app)
+  if (!app.eta || app.eta.stage!==st.stage || g.now-app.eta.at>=2000) {
+    const estimate = require('../../core/choices').forecast(st)
+    app.eta = {stage:st.stage,at:g.now,seconds:estimate.seconds}
+  }
+  const ttk = app.eta.seconds
+  const etaLabel = Number.isFinite(ttk) ? fmt.time(Math.max(1,Math.ceil(ttk))) : "待破障"
   const dead = st.hp <= 0
 
   // 命中反馈：最近的斩击/灵宠/大招让怪物闪白 + 轻微震动
@@ -9559,7 +9854,9 @@ function draw (app) {
   const showSkills=skills.some(x=>x.unlocked),compact=H/s<480
   const foot=bottom-(compact?145:189)*s
   const sky=foot-(showSkills?44:0)*s
-  const arenaTop=top+(compact?49:62)*s
+  const titleTop=top+(compact?49:62)*s
+  const arenaTop=titleTop+titles.length*21*s
+  app.titleBottom=titles.length ? arenaTop : 0
   const arenaBottom=sky-(compact?(g.petsActiveCount?70:42):g.petsActiveCount?103:66)*s
   const mid=(arenaTop+arenaBottom)/2
   app.battleMid=mid
@@ -9595,7 +9892,7 @@ function draw (app) {
   const subtype=C.isOverlord(st.stage)?'界域大首领':chapterBoss?'章节首领':boss?'首领':''
   const nextU=C.TUNING.unlocks.find(function(u){return (F.highestReached(st)||1)<u.req})
   const unlockHint=nextU?' · '+nextU.req+' 关解锁'+(nextU.short||nextU.name):''
-  const advice=g.pozhangBonus>0?'破障 +'+Math.round(g.pozhangBonus*100)+'%   ·   预计 '+fmt.time(ttk):nextU?(g.autoSlash?'自动御剑中':'轻触御剑')+unlockHint:g.autoSlash?(ttk>86400?'预计耗时超过一天 · 建议强化装备':'预计 '+fmt.time(ttk)):'轻触战场御剑'
+  const advice=g.pozhangBonus>0?'破障 +'+Math.round(g.pozhangBonus*100)+'%   ·   预计 '+etaLabel:nextU?(g.autoSlash?'自动御剑中':'轻触御剑')+unlockHint:g.autoSlash?(ttk>86400?'预计耗时超过一天 · 建议强化装备':'预计 '+etaLabel):'轻触战场御剑'
   const needTap=!g.autoSlash&&((st.stats&&st.stats.slashes)||0)<3&&!boss&&app.time<12
   const dblRem=g.doubleRemaining||0
   const showDbl=!needTap&&!affix&&!boss&&dblRem>0
@@ -9604,10 +9901,11 @@ function draw (app) {
   if (stuck && (!app.stuckHint || app.stuckHint.stage!==st.stage || g.now-app.stuckHint.at>=1000)) {
     app.stuckHint = {stage:st.stage,at:g.now,text:require('../../core/choices').diagnose(st)}
   }
-  const tutorial=stuck?app.stuckHint.text+' ›':needTap?'轻触战场追加御剑斩':affix?subtype+' · '+affix.name+'   '+affix.text:boss?'首领现身':showDbl?'挂机 ×2 · '+dblTxt:advice
+  const tutorial=stuck?app.stuckHint.text+' ›':needTap?'轻触战场追加御剑斩':affix?subtype+' · '+affix.name+'   '+(titles.length?affix.text:'预计 '+etaLabel):boss?'首领现身 · 预计 '+etaLabel:showDbl?'挂机 ×2 · '+dblTxt:advice
   txt(tutorial,M,top+39*s,needTap?12:11.5,needTap?'#ffd98f':(boss?'#ffbf99':(showDbl||(nextU&&!affix)?'#ffd98f':white)),'center',W-20*s)
   ctx.restore()
-  const size=Math.max(36*s,Math.min(150*s,(arenaBottom-arenaTop-16*s)/(boss?1.13:1),W*.4))
+  const size=Math.max(36*s,Math.min(150*s,(arenaBottom-arenaTop-22*s)/(boss?1.13:1),W*.4))
+  if(titles.length)txt((subtype||'目标')+' · 约 '+etaLabel,W*.73,titleTop+11*s,12,gold,'center',W*.43,true)
   const ey=mid+Math.sin(app.time*3)*5*s
   const area=Math.floor((st.stage-1)/100)%10
   const enemy=C.isOverlord(st.stage)?[7,3,5,7,6,3,6,7,5,3][area]
@@ -9627,7 +9925,14 @@ function draw (app) {
     const side=snap(w)
     A.icon(ctx,k,i,snap(x-side/2)+side/2,snap(y-side/2)+side/2,side,dim?.42:1)
   }
+  ctx.save()
+  ctx.beginPath();ctx.rect(0,arenaTop,W,arenaBottom-arenaTop);ctx.clip()
+  if(!dead)ascent.aura(app,hx,py,size,hitGlow,kick)
+  ctx.translate(hx,py)
+  ctx.rotate(kick*-.17+hitGlow*.08)
+  ctx.translate(-hx,-py)
   unit(hx,py,size,'actors',0,dead)
+  ctx.restore()
   unit(ex,ey,ew,enemy>3?'foe':'actors',enemy%4,false)
   ctx.save()
   ctx.beginPath();ctx.rect(0,arenaTop,W,arenaBottom-arenaTop);ctx.clip()
@@ -9638,11 +9943,15 @@ function draw (app) {
   }
   drawFx(app,ex,ey,ew*.29,hx-22*s,py-14*s,size*.45)
   ctx.restore()
+  ascent.paint(app,titles,titleTop)
   A.mist(ctx,0,arenaBottom-8*s,W,sky-arenaBottom+8*s,'rgba(5,19,32,0)','#06192b')
   ctx.fillStyle='#06192b';ctx.fillRect(0,sky,W,bottom-sky)
   if(!compact){
     ctx.fillStyle='#06192b';ctx.fillRect(0,sky-18*s,W,19*s)
-    const info='攻速 '+g.speed.toFixed(2)+'/秒      暴击 '+fmt.pct(g.critRate,1)+'      暴伤 '+fmt.pct(g.critDmg)
+    const goal=C.nextMilestone(Math.max(0,st.stage-1))
+    const prize=C.milestoneAt(goal)
+    const info=st.stage>=150 ? '目标 · 通关 '+goal+' 关    灵宠券 ×'+prize.tickets+'    灵石折合 '+fmt.time(prize.stoneSec) :
+      '攻速 '+g.speed.toFixed(2)+'/秒      暴击 '+fmt.pct(g.critRate,1)+'      暴伤 '+fmt.pct(g.critDmg)
     txt(info,M,sky-54*s,11,'#e1edef')
   }
   if(g.petsActiveCount){
@@ -9840,7 +10149,64 @@ function drawFx (app, cx, ey, er, px, py, pw) {
 
 module.exports = { draw }
 
-    }, {"../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/realm":"js/core/realm.js","../atelier":"js/ui/atelier.js","../../core/choices":"js/core/choices.js","../choices":"js/ui/choices.js","../honor":"js/ui/honor.js"}],
+    }, {"../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/realm":"js/core/realm.js","../ascent":"js/ui/ascent.js","../../core/choices":"js/core/choices.js","../atelier":"js/ui/atelier.js","../choices":"js/ui/choices.js","../honor":"js/ui/honor.js"}],
+    "js/ui/ascent.js": [function (module, exports, require) {
+const RP = require('../config/rankProfile')
+const D = require('./draw')
+const H = require('./honor')
+const sdk = require('../platform/sdk')
+
+function titles (app, preparing = sdk.rankPreparing()) {
+  const board = app.globalRank
+  const me = board && !board.demo && !board.loading && !board.error && board.data && board.data.me
+  const rank = !preparing && me && Number.isInteger(me.rank) && RP.titleOf(me.rank)
+  const practice = app.game.state.practice.title
+  return [rank,practice && {title:practice,rank:4}].filter(Boolean)
+}
+function stage (layer) {
+  return [30,90,300,600].filter(n=>layer>=n).length
+}
+function aura (app,x,y,size,attack,hurt) {
+  const c=app.ctx, n=stage(app.game.state.layer)
+  const color=['#7ddbc6','#8ccaff','#cca2ff','#ff9853','#ffe17a'][n]
+  c.save()
+  c.translate(x,y)
+  c.scale(size,size)
+  c.strokeStyle=c.fillStyle=hurt?'#ff876e':color
+  c.globalAlpha=.55+attack*.35
+  c.lineWidth=.009
+  c.save()
+  c.translate(0,.34)
+  c.scale(1,.23)
+  c.rotate(app.time*.6)
+  for(let j=0;j<=n;j++){
+    c.beginPath()
+    c.arc(0,0,.33+j*.045,0,Math.PI*2)
+    c.stroke()
+  }
+  c.restore()
+  c.rotate(.05*Math.sin(app.time*2)-attack*.23+hurt*.18)
+  for(let j=-n;j<=n;j++){
+    c.save()
+    c.rotate(j*.38)
+    c.beginPath()
+    c.moveTo(0,-.54-attack*.08)
+    c.lineTo(.017,-.37)
+    c.lineTo(0,-.29)
+    c.lineTo(-.017,-.37)
+    c.closePath()
+    c.fill()
+    c.restore()
+  }
+  c.restore()
+  D.glowDot(c,x,y,size*.55,color,.12+n*.06)
+}
+function paint (app,rows,y) {
+  rows.forEach((title,i)=>H.ribbon(app,title,app.L.W*.255,y+(10+i*21)*app.L.scale,app.L.scale,i))
+}
+module.exports={titles,stage,aura,paint}
+
+    }, {"../config/rankProfile":"js/config/rankProfile.js","./draw":"js/ui/draw.js","./honor":"js/ui/honor.js","../platform/sdk":"js/platform/sdk.js"}],
     "js/ui/scenes/character.js": [function (module, exports, require) {
 const A=require('../atelier')
 /**
@@ -9879,13 +10245,13 @@ function draw (app) {
   })
 
   // 固定标题，内容在它下方滚动（裁剪，避免滚到标题/顶栏后面）
-  // 一键研习（4 门功法轮流升，最多 24 次）
+  // 一键研习（4 门功法轮流升，按预算升满）
   A.plate(ctx, pad+w-87*s, top+4*s, 87*s, 30*s, s, 'navy', app.ui.pressed === 'skill-oneclick')
   D.text(ctx, '一键研习', pad+w-43*s, top+19*s, { size: 11.5 * s, color: C.COLOR.gold, align: 'center', weight: 'bold' })
   app.ui.add({
     id: 'skill-oneclick', x: pad+w-91*s, y:top, w:94*s, h:37*s,
     onTap: function () {
-      require('../choices').training(app, 2)
+      require('../choices').training(app, 2, 1)
     }
   })
 
@@ -10125,10 +10491,10 @@ function draw (app) {
   D.text(ctx, '强化上限 Lv.' + F.slotMaxLv(st), pad + w-99*s, top + 14 * s, { maxWidth:w-162*s,
     size: 10 * s, color: C.COLOR.gold, align: 'right', weight: 'bold'
   })
-  D.text(ctx, mode==='up'?'40关后旧装成长 · 换装保留强化':'只填空位', pad, top + 32 * s, {
+  D.text(ctx, mode==='up'?(st.level>=600?'人物每升一级 · 各部位强化上限 +12':'40关后旧装成长 · 换装保留强化'):'只填空位', pad, top + 32 * s, {
     size: 10.5 * s, color: C.COLOR.dim, maxWidth: w - 96 * s
   })
-  // 一键强化 / 一键附魔（按当前模式）：一次点完能点的，最多 24 次
+  // 一键强化 / 一键附魔（按当前模式）：一次点完能点的，按预算升满
   const ocLabel = mode === 'up' ? '一键强化' : '补齐空位'
   A.plate(ctx, pad + w - 88 * s, top + 5 * s, 88 * s, 31 * s, s, 'navy', app.ui.pressed === 'equip-oneclick')
   D.text(ctx, ocLabel, pad + w - 44 * s, top + 20 * s, { size: 12 * s, color: C.COLOR.gold, align: 'center', weight: 'bold' })
@@ -10148,7 +10514,7 @@ function draw (app) {
         }},{label:'取消',color:'#22252b',onTap:()=>app.closeModal()}]})
         return
       }
-      require('../choices').training(app, 1)
+      require('../choices').training(app, 1, 1)
     }
   })
 
@@ -10289,17 +10655,17 @@ function starText (star, maxStar) {
   return '★×' + star + ' / ' + maxStar
 }
 
-function previewTraining (app) {
+function previewTraining (app,single=false) {
   const g = app.game
-  const p = g.previewEssence()
+  const p = g.previewEssence(single)
   if (!p.levels) return app.toast('每级需 '+C.TUNING.pets.trainCost+' 精魄，挂机每分钟 +1')
   app.openModal({
     title:'精魄修炼',
     lines:[
       {text:'消耗 '+p.cost+' 精魄，剩余 '+p.essence+' 精魄'},
       {text:'修炼 Lv.'+g.state.petTrain+' → Lv.'+p.train+'（升 '+p.levels+' 级）'},
-      {text:'每级全体灵宠被动 +'+Math.round(C.TUNING.pets.trainBonus*100)+'%'},
-      {text:'将用尽可修炼的精魄，召唤也需要精魄'}
+      {text:'全体灵宠被动增幅 +'+ +(C.TUNING.pets.trainBonus*p.levels*100).toFixed(2)+'%'},
+      {text:single?'仅修炼一级':'将用尽可修炼的精魄，召唤也需要精魄'}
     ],
     buttons:[
       {label:'取消',onTap:()=>app.closeModal()},
@@ -10307,7 +10673,8 @@ function previewTraining (app) {
         app.closeModal()
         const result = g.trainFromEssence(p)
         app.toast(result.ok ? '灵宠修炼 Lv.'+result.train : result.reason)
-      }}
+      }},
+      ...(p.levels>1?[{label:'只升一级',onTap:()=>previewTraining(app,true)}]:[]),
     ]
   })
 }
@@ -10536,7 +10903,13 @@ function draw (app) {
         x: pad, y: regTop, w: w, h: regH,
         onTap: function () {
           const ids = row.active ? st.petsActive.filter(k=>k!==id) : st.petsActive.concat(id)
-          if (ids.length > C.TUNING.pets.activeSlots) return app.toast('出战位已满')
+          if (ids.length > C.TUNING.pets.activeSlots) {
+            const ui=require('../choices')
+            return app.openModal({title:'让'+nm+'替换谁？',lines:[{text:'休整保留30%被动，停止协战和命中技'}],
+              buttons:st.petsActive.map(old=>ui.button(C.TUNING.pets.pool.find(p=>p.id===old).name,
+                ()=>ui.applyTeam(app,{ids:st.petsActive.map(k=>k===old?id:k)})))
+                .concat(ui.button('取消',()=>app.closeModal()))})
+          }
           require('../choices').applyTeam(app,{ids})
         }
       })
@@ -10584,16 +10957,18 @@ function draw (app) {
   const scroll = app.scroll.artifacts || 0
 
   D.text(ctx, '洞 府', pad, top + 14 * s, { size: 17 * s, serif:true,color: C.COLOR.gold, weight: 'bold' })
-  D.text(ctx, '长按连升，法宝 1 级开启技能', pad, top + 32 * s, {
+  D.text(ctx, '长按连升 · 1级解锁', pad, top + 32 * s, {
     size: 10.5 * s, color: C.COLOR.dim, maxWidth: w - 96 * s
   })
-  // 一键升级：灵脉 + 6 件法宝轮流点，最多 240 次
+  app.ui.button({id:'links',x:pad+w-190*s,y:top+5*s,w:92*s,h:31*s,
+    label:'共鸣 '+(st.links||[]).length+'/2',fontSize:12*s,color:C.COLOR.gold,onTap:()=>require('../choices').links(app)})
+  // 一键升级：灵脉 + 6 件法宝轮流点，按预算升满
   A.plate(ctx, pad + w - 88 * s, top + 5 * s, 88 * s, 31 * s, s, 'navy', app.ui.pressed === 'art-oneclick')
   D.text(ctx, '一键升级', pad + w - 44 * s, top + 20 * s, { size: 12 * s, color: C.COLOR.gold, align: 'center', weight: 'bold' })
   app.ui.add({
     id: 'art-oneclick', x: pad + w - 92 * s, y: top + s, w: 96 * s, h: 38 * s,
     onTap: function () {
-      require('../choices').training(app, 3)
+      require('../choices').training(app, 3, 1)
     }
   })
 
@@ -10654,7 +11029,7 @@ function draw (app) {
     D.text(ctx, def.name, tx, cy + 19 * s, { size: 13 * s, color: C.COLOR.text, weight: 'bold' })
     D.text(ctx, 'Lv.' + row.lv, tx + 52 * s, cy + 19 * s, { size: 10.5 * s, color: C.COLOR.gold })
     D.text(ctx, def.desc.replace('（独立乘区）','') + (row.lv ? ' · ' + currentText(def, row.lv) : ''), tx, cy + 37 * s, { size: 10.5 * s, color: C.COLOR.sub, maxWidth: w - 160 * s })
-    const skPrefix = def.active.auto ? '自动 · ' : '主动 · '
+    const skPrefix = (st.links||[]).includes(def.id) ? '共鸣 · ' : def.active.auto ? '自动 · ' : '主动 · '
     D.text(ctx, skPrefix + def.active.text.replace(/^自动：/,''), tx, cy + 54 * s, { size: 10.5 * s, color: row.lv >= 1 ? '#8fa6c9' : C.COLOR.dim, maxWidth: w - 160 * s })
     D.text(ctx, '冷却 ' + def.active.cd + ' 秒', tx, cy + 70 * s, { size: 10.5 * s, color: C.COLOR.dim })
 
@@ -10779,6 +11154,11 @@ function draw (app) {
   }
 
   // ================= 1) 机缘助力 =================
+  const training = require('../../core/training')
+  const budgetLevels = reward => {
+    const copy = {...g.state,stones:reward.stones,materials:reward.mats}
+    return training.preview(copy,1,1).count + training.preview(copy,3,1).count
+  }
   const cooling = g.adLeft > 0
   const wait = '冷却 ' + fmt.clock(g.adLeft)
   let y = adSlot(y0, {
@@ -10787,7 +11167,7 @@ function draw (app) {
     state: '今日剩余 ' + left + '/' + max,
     values: ['stones','mats','exp','train','tickets'].map(key => fmt.num(preview[key])),
     ready: g.adReady,
-    label: !left ? '今日已领完' : cooling ? wait : '看视频广告领取',
+    label: !left ? '今日已领完' : cooling ? wait : '看视频领取 · 可强化培养约 '+budgetLevels(preview)+' 级',
     onTap: function () {
       g.watchAd(function (ok, r) {
         if (!ok || !r) {
@@ -10801,6 +11181,7 @@ function draw (app) {
           { text: '灵石 +' + fmt.num(sum.stones) + ' · 灵材 +' + fmt.num(sum.mats), color: '#c9a227', size: 12.5 },
           { text: '修为 +' + fmt.num(sum.exp) + ' · 历练 +' + fmt.num(sum.train), color: '#b9a6d6', size: 12.5 }
         ]
+        lines.push({text:'仅本次灵石、灵材可培养约 '+budgetLevels(sum)+' 级（全预算）',size:11})
         lines.push({ text: '今日剩余 ' + g.adsLeftToday + ' 次', color: C.COLOR.dim, size: 10 })
         app.openModal({
           emblem: 5, title: '机缘助力到账',
@@ -10866,7 +11247,7 @@ function draw (app) {
 
 module.exports = { draw }
 
-    }, {"../atelier":"js/ui/atelier.js","../../core/events":"js/core/events.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../honor":"js/ui/honor.js","../../core/choices":"js/core/choices.js","../choices":"js/ui/choices.js"}],
+    }, {"../atelier":"js/ui/atelier.js","../../core/events":"js/core/events.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../honor":"js/ui/honor.js","../../core/training":"js/core/training.js","../../core/choices":"js/core/choices.js","../choices":"js/ui/choices.js"}],
     "js/ui/bounty.js": [function (module, exports, require) {
 const A=require('./atelier'),D=require('./draw'),H=require('./honor')
 module.exports=function bounty(a){
@@ -10912,7 +11293,24 @@ module.exports=function bounty(a){
  }})
 }
 
-    }, {"./atelier":"js/ui/atelier.js","./draw":"js/ui/draw.js","./honor":"js/ui/honor.js"}]
+    }, {"./atelier":"js/ui/atelier.js","./draw":"js/ui/draw.js","./honor":"js/ui/honor.js"}],
+    "js/core/clock.js": [function (module, exports, require) {
+// 以整数毫秒记账。每帧最多追赶两秒，剩余时间留到下一帧。
+module.exports = function clock () {
+  let pending = 0
+  return {
+    reset () { pending = 0 },
+    advance (game, elapsed, now) {
+      pending += elapsed
+      for (let i=0; pending>=100 && i<20; i++) {
+        pending -= 100
+        game.tick(.1,now-pending)
+      }
+    }
+  }
+}
+
+    }, {}]
   }
   var cache = {}
   function load (id) {
