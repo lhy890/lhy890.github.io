@@ -10030,7 +10030,7 @@ function draw (app) {
   const tutorial=stuck?app.stuckHint.text+' ›':needTap?'轻触战场追加御剑斩':affix?subtype+' · '+affix.name+'   '+(titles.length?affix.text:'预计 '+etaLabel):boss?'首领现身 · 预计 '+etaLabel:showDbl?'挂机 ×2 · '+dblTxt:advice
   txt(tutorial,M,top+39*s,needTap?12:11.5,needTap?'#ffd98f':(boss?'#ffbf99':(showDbl||(nextU&&!affix)?'#ffd98f':white)),'center',W-20*s)
   ctx.restore()
-  const size=Math.max(36*s,Math.min(150*s,(arenaBottom-arenaTop-22*s)/(boss?1.13:1),W*.4))
+  const size=Math.max(36*s,Math.min(190*s,(arenaBottom-arenaTop-10*s)/(boss?1.13:1),W*.52))
   if(titles.length)txt((subtype||'目标')+' · 约 '+etaLabel,W*.73,titleTop+11*s,12,gold,'center',W*.43,true)
   const ey=mid+Math.sin(app.time*3)*5*s
   const area=Math.floor((st.stage-1)/100)%10
