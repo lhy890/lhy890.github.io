@@ -2091,8 +2091,8 @@ function skillBonus (state, kind) {
  * 不再用“当前修为需求 × 系数”——旧版 Lv.30 成本 = 100% 一层修为，而修为会被自动升境界吃掉，
  * 导致功法永远卡在 30 级、升不上去。现在成本只和自己的等级有关，上限 300 级。
  */
-function skillCost (state, id) {
-  const lv = skillLv(state, id)
+function skillCost (state, id, lvOverride) {
+  const lv = lvOverride == null ? skillLv(state, id) : lvOverride
   if (lv >= T.skills.maxLv) return 0
   return Math.ceil((T.skills.costBase || 50) * Math.pow(T.skills.costGrow || 1.12, lv))
 }
@@ -2120,8 +2120,8 @@ function artifactMul (state, kind) {
   return bounded(m)
 }
 
-function artifactCost (state, id) {
-  const lv = artifactLv(state, id)
+function artifactCost (state, id, lvOverride) {
+  const lv = lvOverride == null ? artifactLv(state, id) : lvOverride
   const sec = (T.artifacts.secBase || 5) * Math.pow(T.artifacts.secGrow || 1.028, lv)
   return bounded(Math.max(1, Math.ceil(matPriceRate(state) * sec)))
 }
@@ -2129,8 +2129,8 @@ function artifactCost (state, id) {
 // ---------------- 灵脉（独立乘区 ×1.005 / 级，v3.7.1 控膨胀） ----------------
 function veinLv (state) { return state.vein || 0 }
 function veinMul (state) { return bounded(Math.pow(1 + T.vein.per, veinLv(state))) }
-function veinCost (state) {
-  const lv = veinLv(state)
+function veinCost (state, lvOverride) {
+  const lv = lvOverride == null ? veinLv(state) : lvOverride
   const sec = (T.vein.secBase || 6) * Math.pow(T.vein.secGrow || 1.03, lv)
   return bounded(Math.max(1, Math.ceil(matPriceRate(state) * sec)))
 }
@@ -2216,10 +2216,10 @@ function slotValue (state, slot) {
   return it.atk + it.hp * 0.15
 }
 
-function upgradeCost (state, slot) {
+function upgradeCost (state, slot, lvOverride) {
   const it = state.equip && state.equip[slot]
   if (!it) return Infinity
-  const lv = slotLv(state, slot)
+  const lv = lvOverride == null ? slotLv(state, slot) : lvOverride
   // 强化改成「按每秒灵石折算」：每级约 10 秒 ~ 几分钟收入，点起来不心疼
   const sec = (T.equip.upgradeSecBase || 10) + (T.equip.upgradeSecPerLv || 0.22) * (lv - 1)
   return bounded(Math.max(1, Math.ceil(stonePriceRate(state) * sec)))
@@ -4631,11 +4631,16 @@ class Game {
     if (!s.equip[slot]) return { ok: false, reason: '该部位无装备' }
     const maxLv = F.slotMaxLv(s)
     if (F.slotLv(s, slot) >= maxLv) return { ok: false, reason: '已满级' }
-    const cost = F.upgradeCost(s, slot)
-    if (s.stones < cost) return { ok: false, reason: '灵石不足', cost: cost }
+    let cost = 0, gained = 0
+    while (gained < 10 && F.slotLv(s, slot) + gained < maxLv) {
+      const c = F.upgradeCost(s, slot, F.slotLv(s, slot) + gained)
+      if (s.stones - cost < c) break
+      cost += c; gained++
+    }
+    if (!gained) return { ok: false, reason: '灵石不足', cost: F.upgradeCost(s, slot) }
     s.stones -= cost
-    s.equipLv[slot] = F.slotLv(s, slot) + 1
-    Q.bump(s, this.now, 'upgrades', 1)
+    s.equipLv[slot] = F.slotLv(s, slot) + gained
+    Q.bump(s, this.now, 'upgrades', gained)
     Sfx.play('upgrade')
     sdk.vibrate('light')
     return { ok:true, saved:this.save(), lv: s.equipLv[slot], cost: cost }
@@ -4694,13 +4699,18 @@ class Game {
     const s = this.state
     const lv = F.skillLv(s, id)
     if (lv >= T.skills.maxLv) return { ok: false, reason: '已满级' }
-    const cost = F.skillCost(s, id)
-    if ((s.exp || 0) < cost) return { ok: false, reason: '修为不足', cost: cost }
+    let cost = 0, gained = 0
+    while (gained < 10 && lv + gained < T.skills.maxLv) {
+      const c = F.skillCost(s, id, lv + gained)
+      if ((s.exp || 0) - cost < c) break
+      cost += c; gained++
+    }
+    if (!gained) return { ok: false, reason: '修为不足', cost: F.skillCost(s, id) }
     s.exp -= cost
-    s.skills[id] = lv + 1
+    s.skills[id] = lv + gained
     Sfx.play('upgrade')
     sdk.vibrate('medium')
-    return { ok:true, saved:this.save(), lv: lv + 1, cost: cost }
+    return { ok:true, saved:this.save(), lv: lv + gained, cost: cost }
   }
 
   // ---------------- 法宝（灵材） ----------------
@@ -4718,11 +4728,16 @@ class Game {
     const blocked = this.pendingTransaction()
     if (blocked) return blocked
     const s = this.state
-    const cost = F.artifactCost(s, id)
-    if ((s.materials || 0) < cost) return { ok: false, reason: '灵材不足', cost: cost }
+    let cost = 0, gained = 0
+    while (gained < 10) {
+      const c = F.artifactCost(s, id, F.artifactLv(s, id) + gained)
+      if ((s.materials || 0) - cost < c) break
+      cost += c; gained++
+    }
+    if (!gained) return { ok: false, reason: '灵材不足', cost: F.artifactCost(s, id) }
     s.materials -= cost
-    s.artifacts[id] = F.artifactLv(s, id) + 1
-    Q.bump(s, this.now, 'art', 1)
+    s.artifacts[id] = F.artifactLv(s, id) + gained
+    Q.bump(s, this.now, 'art', gained)
     if (!this._bulk) Sfx.play('upgrade')
     sdk.vibrate('medium')
     return { ok:true, saved:this.save(), lv: s.artifacts[id], cost: cost }
@@ -4733,10 +4748,15 @@ class Game {
     const blocked = this.pendingTransaction()
     if (blocked) return blocked
     const s = this.state
-    const cost = F.veinCost(s)
-    if ((s.materials || 0) < cost) return { ok: false, reason: '灵材不足', cost: cost }
+    let cost = 0, gained = 0
+    while (gained < 10) {
+      const c = F.veinCost(s, (s.vein || 0) + gained)
+      if ((s.materials || 0) - cost < c) break
+      cost += c; gained++
+    }
+    if (!gained) return { ok: false, reason: '灵材不足', cost: F.veinCost(s) }
     s.materials -= cost
-    s.vein = (s.vein || 0) + 1
+    s.vein = (s.vein || 0) + gained
     if (!this._bulk) Sfx.play('upgrade')
     sdk.vibrate('medium')
     return { ok:true, saved:this.save(), lv: s.vein, cost: cost }
@@ -7069,7 +7089,6 @@ class App {
         actions.push(ChoiceUI.button('追加基础收益 · 视频广告 / 翻倍券', () => ChoiceUI.extra(self,r)))
       } else lines.push({ text: r.claimed ? (r.claimed === 'coupon' ? '翻倍券' : '视频') + '已追加基础收益' : '离线满 5 分钟可追加', size: 11 })
     }
-    actions.push(ChoiceUI.button('下次计划 · ' + X.plans[g.state ? g.state.plan : r.plan][0], () => ChoiceUI.plans(self, () => self.showOfflineModal())))
     this.openModal({
       title: '闭关归来',
       accent: C.COLOR.gold,
@@ -10014,8 +10033,7 @@ function draw (app) {
   const target = nextU ? '距解锁'+nextU.short+'还差 '+(nextU.req-F.highestReached(st))+' 关' :
     '距下一境界还差 '+fmt.num(Math.max(0,F.expReq(st)-st.exp))+' 修为'
   const canSwap = rec && !rec.keep && rec.ids.length > 0
-  txt(canSwap ? '克制换阵 ›' : rec ? rec.hint : target,W-bx-(canSwap?8*s:0),foot+55*s,11,rec?gold:soft,'right',W-210*s)
-  if (canSwap) app.ui.add({id:'counter',x:bx+176*s,y:foot+41*s,w:W-210*s,h:27*s,onTap:()=>require('../choices').applyTeam(app,rec)})
+  txt(rec ? rec.hint : target,W-bx-(canSwap?8*s:0),foot+55*s,11,rec?gold:soft,'right',W-210*s)
   const n=compact?1:2
   if(!log.length)txt('下件装备还需 '+g.dropRemain.toFixed(1)+' 秒 · 下一里程碑 '+g.nextMilestone+' 关',bx,foot+74*s,11,soft,'left')
   log.slice(0,n).forEach((e,i)=>{ctx.save();if(!i)ctx.globalAlpha=.35+.65*g.logAnim;txt(e.text,bx+(1-g.logAnim)*8*s,foot+(74+i*18)*s,11.4,i?soft:white,'left',W-bx*2);ctx.restore()})
@@ -10790,9 +10808,6 @@ function draw (app) {
   D.text(ctx, '已收集 ' + list.length + ' / ' + C.TUNING.pets.pool.length + ' · 出战 ' + activeN + ' / ' + C.TUNING.pets.activeSlots + (g.tickets > 0 ? ' · 券×' + g.tickets : ''), pad + w, top + 14 * s, {
     size: 10.5 * s, color: C.COLOR.sub, align: 'right'
   })
-  A.plate(ctx,pad,top+2*s,86*s,23*s,s,'navy',app.ui.pressed==='teams')
-  app.ui.add({id:'teams',x:pad,y:top,w:86*s,h:27*s,onTap:()=>require('../choices').teams(app)})
-  D.text(ctx, '出战方案 ›', pad+43*s, top + 13.5 * s, { size: 12 * s, align:'center', serif:true,color: C.COLOR.gold, weight: 'bold' })
   const trainLv=st.petTrain||0
   const rate=(st.petsActive||[]).reduce((sum,id)=>sum+1/F.petInterval(st,id),0)
   A.label(ctx,pad,top+35*s,'协战秒伤  '+fmt.num(F.petDps(st)),12*s,'#92ece1',w*.55,'left',true)
@@ -10922,7 +10937,7 @@ function draw (app) {
 
 module.exports = { draw }
 
-    }, {"../atelier":"js/ui/atelier.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/pets":"js/core/pets.js","../choices":"js/ui/choices.js","../../core/choices":"js/core/choices.js"}],
+    }, {"../atelier":"js/ui/atelier.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../../core/pets":"js/core/pets.js","../../core/choices":"js/core/choices.js","../choices":"js/ui/choices.js"}],
     "js/ui/scenes/artifacts.js": [function (module, exports, require) {
 const A=require('../atelier')
 /**
@@ -11233,18 +11248,14 @@ function draw (app) {
   const plan = require('../../core/choices').plans[g.state.plan]
   const last = g.state.settlement
   y = adSlot(y, {
-    id: 'offline-plan', title: '离线计划 · ' + plan[0],
+    id: 'offline-plan', title: '离线修炼',
     state: '追加视频剩余 ' + oleft + '/' + omax,
     desc: plan[1] + ' · 满 ' + omin + ' 分钟可追加' + (g.state.doubleCoupons ? ' · 翻倍券 ×' + g.state.doubleCoupons : ''),
-    ready: true, label: last ? '更改计划 / 最近战报' : '更改计划',
+    ready: !!last, label: last ? '查看最近战报' : '暂无战报',
     onTap: () => {
       const choices = require('../choices')
-      const choices = require('../choices')
-      if (!last) return choices.plans(app)
-      app.openModal({title:'离线修炼', lines:[{text:'最近战报 · ' + (last.claimed ? '已追加' : '可选择追加')}],
-        buttons:[choices.button('免费更改计划', () => choices.plans(app)),
-          choices.button('查看最近战报', () => { g.offlineResult = last; app.showOfflineModal() }),
-          choices.button('返回', () => app.closeModal())]})
+      if (!last) return
+      g.offlineResult = last; app.showOfflineModal()
     }
   })
   app.contentH = y - top + 14 * s
