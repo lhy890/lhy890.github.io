@@ -9945,7 +9945,7 @@ function draw (app) {
   ctx.restore()
   const size=Math.max(36*s,Math.min(150*s,(arenaBottom-arenaTop-22*s)/(boss?1.13:1),W*.4))
   if(titles.length)txt((subtype||'目标')+' · 约 '+etaLabel,W*.73,titleTop+11*s,12,gold,'center',W*.43,true)
-  const ey=mid+Math.sin(app.time*3)*5*s
+  const ey=arenaTop+size*.62+Math.sin(app.time*3)*5*s
   const area=Math.floor((st.stage-1)/100)%10
   const enemy=C.isOverlord(st.stage)?[7,3,5,7,6,3,6,7,5,3][area]
     :chapterBoss?[3,6,3,7,3,5,3,6,3,7][area]
@@ -9953,8 +9953,8 @@ function draw (app) {
     :[1,4,5,6,1,4,5,6,4][(st.stage+area-1)%9]
   const hurt=g.fx.find(f=>f.type==='hurt')
   const kick=hurt?Math.sin(hurt.t/hurt.dur*Math.PI):0
-  const ex=W*.5+shakeX-30*s*kick,py=mid+7*s+Math.sin(app.time*3.2)*4*s
-  const hx=W*.22+hitGlow*29*s-kick*10*s,ew=size*1.35*(boss?1.13:.91)
+  const ex=W*.5+shakeX-30*s*kick,py=arenaBottom-size*.42+Math.sin(app.time*3.2)*4*s
+  const hx=W*.5+hitGlow*10*s-kick*10*s,ew=size*1.35*(boss?1.13:.91)
   function unit(x,y,w,k,i,dim){
     ctx.save();ctx.translate(x,mid+size*.33);ctx.scale(1,.18)
     D.glowDot(ctx,0,0,w*.48,'#01101c',.9);ctx.restore()
@@ -10004,12 +10004,12 @@ function draw (app) {
       ctx.beginPath();ctx.arc(x,y,radius,-Math.PI/2,Math.PI*(2*ratio-.5));ctx.strokeStyle=ice;ctx.lineWidth=1.5*s;ctx.stroke()
     })
   }
-  const hp=Math.max(0,Math.min(g.maxHp,st.hp)),bx=16*s,bw=(W-58*s)/2
-  const by=sky-16*s
-  txt(dead?'调息 '+g.reviveRemain.toFixed(1)+' 秒':'气血  '+fmt.num(hp)+' / '+fmt.num(g.maxHp),bx,by-15*s,11,ice,'left',bw)
-  txt((subtype||'妖兽')+'  '+fmt.num(Math.max(0,monsterHp-dmg))+' / '+fmt.num(monsterHp),W-bx,by-15*s,11,'#ffb19d','right',bw)
-  bar(bx,by,bw,hp/g.maxHp,['#179d97',ice]);bar(W-bx-bw,by,bw,leftRatio,['#b63c33','#ff9068'])
-  A.icon(ctx,'nav',0,M,by,21*s)
+  const hp=Math.max(0,Math.min(g.maxHp,st.hp)),bx=16*s
+  const bw2=W*.52
+  txt(fmt.num(Math.max(0,monsterHp-dmg))+' / '+fmt.num(monsterHp),ex,ey-ew*.62,11,'#ffb19d','center',bw2)
+  bar(ex-bw2/2,ey-ew*.56,bw2,leftRatio,['#b63c33','#ff9068'])
+  txt(dead?'调息 '+g.reviveRemain.toFixed(1)+' 秒':fmt.num(hp)+' / '+fmt.num(g.maxHp),hx,py-size*.62,11,ice,'center',bw2)
+  bar(hx-bw2/2,py-size*.56,bw2,hp/g.maxHp,['#179d97',ice])
   app.ui.add({id:'slash',x:0,y:top,w:W,h:sky-top,onTap(x,y){
     if (stuck && Math.abs(y-top-39*s)<=13*s) return require('../choices').diagnostic(app)
     const r=g.slash()
