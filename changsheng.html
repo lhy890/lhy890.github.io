@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.9.2</title>
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>长生挂机 v3.9.3</title>
 <style>body{margin:0;background:#040b18;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{touch-action:none;box-shadow:0 0 80px #05091b}#toast{position:fixed;top:35%;padding:14px 19px;background:#122841;color:#f6e8cd;border-radius:3px;opacity:0;pointer-events:none}#toast.show{opacity:1}dialog{border:none;background:#11233b;color:#f2f6ff;text-align:center;border-radius:20px}dialog::backdrop{background:#000a}button{background:transparent;color:#91dfda;border:0;padding:12px;margin:7px;border-radius:20px;font-weight:bold}</style>
 <canvas id="game"></canvas><dialog id="ad"><p>网页试玩 · 模拟激励视频</p><button onclick="done(false)">提前关闭</button><button onclick="done(true)">模拟看完</button></dialog>
 <script>
@@ -1078,7 +1078,7 @@ module.exports = {
     }, {"../config/gameConfig":"js/config/gameConfig.js","../core/receipt":"js/core/receipt.js","../core/quests":"js/core/quests.js","../core/state":"js/core/state.js","../config/cloudConfig":"js/config/cloudConfig.js"}],
     "js/config/gameConfig.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.9.2 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
+ * 长生挂机 v3.9.3 —— 人物属性 · 三界章节 · 法宝主动技 · 灵宠出战
  * 属性：攻击/生命/暴击/暴伤/攻速
  * 成长：历练(人物等级·固定) / 装备(基础+部位强化%) / 功法(修为·百分比) / 法宝(灵材·被动与主动技) / 灵脉(灵材·攻血与历练减免) / 灵宠(百分比+出战技)
  */
@@ -3222,7 +3222,7 @@ module.exports = { stageArmor, diagnosis, diagnose, plans, focus, slots, tag, co
     }, {"../config/gameConfig":"js/config/gameConfig.js","./formula":"js/core/formula.js","../game/game":"js/game/game.js","../utils/format":"js/utils/format.js"}],
     "js/game/game.js": [function (module, exports, require) {
 /**
- * 长生挂机 v3.9.2 主控制器
+ * 长生挂机 v3.9.3 主控制器
  * 挂机：攻速自动攻击 + 怪物反击 + 计时掉装备 + 每秒灵石/灵材/修为/历练
  * 新增：灵宠出战自动技、法宝主动技、系统解锁、收益记录
  */
@@ -6765,19 +6765,21 @@ class App {
       { text: '当前：' + C.layerName(layer) + '（第 ' + layer + ' 层）', color: C.COLOR.gold, size: 14, weight: 'bold' },
       { text: '下一层：修为 ' + fmt.num(have) + ' / ' + fmt.num(need) + ' · 约 ' + fmt.time(remain), color: C.COLOR.sub, size: 10.5 },
       { text: '每层提升：攻击 +' + lp + '% · 生命 +' + lp + '% · 修为产出 +' + ep + '%', color: '#ffe2a5', size: 11, weight: 'bold' },
-      { text: '（独立乘区，层层累加；境界不重置进度、无上限）', color: C.COLOR.dim, size: 9.5 },
-      { text: '当前觉醒：攻血+' + pv(cur.power) + '% · 修为+' + pv(cur.exp) + '% · 暴击+' + pv(cur.crit) + '%', color: '#e0c98d', size: 9.4 },
-      { text: '暴伤+' + pv(cur.critDmg) + '% · 掉落+' + pv(cur.drop) + '%（随层数累加）', color: '#e0c98d', size: 9.4 },
+      ...[['攻血','power'],['修为','exp'],['暴击','crit'],['暴伤','critDmg'],['掉落','drop']]
+        .filter(([,key]) => cur[key])
+        .map(([name,key]) => name + '+' + pv(cur[key]) + '%')
+        .reduce((rows,part,i) => {
+          if (i%3 === 0) rows.push({text: i ? part : '当前觉醒：' + part, color:'#e0c98d',size:10})
+          else rows[rows.length-1].text += ' · ' + part
+          return rows
+        }, []),
       { text: '每 10 层：灵宠券×' + (rw.tickets || 0) + ' + ' + (rw.stoneSec || 0) + '秒灵石 + ' + (rw.matSec || 0) + '秒灵材 + 觉醒（累加）', color: '#e0c98d', size: 9.8 },
       { text: nextAw ? ('下次觉醒：第 ' + nextAw.at + ' 层 · ' + ({ exp: '修为产出', crit: '暴击率', drop: '掉落速度', power: '攻击与生命', critDmg: '暴击伤害' }[nextAw.kind] || nextAw.kind) + ' +' + Math.round(nextAw.value * 100) + '%') : '觉醒属性已全部生效，后续每 10 层进入飞升觉醒循环', color: C.COLOR.sub, size: 9.6 },
-      { text: '10/20/30 层：修为+20% / 暴击+5% / 掉落+10%', color: C.COLOR.sub, size: 9.4 },
-      { text: '40/50/60 层：攻血+20% / 修为+30% / 暴伤+50%', color: C.COLOR.sub, size: 9.4 },
-      { text: '70/80/90 层：掉落+15% / 攻血+30% / 修为+50%', color: C.COLOR.sub, size: 9.4 },
       { text: '90 层后：飞升 1 重；每 10 层一轮飞升觉醒', color: C.COLOR.gold, size: 10.5, weight: 'bold' },
       { text: '飞升觉醒：攻血+8% · 修为+20% · 暴伤+15%', color: C.COLOR.sub, size: 9.4 },
       { text: '掉落+5% · 暴击+1.5%（五轮循环，无上限）', color: C.COLOR.sub, size: 9.4 },
       { text: '首次飞升前修为需求更高，62层起渐降，91层恢复', color: C.COLOR.dim, size: 9.2 },
-      { text: '修为来源：挂机、击杀、机缘助力（广告），卡关也能积累', color: C.COLOR.dim, size: 9.2 }
+      { text: '修为来源：挂机、击杀、机缘助力', color: C.COLOR.dim, size: 9.2 }
     ]
     this.openModal({
       title: '境界说明',
@@ -6811,10 +6813,9 @@ class App {
       title: '尚未解锁 · ' + def.label,
       accent: '#8fa6c9',
       lines: [
-        { text: def.label, color: C.COLOR.gold, size: 18, weight: 'bold' },
         { text: (unlockDef && unlockDef.desc) || '达到指定关卡后开启', color: C.COLOR.sub, size: 11 },
         { text: '最高到达第 ' + fmt.num(cur) + ' 关 · 第 ' + def.req + ' 关解锁', color: C.COLOR.gold, size: 11.5, weight: 'bold' },
-        { text: left > 0 ? '按现在进度还差 ' + left + ' 关；到达后自动解锁' : '再通一关就解锁了', color: C.COLOR.dim, size: 10 }
+        { text: left > 0 ? '还差 ' + left + ' 关' : '再通一关就解锁了', color: C.COLOR.dim, size: 10 }
       ],
       buttons: [
         { label: '去闯关', color: C.COLOR.gold, textColor: '#1a1508', onTap: function () { self.closeModal(); self.switchTab('battle') } },
@@ -6836,34 +6837,33 @@ class App {
     }
     const net = r.ledger ? r.ledger.net : Object.assign({ tickets: 0, essence: 0, train: 0 }, r)
     const signed = n => (n >= 0 ? '+' : '−') + fmt.num(Math.abs(n))
-    const ended = new Date(r.endedAt)
-    const stamp = r.endedAt ? (ended.getMonth()+1) + '月' + ended.getDate() + '日 ' + ended.getHours() + '时 · ' : ''
-    const lines = [
-      { text: stamp + '离线 ' + fmt.time(r.seconds) + (r.capped ? '（已达上限）' : ''), color: C.COLOR.sub, size: 12 },
-      { text: '推关 +' + fmt.num(r.kills) + ' 关' + (r.stageTo > r.stageFrom ? '（第 ' + fmt.num(r.stageFrom) + ' → ' + fmt.num(r.stageTo) + ' 关）' : ''), color: '#e0b84a', size: 15, weight: 'bold' },
-      { text: '到账 灵石 ' + signed(net.stones) + ' · 灵材 ' + signed(net.mats), color: '#c9a227', size: 12 },
-      { text: '升级后净变动 修为 ' + signed(net.exp) + ' · 历练 ' + signed(net.train), color: '#8f7fb0', size: 12 }
-    ]
-    lines.push({ text: '获得装备 ' + r.drops + ' 件 · 灵宠券 ' + signed(net.tickets) + ' · 精魄 ' + signed(net.essence), size: 11 })
-    if (r.swaps !== undefined) lines.push({ text: '自动熔炼 '+r.melted+' · 有效换装 '+r.swaps+' · 极品 '+r.rare, size:10 })
+    const lines = []
+    const add = (parts, color = C.COLOR.text, size = 12) => {
+      const text = parts.filter(Boolean).join(' · ')
+      if (text) lines.push({ text, color, size })
+    }
+    const amount = (label, n) => n && label + ' ' + signed(n)
+    const count = (label, n) => n && label + ' ' + n
+    add([r.ledger && X.plans[r.plan][0], '离线 ' + fmt.time(r.seconds) + (r.capped ? '（已达上限）' : ''), r.efficiency && '效率 ' + Math.round(r.efficiency*100) + '%'], C.COLOR.sub)
+    if (r.kills) lines.push({ text: '推关 +' + fmt.num(r.kills) + ' 关', color: C.COLOR.gold, size: 15, weight: 'bold' })
+    add([amount('灵石',net.stones), amount('灵材',net.mats)], C.COLOR.gold)
+    add([amount('修为',net.exp), amount('历练',net.train)], '#bba6df')
+    add([r.drops && '装备 ' + r.drops + ' 件', amount('灵宠券',net.tickets), amount('精魄',net.essence)], C.COLOR.text, 11)
+    add([count('熔炼',r.melted), count('换装',r.swaps), count('极品',r.rare)], C.COLOR.sub, 11)
+    add([r.layerTo > r.layerFrom && '境界 +' + (r.layerTo-r.layerFrom) + ' 层', r.levelTo > r.levelFrom && '人物 +' + (r.levelTo-r.levelFrom) + ' 级', count('重伤',r.deaths)], C.COLOR.sub, 11)
     const actions = []
     if (r.ledger) {
-      const p = X.plans[r.plan]
       const b = r.ledger.base
-      lines.push({ text: p[0] + ' · ' + (r.swaps === undefined ? '历史结算' :
-        r.plan === 'hunt' ? '翻倍破关 '+Math.floor(r.ledger.effects.siegeSeconds||0)+' 秒' :
-        r.plan === 'spirit' ? '保底券 +'+r.ledger.increment.tickets+' · 进度 '+Math.floor(r.ledger.effects.spiritSeconds/60)+'/60 分' : p[1]), size: 11, color: C.COLOR.gold })
-      lines.push({ text: '境界 +' + (r.layerTo-r.layerFrom) + ' 层 · 人物 +' + (r.levelTo-r.levelFrom) + ' 级 · 重伤 ' + r.deaths + ' 次', size: 10 })
+      const effects = r.ledger.effects || {}
+      if (r.plan === 'hunt' && effects.siegeSeconds >= 1) add(['翻倍破关 ' + Math.floor(effects.siegeSeconds) + ' 秒'])
+      if (r.plan === 'spirit') add([amount('保底券',r.ledger.increment.tickets), effects.spiritSeconds && '御灵 ' + Math.floor(effects.spiritSeconds/60) + '/60 分'])
       if (r.eligible && !r.claimed) {
-        lines.push({ text: '视频或券另得 灵石 +' + fmt.num(b.stones) + ' · 灵材 +' + fmt.num(b.mats), size: 11 })
-        lines.push({ text: '修为 +' + fmt.num(b.exp) + ' · 历练 +' + fmt.num(b.train), size: 11 })
-        lines.push({ text: '仅基础产出，不复制加成、首通、装备或灵宠券', size: 10 })
-        actions.push(ChoiceUI.button('自选追加 · 视频广告 / 翻倍券', () => ChoiceUI.extra(self,r)))
-      } else lines.push({ text: r.claimed ? (r.claimed === 'coupon' ? '翻倍券' : '视频') + ' · 基础收益已追加一次' : '满 5 分钟可自选追加基础收益', size: 11 })
+        const extra = [amount('灵石',b.stones), amount('灵材',b.mats), amount('修为',b.exp), amount('历练',b.train)].filter(Boolean)
+        if (extra.length) add(['可追加 ' + extra.join(' · ')], C.COLOR.sub, 11)
+        actions.push(ChoiceUI.button('追加基础收益 · 视频广告 / 翻倍券', () => ChoiceUI.extra(self,r)))
+      } else lines.push({ text: r.claimed ? (r.claimed === 'coupon' ? '翻倍券' : '视频') + '已追加基础收益' : '离线满 5 分钟可追加', size: 11 })
       actions.push(ChoiceUI.button('下次计划 · ' + X.plans[g.state ? g.state.plan : r.plan][0], () => ChoiceUI.plans(self, () => self.showOfflineModal())))
     }
-    lines.push({ text: '离线效率 ' + Math.round(r.efficiency * 100) + '% · 最多记 ' + C.TUNING.offlineHours + ' 小时', color: C.COLOR.dim, size: 9.5 })
-
     this.openModal({
       title: '闭关归来',
       accent: C.COLOR.gold,
@@ -6880,27 +6880,33 @@ class App {
         label: '收益明细', color: '#22252b', textColor: '#fff',
         onTap: function () {
           const b = r.ledger
-          const row = (label, value) => ({
-            text: label + '  灵石 ' + signed(value.stones) + ' · 灵材 ' + signed(value.mats || 0),
-            color: C.COLOR.text, size: 11
-          })
+          const details = []
+          function breakdown (label, value) {
+            if (!value) return
+            const parts = [amount('灵石',value.stones), amount('灵材',value.mats), amount('修为',value.exp),
+              amount('历练',value.train), amount('灵宠券',value.tickets), amount('精魄',value.essence)].filter(Boolean)
+            for (let i=0; i<parts.length; i+=2) {
+              details.push({ text: (i ? '' : label + '  ') + parts.slice(i,i+2).join(' · '), size: 11 })
+            }
+          }
+          const effects = b.effects || {}
+          const bonuses = [effects.damageMul > 1 && '伤害 ×' + effects.damageMul, effects.dropMul > 1 && '掉落 ×' + effects.dropMul,
+            count('御灵小时',effects.ticketHours), count('里程碑',r.milestones), count('界域大首领',r.overlords)].filter(Boolean)
+          if (bonuses.length) details.push({text:bonuses.join(' · '),size:10})
+          breakdown('基础挂机', b.base)
+          breakdown('双倍 ' + fmt.time(r.doubleSeconds || 0), b.bonus)
+          breakdown('计划增量', b.increment)
+          breakdown('追加', b.appended)
+          breakdown('装备熔炼', b.melt)
+          breakdown('首领与十界', b.stage)
+          breakdown('被动与补给', b.passive)
+          breakdown('里程碑', b.milestone)
+          breakdown('境界觉醒', b.awakening)
+          if (b.spent) breakdown('升级消耗', {exp:-b.spent.exp, train:-b.spent.train})
+          breakdown('实际到账', b.net)
           self.openModal({
             title: '收益明细', accent: C.COLOR.gold,
-            lines: [
-              { text: '伤害 ×' + b.effects.damageMul + ' · 掉落进度 ×' + b.effects.dropMul + ' · 御灵 ' + b.effects.ticketHours + ' 整时', size: 10 },
-              row('基础挂机', b.base), row('双倍增量', b.bonus), row('计划增量', b.increment),
-              { text: '计划修为 ' + signed(b.increment.exp) + ' · 历练 ' + signed(b.increment.train) + ' · 灵宠券 ' + signed(b.increment.tickets), size: 11 },
-              { text: '基础修为 ' + signed(b.base.exp) + ' · 历练 ' + signed(b.base.train), size: 11 },
-              { text: '双倍 ' + fmt.time(r.doubleSeconds) + ' · 修为 ' + signed(b.bonus.exp) + ' · 历练 ' + signed(b.bonus.train), size: 11 },
-              row('追加一次', b.appended || {stones:0}),
-              { text: '追加修为 ' + signed(b.appended ? b.appended.exp : 0) + ' · 历练 ' + signed(b.appended ? b.appended.train : 0), size: 11 },
-              { text: '里程碑 ×' + r.milestones + ' · 界域大首领 ×' + r.overlords, size: 11 }, row('装备熔炼', b.melt),
-              row('首领与十界', b.stage), row('被动与补给', b.passive || {stones:0}), row('里程碑', b.milestone), row('境界觉醒', b.awakening), row('实际到账', b.net),
-              { text: '精魄  被动 ' + signed(b.passive.essence) + ' · 首通 ' + signed(b.stage.essence), size: 11 },
-              { text: '券  被动 ' + signed(b.passive.tickets) + ' · 首通 ' + signed(b.stage.tickets) + ' · 里程碑 ' + signed(b.milestone.tickets) + ' · 觉醒 ' + signed(b.awakening.tickets), size: 10 },
-              { text: '通关修为 ' + signed(b.stage.exp) + ' · 灵宠修为 ' + signed(b.passive ? b.passive.exp : 0), color: C.COLOR.sub, size: 11 },
-              { text: '升级消耗 修为 ' + fmt.num(b.spent.exp) + ' · 历练 ' + fmt.num(b.spent.train), color: C.COLOR.sub, size: 11 }
-            ],
+            lines: details,
             buttons: [{ label: '返回战报', color: C.COLOR.gold, onTap: () => self.showOfflineModal() }]
           })
         }
@@ -7027,7 +7033,7 @@ class App {
       D.text(ctx, '首领气血 ' + fmt.num(tr.bossHp) + ' / ' + fmt.num(tr.bossMax), L.cx, py + 224 * s, { size: 9.5 * s, color: C.COLOR.sub, align: 'center' })
       this._trialBar(ctx, bx, py + 246 * s, bw, bh, Math.max(0, tr.playerHp / tr.playerMax), ['#7ee0b8', '#2f8f76'])
       D.text(ctx, '你的气血 ' + Math.round(Math.max(0, tr.playerHp / tr.playerMax) * 100) + '% · 已造成 ' + fmt.num(tr.damage) + '（' + Math.round(Math.min(1, tr.damage / tr.bossMax) * 100) + '%）', L.cx, py + 268 * s, { size: 9.5 * s, color: C.COLOR.sub, align: 'center', maxWidth: pw - 36 * s })
-      D.text(ctx, '点击加速，同步推进倒计时· 30 秒内击败', L.cx, py + 296 * s, { size: 10 * s, color: C.COLOR.gold, align: 'center', maxWidth: pw - 36 * s })
+      D.text(ctx, '点击加速 · 限时 30 秒', L.cx, py + 296 * s, { size: 10 * s, color: C.COLOR.gold, align: 'center', maxWidth: pw - 36 * s })
       D.text(ctx, '今日剩余 ' + ti.left + '/' + ti.attempts + ' 次 · 词缀「' + aff.name + '」' + aff.desc, L.cx, py + 322 * s, { size: 9 * s, color: C.COLOR.dim, align: 'center', maxWidth: pw - 36 * s })
       this.ui.button({ id: 'trial-close', x: px + 24 * s, y: py + ph - 54 * s, w: pw - 48 * s, h: 38 * s, label: '放弃本次试炼（消耗 1 次）', color: '#22252b', textColor: '#b9b3a4', fontSize: 11.5 * s, radius: 9 * s, onTap: function () { if (g.unsaved) return g.pendingTransaction(); g.abortTrial(); self.closeModal(); if (g.offlineResult) self.showOfflineModal() } })
       for (let i = 0; i < (this.trialFloats || []).length; i++) {
@@ -7090,12 +7096,11 @@ class App {
     const self = this
     const tabKey = TAB_OF_UNLOCK[u.key] || 'battle'
     this.openModal({
-      emblem:TABS.findIndex(t=>t.key===tabKey),title: '新系统解锁',
+      emblem:TABS.findIndex(t=>t.key===tabKey),title: u.req <= 1 ? '开局解锁' : '新系统解锁',
       accent: C.COLOR.gold,
       lines: [
         { text: u.name, color: C.COLOR.gold, size: 20, weight: 'bold' },
         { text: u.desc, color: C.COLOR.sub, size: 11 },
-        { text: u.req <= 1 ? '开局解锁' : '到达第 ' + u.req + ' 关达成', color: C.COLOR.dim, size: 9.5 }
       ],
       buttons: [
         { label: '去看看', color: C.COLOR.gold, textColor: '#1a1508', onTap: function () { self.closeModal(); self.switchTab(tabKey) } },
@@ -7147,7 +7152,7 @@ class App {
       { text: qc.name + ' · ' + slot.name, color: qc.color, size: 18, weight: 'bold' },
       { text: '换装后 攻 +' + fmt.num(next.atk) + ' · 血 +' + fmt.num(next.hp), color: C.COLOR.text, size: 13 },
       { text: '当前 攻 +' + fmt.num(old.atk) + ' · 血 +' + fmt.num(old.hp) + '（含到达加成）', color: C.COLOR.sub, size: 10.5 },
-      { text: '待确认 ' + q.length + ' 件 · 强化/附魔跟部位走，不丢', color: C.COLOR.dim, size: 9 }
+      { text: '待确认 ' + q.length + ' 件 · 保留强化与附魔', color: C.COLOR.dim, size: 9 }
     ]
     this.openModal({
       title: '换装备？',
@@ -7462,7 +7467,7 @@ class App {
     this.ui.add({id:'settings-body',x:px,y:py,w:pw,h:totalH,onTap:()=>{}})
     Hnr.seal(ctx,3,px+pad+10*s,py+31*s,32*s)
     D.text(ctx, '设 置', px + pad + 30 * s, py + 31 * s, { size: 18 * s, color: C.COLOR.text, weight: 'bold' })
-    D.text(ctx, 'v3.9.2', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
+    D.text(ctx, 'v3.9.3', px + pad + 94 * s, py + 32 * s, { size: 9 * s, color: C.COLOR.gold })
 
     const xr = 13 * s
     const xcx = px + pw - pad - xr
@@ -7483,18 +7488,11 @@ class App {
     D.text(ctx, '存档仅保存在本机', px + pw - pad, py + 86 * s, { size: 8.5 * s, color: C.COLOR.dim, align: 'right' })
     D.fillRR(ctx, px + pad, py + 98 * s, rowW, 1, 0.5, 'rgba(255,255,255,0.06)')
 
-    // 今日看视频次数 + 日期时间（每帧重绘，时间实时走秒）
     const ad = g.adStatus
-    const nowD = new Date()
-    const p2 = function (n) { return (n < 10 ? '0' : '') + n }
-    const timeStr = nowD.getFullYear() + '-' + p2(nowD.getMonth() + 1) + '-' + p2(nowD.getDate()) + ' ' + p2(nowD.getHours()) + ':' + p2(nowD.getMinutes()) + ':' + p2(nowD.getSeconds())
     D.fillRR(ctx, px + pad, py + 104 * s, rowW, stripH, 6 * s, 'rgba(224,184,74,0.07)')
     D.strokeRR(ctx, px + pad, py + 104 * s, rowW, stripH, 6 * s, 'rgba(224,184,74,0.24)', 1)
     D.text(ctx, '今日视频广告 ' + ad.usedAll + '/' + ad.totalAll + ' 次', px + pad + 11 * s, py + 119 * s, {
       size: 11 * s, color: C.COLOR.gold, weight: 'bold'
-    })
-    D.text(ctx, timeStr, px + pw - pad - 11 * s, py + 119 * s, {
-      size: 9.5 * s, color: C.COLOR.text, align: 'right'
     })
     D.text(ctx, '机缘 ' + ad.used.welfare + '/' + ad.total.welfare + ' · 双 ' + ad.used.double + '/' + ad.total.double + ' · 离 ' + ad.used.offline + '/' + ad.total.offline + ' · 共用 60 秒冷却', px + pad + 11 * s, py + 136 * s, {
       size: 8.6 * s, color: C.COLOR.dim, maxWidth: rowW - 22 * s
@@ -7508,10 +7506,10 @@ class App {
       if(opt.icon==='隐'||opt.icon==='享') Hnr.seal(ctx,opt.icon==='隐'?8:2,ix+ir/2,y+rowH/2,ir)
       else A.icon(ctx,'nav',{'装':1,'享':10,'隐':15,'清':6,'技':0,'音':14}[opt.icon],ix+ir/2,y+rowH/2,ir)
       const tx = ix + ir + 10 * s
-      D.text(ctx, opt.title, tx, y + 21 * s, {
+      D.text(ctx, opt.title, tx, y + (opt.sub ? 21 * s : rowH / 2), {
         size: 12.5 * s, color: danger ? '#e0916f' : C.COLOR.text, weight: 'bold', maxWidth: rowW - 126 * s
       })
-      D.text(ctx, opt.sub, tx, y + 40 * s, { size: 8.5 * s, color: C.COLOR.dim, maxWidth: rowW - 126 * s })
+      if (opt.sub) D.text(ctx, opt.sub, tx, y + 40 * s, { size: 8.5 * s, color: C.COLOR.dim, maxWidth: rowW - 126 * s })
       if (opt.switch !== undefined) {
         const sw = 42 * s
         const sh = 24 * s
@@ -7551,7 +7549,7 @@ class App {
 
     drawRow(y, { id: 'autoskill',
       icon: '技', title: '自动施放技能', switch: st.autoSkill !== false,
-      sub: '剑意满自动万剑归宗；法宝主动技自动放（自动御剑解锁后生效）'
+      sub: '解锁自动御剑后施放万剑归宗与法宝技'
     })
     this.ui.add({
       id: 'settings-autoskill', x: px + pad, y: y, w: rowW, h: rowH,
@@ -7565,8 +7563,7 @@ class App {
     y += rowH + rowGap
 
     drawRow(y, { id: 'sound',
-      icon: '音', title: '声音', switch: st.sound !== false,
-      sub: '背景音乐 + 操作音效（关闭后完全静音）'
+      icon: '音', title: '音乐与音效', switch: st.sound !== false
     })
     this.ui.add({
       id: 'settings-sound', x: px + pad, y: y, w: rowW, h: rowH,
@@ -7581,7 +7578,7 @@ class App {
     })
     y += rowH + rowGap
 
-    drawRow(y, { id: 'share', icon: '享', title: '分享给好友', sub: '分享你的闯关进度' })
+    drawRow(y, { id: 'share', icon: '享', title: '分享闯关进度' })
     this.ui.add({
       id: 'settings-share', x: px + pad, y: y, w: rowW, h: rowH,
       onTap: function () { sdk.share('《长生挂机》我已到达第 ' + (F.highestReached(st) || 1) + ' 关，来比比？', 'assets/share.jpg') }
@@ -7591,14 +7588,14 @@ class App {
     D.text(ctx, '数 据 与 隐 私', px + pad + 2 * s, y + 13 * s, { size: 8.8 * s, color: C.COLOR.dim })
     y += secH
 
-    drawRow(y, { id: 'privacy', icon: '隐', title: '用户隐私保护指引', sub: '查看数据使用与保存说明' })
+    drawRow(y, { id: 'privacy', icon: '隐', title: '用户隐私保护指引' })
     this.ui.add({ id: 'settings-privacy', x: px + pad, y: y, w: rowW, h: rowH, onTap: function () { self.showPrivacyModal() } })
     y += rowH + rowGap
 
     const confirm = !!this.modalConfirmReset
     drawRow(y, { id: 'reset',
       icon: '清', title: confirm ? '再点一次确认清空' : '清空存档', danger: true,
-      sub: confirm ? '再点一次：全部进度立即清空，无法恢复' : '清空后从第 1 关重新开始，无法恢复',
+      sub: confirm ? '全部进度将清空，无法恢复' : '清空后从第 1 关重新开始，无法恢复',
       right: confirm ? '确认清空' : '›',
       rightColor: confirm ? '#e0916f' : 'rgba(224,145,111,0.55)',
       rightSize: confirm ? 10.5 * s : 15 * s,
@@ -8005,7 +8002,7 @@ class App {
     ctx.clip()
     if (!rows.length) {
       D.text(ctx, '全服榜暂无道友', cx + cw / 2, listY + listH / 2 - 8 * s, { size: 13 * s, color: '#f6f1e2', align: 'center', weight: 'bold' })
-      D.text(ctx, '通关后自动上榜 · 点下方「刷新榜单」', cx + cw / 2, listY + listH / 2 + 14 * s, { size: 9.5 * s, color: C.COLOR.sub, align: 'center' })
+      D.text(ctx, '通关后自动上榜', cx + cw / 2, listY + listH / 2 + 14 * s, { size: 9.5 * s, color: C.COLOR.sub, align: 'center' })
     }
     const topY=listY-this.rankScroll
     if(rows.length && this.rankScroll<180*s) Hnr.podium(this,rows,listX,topY,listW,s)
@@ -8170,7 +8167,7 @@ class App {
     } else {
       D.text(ctx, meRow ? '进入全服前十可获得称号' : '通关上榜后展示排名与称号', px + pad + 80 * s, y + 53 * s, { size: 8.6 * s, color: C.COLOR.dim, maxWidth: cw - 94 * s })
     }
-    D.text(ctx, '头像为预置主题 · 昵称 2~10 字', px + pad + 80 * s, y + 72 * s, { size: 8.2 * s, color: C.COLOR.dim })
+    D.text(ctx, '昵称 2~10 字', px + pad + 80 * s, y + 72 * s, { size: 8.2 * s, color: C.COLOR.dim })
     y += 102 * s
     // 头像选择
     D.text(ctx, '选择头像', px + pad, y, { size: 11.5 * s, color: '#ffd27a', weight: 'bold' })
@@ -8246,7 +8243,7 @@ class App {
     if (this.profileError) {
       D.text(ctx, this.profileError, px + pad, y, { size: 9.6 * s, color: '#ff9d8a', maxWidth: cw, weight: 'bold' })
     } else {
-      D.text(ctx, '保存时昵称会过内容安全检测；头像为预置，无需上传。', px + pad, y, { size: 8.5 * s, color: C.COLOR.dim, maxWidth: cw })
+      D.text(ctx, '保存时将检测昵称内容安全', px + pad, y, { size: 8.5 * s, color: C.COLOR.dim, maxWidth: cw })
     }
     // 按钮
     const btnH = 40 * s
@@ -8838,13 +8835,13 @@ module.exports = { load, get, isLoaded, draw, ready: function () { return ready 
 
     }, {"./draw":"js/ui/draw.js"}],
     "js/ui/metal.js": [function (module, exports, require) {
-// 切角包边，压下时隐藏下沿并降低高光。
+// 按钮用圆弧边和亮色底沿，弹窗保留切角框。
 const palette={
-  gold:['#f2d79b','#d9ae68','#ad783c','#f3dca7','#331e11'],
-  jade:['#2e8190','#18546a','#11384e','#75c9cb','#efffff'],
-  navy:['#274765','#172e4b','#10253d','#64839a','#eff4ff'],
-  header:['#274765','#172e4b','#10253d','rgba(169,143,99,0.9)','#f8e1ad'],
-  mute:['#253549','#1e2c3e','#172435','#41556d','#a4b4c2'],
+  gold:['#fff3ac','#ffcb55','#f29428','#f3dca7','#331e11'],
+  jade:['#159f98','#08746f','#054448','#76ffe0','#efffff'],
+  navy:['#245080','#172e4b','#10253d','#7cabd6','#eff4ff'],
+  header:['#245080','#172e4b','#10253d','rgba(169,143,99,0.9)','#f8e1ad'],
+  mute:['#253549','#1e2c3e','#172435','#41556d','#bec9d5'],
   red:['#723942','#542a35','#3f202b','#b96b64','#ffd3bd']
  }
 function plate(c,x,y,w,h,k,kind,down){
@@ -8864,6 +8861,29 @@ function plate(c,x,y,w,h,k,kind,down){
  down=!!down&&kind!=='mute'
  c.save()
  if(down)c.translate(0,1.6*k)
+ if(h<=98*k){
+  const r=Math.min(w*.5,h*.5,18*k)
+  function shape(inset){
+   const l=x+inset,u=y+inset,right=x+w-inset,b=y+h-inset,radius=Math.max(0,r-inset)
+   c.beginPath();c.moveTo(l+radius,u)
+   c.arcTo(right,u,right,b,radius);c.arcTo(right,b,l,b,radius)
+   c.arcTo(l,b,l,u,radius);c.arcTo(l,u,right,u,radius);c.closePath()
+  }
+  if(!down){
+   c.save();c.translate(0,2*k);shape(0)
+   c.fillStyle=kind==='gold'?'#ac5117':'#031020';c.fill();c.restore()
+  }
+  const fill=c.createLinearGradient(x,y,x,y+h)
+  fill.addColorStop(0,colors[0]);fill.addColorStop(.55,colors[1]);fill.addColorStop(1,colors[2])
+  shape(.6*k);c.fillStyle=fill;c.fill()
+  if(down){c.fillStyle='rgba(0,12,30,.25)';c.fill()}
+  c.strokeStyle=colors[3];c.lineWidth=1.2*k;c.stroke()
+  if(kind==='gold'||kind==='jade'){
+   shape(3*k);c.strokeStyle=kind==='gold'?'#b26620':'#52cbb9';c.lineWidth=.8*k;c.stroke()
+  }
+  c.restore()
+  return colors[4]
+ }
  const bevel=Math.min(h*.26,10*k)
  function edge(inset){
   const bx=x+inset,by=y+inset,bw=w-inset*2,bh=h-inset*2,t=Math.max(0,bevel-inset*.45)
@@ -8876,11 +8896,6 @@ function plate(c,x,y,w,h,k,kind,down){
  edge(0);c.fillStyle=g;c.fill()
  if(down){c.fillStyle='rgba(4,16,31,.16)';c.fill()}
  c.lineWidth=k;c.strokeStyle=colors[3];c.stroke()
- if(h<=98*k){
-  edge(1.8*k);c.lineWidth=.75*k;c.strokeStyle=down?'rgba(9,24,42,.4)':'rgba(8,21,35,.34)';c.stroke()
- }
- const panel=h>98*k
- if(panel){
   edge(3*k);c.strokeStyle='rgba(203,181,137,.37)';c.lineWidth=.7*k;c.stroke()
   for(const ix of [1,-1])for(const iy of [1,-1]){
    c.save();c.translate(ix===1?x:x+w,iy===1?y:y+h);c.scale(ix,iy);c.scale(k,k)
@@ -8889,22 +8904,6 @@ function plate(c,x,y,w,h,k,kind,down){
    c.fillStyle='#ffdf98';c.beginPath();c.moveTo(7,7);c.lineTo(12,6);c.lineTo(6,12);c.fill()
    c.restore()
   }
- }else if(!down&&kind!=='mute'){
-  c.save();edge(1.5*k);c.clip()
-  const shine=c.createLinearGradient(x,y,x+w,y)
-  shine.addColorStop(0,'rgba(252,240,189,0)');shine.addColorStop(.46,'rgba(255,250,210,.75)');shine.addColorStop(1,'rgba(255,247,198,0)')
-  c.fillStyle=shine;c.fillRect(x,y+1.6*k,w,k)
-  c.fillStyle='rgba(255,255,255,.065)'
-  c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.lineTo(x+w,y+h*.26);c.quadraticCurveTo(x+w*.35,y+h*.35,x,y+h*.74);c.fill()
-  c.restore()
- }
- if(kind==='gold'&&w>140*k){
-  edge(3*k);c.lineWidth=.7*k;c.strokeStyle='#b37a35';c.stroke()
-  for(const xx of [x+14*k,x+w-14*k]){
-   const yy=y+h*.5;c.fillStyle='#9f682a'
-   c.beginPath();c.moveTo(xx-3*k,yy);c.lineTo(xx,yy-4*k);c.lineTo(xx+3*k,yy);c.lineTo(xx,yy+4*k);c.fill()
-  }
- }
  c.restore()
  return colors[4]
 }
@@ -9256,14 +9255,22 @@ function training (app, kind, ratio = .25) {
   const lines = ['优先'+pref[kind]+' · 本次预算 '+(ratio===1?'全部':ratio*100+'%')]
   if (kind===2 && s.focus==='gather') lines.push('每次至少留一半当前修为，下次重新计算')
   for (const k in p.spent) {
+    if (!p.spent[k]) continue
     lines.push(({stones:'灵石',materials:'灵材',exp:'修为'})[k]+' 花费 '+fmt.num(p.spent[k])+' · 预计余 '+fmt.num(p.left[k]))
   }
   const items = Object.keys(p.levels).map(id=>p.names[id]+'+'+p.levels[id])
   if (!items.length) lines.push('预算不足或已满级')
   while (items.length) lines.push(items.splice(0,3).join(' · '))
-  const delta = k => '+'+fmt.num(p.after[k]-p.before[k])
-  lines.push('秒伤 '+delta('damage')+' · 生命 '+delta('hp'),
-    '每秒 灵石 '+delta('stones')+' · 灵材 '+delta('materials')+' · 修为 '+delta('exp'))
+  function changes (fields, prefix = '') {
+    const parts = []
+    for (const [key,name] of Object.entries(fields)) {
+      const n = p.after[key] - p.before[key]
+      if (n) parts.push(name + (n>0?' +':' −') + fmt.num(Math.abs(n)))
+    }
+    if (parts.length) lines.push(prefix + parts.join(' · '))
+  }
+  changes({damage:'秒伤',hp:'生命'})
+  changes({stones:'灵石',materials:'灵材',exp:'修为'},'每秒 ')
   const change = () => sheet(app,'选择预算',[ '按每种资源当前余额分别计算' ],
     [.25,.5,1].map(r=>button(r===1?'全部':r*100+'%',()=>training(app,kind,r))),()=>training(app,kind,ratio))
   const buttons = [button('确认升级 ×'+p.count,()=>{
@@ -9349,7 +9356,7 @@ function week (app) {
   const rows = X.goals(s)
   const lines = rows.map((r,i) => (r.claimed ? (g.unsaved ? '待保存' : '已领') : r.ready ? '可领' : '第'+(i+1)+'天') + ' · ' + r.label + ' · ' + (r.claimed || !r.reward ? r.title : '精魄+'+r.reward))
   lines.unshift('累计活跃 ' + s.practice.days.length + '/7 天 · 可预修明日，断签可补')
-  lines.push('佩戴称号 · ' + (s.practice.title || '暂无'))
+  if (s.practice.title) lines.push('佩戴称号 · ' + s.practice.title)
   const buttons = []
   if (rows.some(r => r.ready)) buttons.push(button('领取称号与精魄', () => { g.claimWeek(); week(app) }))
   const titles = rows.filter(r => r.claimed).map(r => r.title)
@@ -9378,12 +9385,13 @@ function extra (app, r) {
     if (!g.useDoubleCoupon(r)) app.toast('本次无法追加')
     back()
   }))
+  const reward = (name,n) => n && name+' +'+fmt.num(n)
   sheet(app, '追加一次基础收益', [
-    '灵石 +' + fmt.num(b.stones) + ' · 灵材 +' + fmt.num(b.mats),
-    '修为 +' + fmt.num(b.exp) + ' · 历练 +' + fmt.num(b.train),
-    '视频广告或翻倍券二选一，不复制加成、首通、装备和灵宠券',
-    '机缘页仅保留最近一笔满 5 分钟的战报'
-  ], buttons, back)
+    [reward('灵石',b.stones),reward('灵材',b.mats)].filter(Boolean).join(' · '),
+    [reward('修为',b.exp),reward('历练',b.train)].filter(Boolean).join(' · '),
+    '不含加成、首通、装备和灵宠券',
+    '机缘仅保留最近一次满 5 分钟的战报'
+  ].filter(Boolean), buttons, back)
 }
 module.exports = { plans, training, teams, applyTeam, week, extra, button }
 
@@ -9398,7 +9406,7 @@ function overview (app, mode='power') {
   if (mode==='power') {
     const p = O.power(s)
     lines.push('常驻战力（含协战） '+fmt.num(p.total)+' / 秒')
-    for (const k in p.parts) lines.push(k+'   '+fmt.num(p.parts[k])+'   '+(100*p.parts[k]/p.total).toFixed(1)+'%')
+    for (const k in p.parts) if (p.parts[k]) lines.push(k+'   '+fmt.num(p.parts[k])+'   '+(100*p.parts[k]/p.total).toFixed(1)+'%')
     lines.push('按上列顺序加入，联动增益归后项',X.diagnose(s))
   } else {
     const past = mode==='history'
@@ -9407,6 +9415,7 @@ function overview (app, mode='power') {
     const names = {stones:'灵石',mats:'灵材',essence:'精魄',tickets:'灵宠券'}
     for (const k in rows) {
       const {total,parts} = rows[k]
+      if (past && !total) continue
       const hour = k==='essence'||k==='tickets'
       const show = v=>hour ? Number((3600*v).toFixed(2)) : v<10 ? Number(v.toPrecision(3)) : fmt.num(v)
       lines.push(names[k]+'   '+show(total)+(hour?' / 小时':' / 秒'))
@@ -9586,7 +9595,7 @@ function draw (app) {
   const subtype=C.isOverlord(st.stage)?'界域大首领':chapterBoss?'章节首领':boss?'首领':''
   const nextU=C.TUNING.unlocks.find(function(u){return (F.highestReached(st)||1)<u.req})
   const unlockHint=nextU?' · '+nextU.req+' 关解锁'+(nextU.short||nextU.name):''
-  const advice=g.pozhangBonus>0?'破障 +'+Math.round(g.pozhangBonus*100)+'%   ·   预计 '+fmt.time(ttk):nextU?(g.autoSlash?'自动御剑中':'自动战斗 · 轻触战场御剑')+unlockHint:g.autoSlash?(ttk>86400?'预计耗时超过一天 · 建议强化装备':'自动御剑中   ·   预计 '+fmt.time(ttk)):'自动战斗   ·   轻触战场御剑'
+  const advice=g.pozhangBonus>0?'破障 +'+Math.round(g.pozhangBonus*100)+'%   ·   预计 '+fmt.time(ttk):nextU?(g.autoSlash?'自动御剑中':'轻触御剑')+unlockHint:g.autoSlash?(ttk>86400?'预计耗时超过一天 · 建议强化装备':'预计 '+fmt.time(ttk)):'轻触战场御剑'
   const needTap=!g.autoSlash&&((st.stats&&st.stats.slashes)||0)<3&&!boss&&app.time<12
   const dblRem=g.doubleRemaining||0
   const showDbl=!needTap&&!affix&&!boss&&dblRem>0
@@ -9595,7 +9604,7 @@ function draw (app) {
   if (stuck && (!app.stuckHint || app.stuckHint.stage!==st.stage || g.now-app.stuckHint.at>=1000)) {
     app.stuckHint = {stage:st.stage,at:g.now,text:require('../../core/choices').diagnose(st)}
   }
-  const tutorial=stuck?app.stuckHint.text+' ›':needTap?'自动战斗中   ·   轻触战场追加御剑斩':affix?subtype+' · '+affix.name+'   '+affix.text:boss?'首领现身':showDbl?'双倍挂机收益 ×2 · 剩余 '+dblTxt:advice
+  const tutorial=stuck?app.stuckHint.text+' ›':needTap?'轻触战场追加御剑斩':affix?subtype+' · '+affix.name+'   '+affix.text:boss?'首领现身':showDbl?'挂机 ×2 · '+dblTxt:advice
   txt(tutorial,M,top+39*s,needTap?12:11.5,needTap?'#ffd98f':(boss?'#ffbf99':(showDbl||(nextU&&!affix)?'#ffd98f':white)),'center',W-20*s)
   ctx.restore()
   const size=Math.max(36*s,Math.min(150*s,(arenaBottom-arenaTop-16*s)/(boss?1.13:1),W*.4))
@@ -9633,7 +9642,7 @@ function draw (app) {
   ctx.fillStyle='#06192b';ctx.fillRect(0,sky,W,bottom-sky)
   if(!compact){
     ctx.fillStyle='#06192b';ctx.fillRect(0,sky-18*s,W,19*s)
-    const info='攻速 '+g.speed.toFixed(2)+'/秒      暴击 '+fmt.pct(g.critRate,1)+'      暴伤 '+fmt.pct(g.critDmg)+(g.petsActiveCount?'      协战 '+g.petsActiveCount+' 只':'')
+    const info='攻速 '+g.speed.toFixed(2)+'/秒      暴击 '+fmt.pct(g.critRate,1)+'      暴伤 '+fmt.pct(g.critDmg)
     txt(info,M,sky-54*s,11,'#e1edef')
   }
   if(g.petsActiveCount){
@@ -9698,7 +9707,7 @@ function draw (app) {
   if(canSwap)shortcut('counter',176,W-208*s)
   txt(canSwap ? '克制换阵 ›' : rec ? rec.hint : target,W-bx-(canSwap?8*s:0),foot+55*s,11,rec?gold:soft,'right',W-210*s)
   if (canSwap) app.ui.add({id:'counter',x:bx+176*s,y:foot+41*s,w:W-210*s,h:27*s,onTap:()=>require('../choices').applyTeam(app,rec)})
-  const n=compact?1:3
+  const n=compact?1:2
   if(!log.length)txt('下件装备还需 '+g.dropRemain.toFixed(1)+' 秒 · 下一里程碑 '+g.nextMilestone+' 关',bx,foot+74*s,11,soft,'left')
   log.slice(0,n).forEach((e,i)=>{ctx.save();if(!i)ctx.globalAlpha=.35+.65*g.logAnim;txt(e.text,bx+(1-g.logAnim)*8*s,foot+(74+i*18)*s,11.4,i?soft:white,'left',W-bx*2);ctx.restore()})
   ctx.fillStyle='#345162';ctx.fillRect(bx,fy,W-2*bx,1)
@@ -9865,7 +9874,7 @@ function draw (app) {
   const scroll = app.scroll.character || 0
 
   D.text(ctx, '修 行', pad, top + 14 * s, { size: 17 * s, serif:true,color: C.COLOR.gold, weight: 'bold' })
-  D.text(ctx, (st.practice.title ? st.practice.title + ' · ' : '') + '最高到达第 ' + fmt.num(F.highestReached(st) || 1) + ' 关 · ' + C.layerName(st.layer), pad + w-98*s, top + 17 * s, {maxWidth:w-154*s,
+  D.text(ctx, (st.practice.title ? st.practice.title + ' · ' : '') + '最高 ' + fmt.num(F.highestReached(st) || 1) + ' 关', pad + w-98*s, top + 17 * s, {maxWidth:w-154*s,
     size: 10.5 * s, color: C.COLOR.sub, align: 'right'
   })
 
@@ -9904,7 +9913,7 @@ function draw (app) {
   A.label(ctx,pad+68*s,y+46*s,'每级 攻击 +'+apct+'% · 生命 +'+hpct+'% · 攻速+'+C.TUNING.levelSpeed+' · 暴击+'+(C.TUNING.levelCrit*100).toFixed(2)+'%',9.8*s,C.COLOR.sub,w-80*s,'left')
   const nxt = Object.assign({}, st, { level: (st.level || 1) + 1 })
   const dAtk = F.atk(nxt) - F.atk(st), dHp = F.hp(nxt) - F.hp(st)
-  A.label(ctx,pad+68*s,y+62*s,'下一级预计：攻击 +'+fmt.num(dAtk)+' · 生命 +'+fmt.num(dHp),9.6*s,'#e0c98d',w-80*s,'left')
+  A.label(ctx,pad+68*s,y+62*s,'下级 攻击 +'+fmt.num(dAtk)+' · 生命 +'+fmt.num(dHp),9.6*s,'#e0c98d',w-80*s,'left')
   y += lh + 12 * s
 
   // ---- 境界（v3.7.0）：直接展示每层/每 10 层/飞升加什么；点卡片看完整说明 ----
@@ -9922,7 +9931,7 @@ function draw (app) {
   D.fillRR(ctx, pad + 58 * s, y + 29 * s, w - 68 * s, 5 * s, s, '#3f596e')
   if (rp > 0) D.fillRR(ctx, pad + 58 * s, y + 29 * s, (w - 68 * s) * rp, 5 * s, s, C.COLOR.gold)
   A.label(ctx, pad + 58 * s, y + 48 * s, '每层：攻击/生命 +' + lpct + '% · 修为产出 +' + epct + '%（累加）', 9.4 * s, '#e6d3a8', w - 66 * s, 'left')
-  A.label(ctx, pad + 58 * s, y + 64 * s, '每 10 层：券×' + (rw.tickets || 0) + ' + ' + (rw.stoneSec || 0) + '秒灵石/' + (rw.matSec || 0) + '秒灵材 · 点此看说明 ›', 9.2 * s, C.COLOR.sub, w - 66 * s, 'left')
+  A.label(ctx, pad + 58 * s, y + 64 * s, '每 10 层：券×' + (rw.tickets || 0) + ' + ' + (rw.stoneSec || 0) + '秒灵石/' + (rw.matSec || 0) + '秒灵材 ›', 9.2 * s, C.COLOR.sub, w - 66 * s, 'left')
   const rTop = Math.max(y, clipTop)
   const rH = Math.min(bottom, y + rl) - rTop
   if (rH > 6) {
@@ -9948,7 +9957,7 @@ function draw (app) {
   y += ch + 16 * s
 
   // ---- 功法 ----
-  D.text(ctx, '功 法 · 长按卡片连升', pad, y + 6 * s, { size: 10.5 * s, color: C.COLOR.dim })
+  D.text(ctx, '功法 · 长按连升', pad, y + 6 * s, { size: 10.5 * s, color: C.COLOR.dim })
   D.text(ctx, '可用修为 ' + fmt.num(st.exp), pad + w, y + 6 * s, {
     size: 10.5 * s, color: C.COLOR.dim, align: 'right'
   })
@@ -9970,7 +9979,7 @@ function draw (app) {
       size: 10 * s, color: row.maxed ? C.COLOR.gold : C.COLOR.dim
     })
     D.text(ctx, def.desc, tx, cy + 40 * s, { size: 10.5 * s, color: C.COLOR.sub, maxWidth: w - 150 * s })
-    D.text(ctx, '当前：' + effectText(def.id, row.lv), tx, cy + 58 * s, { size: 10.5 * s, color: '#8fa6c9', maxWidth: w - 150 * s })
+    if (row.lv) D.text(ctx, effectText(def.id, row.lv), tx, cy + 58 * s, { size: 10.5 * s, color: '#8fa6c9', maxWidth: w - 150 * s })
 
     // 点卡片升级（不再每行一个按钮）
     const can = !row.maxed && st.exp >= row.cost
@@ -9996,7 +10005,7 @@ function draw (app) {
 
   // ---- 觉醒 ----
   D.text(ctx, '境界觉醒', pad, y + 6 * s, { size: 10 * s, color: C.COLOR.dim })
-  D.text(ctx, '每 10 层：券×1 + 30秒灵石/20秒灵材 · 90 层后飞升觉醒', pad + w, y + 6 * s, { size: 9.8 * s, color: C.COLOR.dim, align: 'right' })
+  D.text(ctx, '90 层后飞升觉醒', pad + w, y + 6 * s, { size: 9.8 * s, color: C.COLOR.dim, align: 'right' })
   y += 22 * s
   const aw = C.TUNING.awaken
   const kindMap = { exp: '修为产出', crit: '暴击率', drop: '掉落速度', power: '攻击 & 生命', critDmg: '暴击伤害' }
@@ -10116,7 +10125,7 @@ function draw (app) {
   D.text(ctx, '强化上限 Lv.' + F.slotMaxLv(st), pad + w-99*s, top + 14 * s, { maxWidth:w-162*s,
     size: 10 * s, color: C.COLOR.gold, align: 'right', weight: 'bold'
   })
-  D.text(ctx, mode==='up'?'40关后旧装随到达成长，换装保留强化':'仅填空位，已有词条不会被覆盖', pad, top + 32 * s, {
+  D.text(ctx, mode==='up'?'40关后旧装成长 · 换装保留强化':'只填空位', pad, top + 32 * s, {
     size: 10.5 * s, color: C.COLOR.dim, maxWidth: w - 96 * s
   })
   // 一键强化 / 一键附魔（按当前模式）：一次点完能点的，最多 24 次
@@ -10201,11 +10210,11 @@ function draw (app) {
     A.row(app,cy,cardH,'gear',i,'eq-'+slot.id,has?q.color:'#586d80',has?1:.32)
     const tx=pad+61*s
     D.text(ctx, slot.name, tx, cy + 18 * s, { size: 12 * s, color: has ? C.COLOR.text : C.COLOR.sub, weight: 'bold' })
-    D.text(ctx, 'Lv.' + lv + (lv >= maxLv ? '（满）' : '/' + maxLv), tx + 46 * s, cy + 18 * s, {
+    D.text(ctx, 'Lv.' + lv, tx + 46 * s, cy + 18 * s, {
       size: 10.5 * s, color: lv >= maxLv ? C.COLOR.gold : C.COLOR.dim
     })
     if (!has) {
-      D.text(ctx, '尚未获得 · 等掉落', tx, cy + 42 * s, { size: 10 * s, color: C.COLOR.dim })
+      D.text(ctx, '未获得', tx, cy + 42 * s, { size: 10 * s, color: C.COLOR.dim })
       const rTop0 = Math.max(cy, clipTop)
       const rH0 = Math.min(bottom, cy + cardH) - rTop0
       if (rH0 > 6) {
@@ -10223,8 +10232,8 @@ function draw (app) {
     })
     if (aff) {
       D.text(ctx, '词条  ' + affixText(aff), tx, cy + 58 * s, { size: 10.5 * s, color: '#c9aff5' })
-    } else {
-      D.text(ctx, '尚无附魔词条', tx, cy + 58 * s, { size: 10.5 * s, color: C.COLOR.dim })
+    } else if (mode !== 'up') {
+      D.text(ctx, '无词条', tx, cy + 58 * s, { size: 10.5 * s, color: C.COLOR.dim })
     }
 
     const up=mode==='up',full=up&&lv>=maxLv
@@ -10316,7 +10325,7 @@ function showPetResult (app, r, maxStar) {
         { text: '全部灵宠已 ' + maxStar + ' 星', color: C.COLOR.gold, size: 18, weight: 'bold' },
         { text: '消耗：' + (r.ticket ? '灵宠券 ×1' : r.cost+' 精魄'), size: 11 },
         { text: '本次召唤：灵材 +' + fmt.num(r.gain) + ' · 精魄 +' + (r.essence || 1), color: '#8fa6c9', size: 13 },
-        { text: '现有 '+st.petEssence+' 精魄 · 在灵宠页确认后才修炼', size: 11 },
+        { text: '现有 '+st.petEssence+' 精魄', size: 11 },
         { text: '当前修炼 Lv.' + st.petTrain, size: 10 }
       ],
       buttons: [{ label: '收下', color: C.COLOR.gold, textColor: '#1a1508', onTap: function () { app.closeModal() } }]
@@ -10333,7 +10342,7 @@ function showPetResult (app, r, maxStar) {
       { text: qc.name + ' · ' + r.pet.desc + ' · 出手间隔 ' + Number(F.petInterval(st, r.pet.id).toFixed(3)) + ' 秒', color: C.COLOR.sub, size: 11.5 },
       { text: r.pet.trait ? '命中特效：' + r.pet.trait.text : '', color: '#ffd98f', size: 11 },
       { text: starText(r.star, maxStar), color: C.COLOR.gold, size: 16, weight: 'bold' },
-      { text: (r.rewardText ? '升星奖励：' + r.rewardText : r.isNew ? (st.petsActive.includes(r.pet.id) ? '已上阵，随你协战' : '已收集，出战位已满，可在灵宠页换阵') : '升星成功：被动提高，出手更快'), color: r.rewardText ? C.COLOR.gold : C.COLOR.dim, size: r.rewardText ? 11 : 10 }
+      { text: (r.rewardText ? '升星奖励：' + r.rewardText : r.isNew ? (st.petsActive.includes(r.pet.id) ? '已上阵' : '出战位已满，可换阵') : '被动增强 · 出手加快'), color: r.rewardText ? C.COLOR.gold : C.COLOR.dim, size: r.rewardText ? 11 : 10 }
     ],
     buttons: [{ label: '收下', color: C.COLOR.gold, textColor: '#1a1508', onTap: function () { app.closeModal() } }]
   })
@@ -10351,9 +10360,9 @@ function showPetTenResult (app, r, maxStar) {
       accent: C.COLOR.gold,
       lines: [
         { text: '全部灵宠已 ' + maxStar + ' 星', color: C.COLOR.gold, size: 18, weight: 'bold' },
-        { text: '消耗：券 ×'+r.ticketsUsed+' + '+r.cost+' 精魄', size: 11 },
+        { text: '消耗：' + [r.ticketsUsed && '券 ×' + r.ticketsUsed, r.cost && r.cost + ' 精魄'].filter(Boolean).join(' + '), size: 11 },
         { text: r.items.length + ' 次召唤 → 灵材 +' + fmt.num(r.totalMat) + ' · 精魄 +' + r.essence, color: '#8fa6c9', size: 13 },
-        { text: '现有 '+st.petEssence+' 精魄 · 在灵宠页确认后才修炼', size: 11 },
+        { text: '现有 '+st.petEssence+' 精魄', size: 11 },
         { text: '当前修炼 Lv.' + st.petTrain, size: 10 }
       ],
       buttons: [{ label: '收下', color: C.COLOR.gold, textColor: '#1a1508', onTap: function () { app.closeModal() } }]
@@ -10361,7 +10370,7 @@ function showPetTenResult (app, r, maxStar) {
     return
   }
   const topQ = C.TUNING.equip.qualities[r.maxQ] || null
-  let sum = '新灵宠 ' + r.newCount + ' 只 · 升星 ' + r.upCount + ' 次'
+  let sum = [r.newCount && '新灵宠 ' + r.newCount + ' 只', r.upCount && '升星 ' + r.upCount + ' 次'].filter(Boolean).join(' · ')
   if (r.maxedCount) sum += ' · 满星转化 ' + r.maxedCount + ' 次'
   if (topQ) sum += ' · 最高 ' + topQ.name
   lines.push({ text: sum, color: C.COLOR.gold, size: 13, weight: 'bold' })
@@ -10420,8 +10429,8 @@ function draw (app) {
   const trainLv=st.petTrain||0
   const rate=(st.petsActive||[]).reduce((sum,id)=>sum+1/F.petInterval(st,id),0)
   A.label(ctx,pad,top+35*s,'协战秒伤  '+fmt.num(F.petDps(st)),12*s,'#92ece1',w*.55,'left',true)
-  A.label(ctx,pad+w,top+35*s,'独立出手  '+rate.toFixed(2)+' 次/秒',11*s,C.COLOR.sub,w*.43,'right')
-  A.label(ctx,pad,top+55*s,'精魄 '+fmt.num(st.petEssence)+' · 挂机每分钟 +1 · 券优先',10.5*s,C.COLOR.sub,w-116*s,'left')
+  A.label(ctx,pad+w,top+35*s,'出手 '+rate.toFixed(2)+' 次/秒',11*s,C.COLOR.sub,w*.43,'right')
+  A.label(ctx,pad,top+55*s,'精魄 '+fmt.num(st.petEssence)+' · 每分钟 +1',10.5*s,C.COLOR.sub,w-116*s,'left')
   app.ui.button({id:'pet-train',x:pad+w-112*s,y:top+44*s,w:112*s,h:22*s,
     label:'精魄修炼 Lv.'+trainLv,color:C.COLOR.gold,fontSize:10*s,onTap:()=>previewTraining(app)})
   // ---- 召唤：单抽 + 一键十连（两个并排按钮）----
@@ -10473,13 +10482,13 @@ function draw (app) {
   // 概率/满星说明 + 十连计价规则（放在按钮下方，避免按钮文字过长）
   D.text(ctx, allMaxed
     ? '满星每抽转化 45 秒灵材 + 1 精魄 · 修炼需另行确认'
-    : ('灵 50%  玄 26%  仙 15%  神 7%  圣 2% · 十连逐抽计价、券优先'), L.cx, by + bh + 11 * s, {
+    : ('灵 50%  玄 26%  仙 15%  神 7%  圣 2% · 十连逐抽计价，券优先'), L.cx, by + bh + 11 * s, {
     size: 8.8 * s, color: C.COLOR.dim, align: 'center', maxWidth: w
   })
 
   // ---- 已拥有灵宠（点卡片上阵/下阵）----
   let y = by + bh + 26 * s
-  A.label(ctx,pad,y+4*s,'我的灵宠     图鉴 '+list.length+'/18 · 每升一星被动 +'+Math.round(C.TUNING.pets.starBonus*100)+'%',11*s,C.COLOR.sub,w,'left')
+  A.label(ctx,pad,y+4*s,'每星被动 +'+Math.round(C.TUNING.pets.starBonus*100)+'%',11*s,C.COLOR.sub,w,'left')
   y += 18 * s
 
   const rowH = 74 * s
@@ -10490,7 +10499,7 @@ function draw (app) {
   ctx.clip()
   if (!list.length) {
     ;[0,7,5].forEach((idx,i)=>A.icon(ctx,'pets',idx,L.cx+(i-1)*87*s,y+60*s,(i===1?100:72)*s))
-    D.text(ctx, '还没有灵宠，攒够精魄去召唤吧', L.cx, y + 133 * s, {
+    D.text(ctx, '暂无灵宠', L.cx, y + 133 * s, {
       size: 11 * s, color: C.COLOR.dim, align: 'center'
     })
   }
@@ -10509,14 +10518,14 @@ function draw (app) {
     A.label(ctx,tx,ry+16*s,def.name,14*s,'#f6ebd9',58*s,'left',true)
     A.label(ctx,tx+57*s,ry+16*s,row.star <= 5 ? '★'.repeat(row.star) : starText(row.star,maxStar),10*s,'#ffda86',112*s,'left')
     A.label(ctx,tx,ry+35*s,def.desc+' × '+(1+C.TUNING.pets.starBonus*(row.star-1)).toFixed(2)+(def.trait?' · '+def.trait.short:''),10.5*s,'#c0d2e0',w-156*s,'left')
-    A.label(ctx,tx,ry+52*s,require('../../core/choices').tag(def)+' · '+(row.active?'协战间隔 '+Number(F.petInterval(st,def.id).toFixed(3))+' 秒':'休整中 · 保留三成加成'),10.5*s,'#91cabc',w-156*s,'left')
+    A.label(ctx,tx,ry+52*s,require('../../core/choices').tag(def)+' · '+(row.active?'协战间隔 '+Number(F.petInterval(st,def.id).toFixed(3))+' 秒':'休整保留三成'),10.5*s,'#91cabc',w-156*s,'left')
     if(row.active){
       const wait=(st.petClocks||{})[def.id]||0
       const charged=1-Math.min(1,wait/F.petInterval(st,def.id))
       ctx.fillStyle='#2a5061';ctx.fillRect(tx,ry+rh-5*s,w-164*s,2*s)
       ctx.fillStyle='#70e7da';ctx.fillRect(tx,ry+rh-5*s,(w-164*s)*charged,2*s)
     }
-    A.action(app,ry+rh/2,'pet-card-'+def.id,row.active?'下阵':'上阵',qc.name+(row.active?' · 出战中':''),true,row.active)
+    A.action(app,ry+rh/2,'pet-card-'+def.id,row.active?'下阵':'上阵',qc.name,true,row.active)
     const id = def.id
     const nm = def.name
     const regTop = Math.max(ry, clipTop)
@@ -10546,8 +10555,8 @@ const A=require('../atelier')
 /**
  * 洞府：灵脉（灵材）+ 6 件法宝（灵材）
  * 交互：整张卡片可点升级；不再每行一个按钮
- * 战斗主动技：青莲剑·斩击 / 镇魂塔·护体 / 玄火鉴·聚意 / 疾风铃·连击
- * 自动技：聚灵珠 / 乾坤袋（每 120 秒自动触发，不用手点）
+ * 战斗主动 · 青莲剑·斩击 / 镇魂塔·护体 / 玄火鉴·聚意 / 疾风铃·连击
+ * 自动 · 聚灵珠 / 乾坤袋（每 120 秒自动触发，不用手点）
  */
 
 const C = require('../../config/gameConfig')
@@ -10556,10 +10565,10 @@ const fmt = require('../../utils/format')
 const F = require('../../core/formula')
 
 function currentText (def, lv) {
-  if (def.kind === 'atkMul' || def.kind === 'hpMul') return '当前 ×' + Math.pow(1 + def.per, lv).toFixed(2)
-  if (def.kind === 'crit') return '当前 +' + (def.per * lv * 100).toFixed(2) + '%'
-  if (def.kind === 'speed') return '当前 +' + (def.per * lv).toFixed(3) + ' /秒'
-  return '当前 +' + Math.round(def.per * lv * 100) + '%'
+  if (def.kind === 'atkMul' || def.kind === 'hpMul') return '×' + Math.pow(1 + def.per, lv).toFixed(2)
+  if (def.kind === 'crit') return '+' + (def.per * lv * 100).toFixed(2) + '%'
+  if (def.kind === 'speed') return '+' + (def.per * lv).toFixed(3) + ' /秒'
+  return '+' + Math.round(def.per * lv * 100) + '%'
 }
 
 function draw (app) {
@@ -10606,7 +10615,7 @@ function draw (app) {
   D.text(ctx, '灵脉', vtx, y + 21 * s, { size: 13 * s, color: C.COLOR.text, weight: 'bold' })
   D.text(ctx, 'Lv.' + vLv, vtx + 40 * s, y + 21 * s, { size: 10 * s, color: C.COLOR.gold })
   D.text(ctx, '每级攻击与生命 ×' + (1 + C.TUNING.vein.per).toFixed(3), vtx, y + 42 * s, { size: 10.5 * s, color: C.COLOR.sub })
-  D.text(ctx, '×' + fmt.num(F.veinMul(st)) + ' · 历练最多省' + F.trainSaving(st).toFixed(1) + '秒', vtx, y + 59 * s, { size: 10.5 * s, color: C.COLOR.dim })
+  if (vLv || F.trainSaving(st)) D.text(ctx, [vLv && '×' + fmt.num(F.veinMul(st)), F.trainSaving(st) && '历练最多省' + F.trainSaving(st).toFixed(1) + '秒'].filter(Boolean).join(' · '), vtx, y + 59 * s, { size: 10.5 * s, color: C.COLOR.dim })
   A.action(app,y+vh/2,'vein-card','升灵脉',fmt.num(vc)+' 灵材',vCan)
   const vTop = Math.max(y, clipTop)
   const vH = Math.min(bottom, y + vh) - vTop
@@ -10625,7 +10634,7 @@ function draw (app) {
   y += vh + 14 * s
 
   // ---- 法宝 ----
-  D.text(ctx, '法宝 · 消耗灵材 · 无上限', pad, y + 6 * s, { size: 10.5 * s, color: C.COLOR.dim })
+  D.text(ctx, '法宝 · 无上限', pad, y + 6 * s, { size: 10.5 * s, color: C.COLOR.dim })
   y += 18 * s
 
   const list = g.artifactList()
@@ -10644,10 +10653,10 @@ function draw (app) {
     const tx=pad+61*s
     D.text(ctx, def.name, tx, cy + 19 * s, { size: 13 * s, color: C.COLOR.text, weight: 'bold' })
     D.text(ctx, 'Lv.' + row.lv, tx + 52 * s, cy + 19 * s, { size: 10.5 * s, color: C.COLOR.gold })
-    D.text(ctx, def.desc.replace('（独立乘区）','') + ' · ' + currentText(def, row.lv), tx, cy + 37 * s, { size: 10.5 * s, color: C.COLOR.sub, maxWidth: w - 160 * s })
-    const skPrefix = def.active.auto ? '自动技：' : '主动技：'
+    D.text(ctx, def.desc.replace('（独立乘区）','') + (row.lv ? ' · ' + currentText(def, row.lv) : ''), tx, cy + 37 * s, { size: 10.5 * s, color: C.COLOR.sub, maxWidth: w - 160 * s })
+    const skPrefix = def.active.auto ? '自动 · ' : '主动 · '
     D.text(ctx, skPrefix + def.active.text.replace(/^自动：/,''), tx, cy + 54 * s, { size: 10.5 * s, color: row.lv >= 1 ? '#8fa6c9' : C.COLOR.dim, maxWidth: w - 160 * s })
-    D.text(ctx, '冷却 ' + def.active.cd + ' 秒' + (def.active.auto ? ' · 自动触发' : ''), tx, cy + 70 * s, { size: 10.5 * s, color: C.COLOR.dim })
+    D.text(ctx, '冷却 ' + def.active.cd + ' 秒', tx, cy + 70 * s, { size: 10.5 * s, color: C.COLOR.dim })
 
     const can = st.materials >= row.cost
     A.action(app,cy+cardH/2,'art-card-'+def.id,row.lv?'升级':'激活',fmt.num(row.cost)+' 灵材',can)
@@ -10679,19 +10688,18 @@ module.exports = { draw }
     }, {"../atelier":"js/ui/atelier.js","../../config/gameConfig":"js/config/gameConfig.js","../draw":"js/ui/draw.js","../../utils/format":"js/utils/format.js","../../core/formula":"js/core/formula.js","../choices":"js/ui/choices.js"}],
     "js/ui/scenes/welfare.js": [function (module, exports, require) {
 const A=require('../atelier')
-/**
- * 机缘页：三个自愿观看的激励视频广告位（统一卡片 + 统一按钮 UI）
- * 1) 机缘助力：每次 = 1 小时挂机收益 + 1 张灵宠券；每日 5 次；每天第一次额外「首看加赠」30 分钟收益 + 1 券
- * 2) 双倍收益：接下来 1 小时挂机收益 ×2（在线/离线都算，可续时最多叠 4 小时）；每日 2 次
- * 3) 离线计划和最近战报，追加奖励在结算内选择
- * 三者共用 60 秒冷却，每日 0 点重置；广告失败不扣次数
- * UI：三张卡同高、同结构（标题/状态/说明/2 列信息行），按钮同高、同色、同字号、都带一行副文案
- */
-
 const Events = require('../../core/events')
 const C = require('../../config/gameConfig')
 const D = require('../draw')
 const fmt = require('../../utils/format')
+
+function totals (base, bonus) {
+  const result = {}
+  for (const key of ['stones','mats','exp','train','tickets','seconds']) {
+    result[key] = base[key] + (bonus ? bonus[key] : 0)
+  }
+  return result
+}
 
 function draw (app) {
   const ctx = app.ctx
@@ -10716,34 +10724,17 @@ function draw (app) {
   const omax = ocfg.dailyMax || 1
   const omin = Math.round((ocfg.minSeconds || 300) / 60)
   const oleft = g.offlineDoubleLeftToday
-  const fb = C.TUNING.firstAdBonus || { seconds: 1800, tickets: 1 }
-  const fbmin = Math.round((fb.seconds || 1800) / 60)
-  const fbReady = g.firstBonusReady
+  const extra = g.firstBonusReady ? g.firstBonusPreview : null
+  const preview = totals(p, extra)
   const dclock = function (sec) { return sec >= 3600 ? fmt.time(sec) : fmt.clock(sec * 1000) }
   const compact = L.bodyH < 450 * s
-  const ad = g.adStatus
-
-  // ---- 顶部：标题 + 今日看视频次数 + 日期时间 + 规则 ----
-  const nowD = new Date()
-  const p2 = function (n) { return (n < 10 ? '0' : '') + n }
-  const timeStr = nowD.getFullYear() + '-' + p2(nowD.getMonth() + 1) + '-' + p2(nowD.getDate()) + ' ' + p2(nowD.getHours()) + ':' + p2(nowD.getMinutes()) + ':' + p2(nowD.getSeconds())
   require('../honor').seal(ctx,4,pad+13*s,top+13*s,27*s)
   D.text(ctx, '机 缘', pad+32*s, top + 14 * s, { size: 17 * s, serif: true, color: C.COLOR.gold, weight: 'bold' })
-  D.text(ctx, '今日视频广告 ' + ad.usedAll + '/' + ad.totalAll + ' 次', pad + w, top + 14 * s, {
-    size: 10.8 * s, color: '#e0b84a', align: 'right', weight: 'bold'
-  })
-  D.text(ctx, timeStr, pad, top + 33 * s, { size: 9.8 * s, color: C.COLOR.sub })
-  D.text(ctx, '共用 60 秒冷却 · 每日 0 点重置', pad + w, top + 33 * s, { size: 9.2 * s, color: C.COLOR.dim, align: 'right' })
-
-  // ---- 机缘助力、双倍和离线计划 ----
-  const y0 = top + (compact ? 40 : 46) * s
-  const cardH = (compact ? 62 : 88) * s
-  const btnH = (compact ? 36 : 42) * s
-  const btnGap = (compact ? 4 : 6) * s
-  const gap = (compact ? 5 : 9) * s
-  const rowStart = (compact ? 33 : 47) * s
-  const rowStep = (compact ? 11 : 15.5) * s
-  const colW = (w - 28 * s) / 2
+  const y0 = top + 40 * s
+  const gap = (compact ? 13 : 22) * s
+  const cardH = Math.max(112*s, Math.min(162*s, (L.bodyH - 54*s - gap*2)/3))
+  const btnH = (compact ? 34 : 40) * s
+  const inset = 14 * s
 
   function adSlot (y, o) {
     const slot = o.id === 'watch-video' ? 'welfare' : o.id.slice(6)
@@ -10755,70 +10746,48 @@ function draw (app) {
     const tone=o.title.includes('离线')?['#36304b','#d6b6ff']:o.title.includes('双倍')?['#143f48','#7cead4']:['#423526','#ffd890']
     A.mist(ctx, pad, y, w, cardH, tone[0], '#0b2032')
     ctx.fillStyle=D.hGrad(ctx,pad,y,w,s,tone[1],'#203854');ctx.fillRect(pad,y,w,s)
-    A.label(ctx, pad + 14 * s, y + (compact ? 10.5 : 15) * s, o.title, (compact ? 12 : 13.5) * s, C.COLOR.gold, w - 150 * s, 'left', true)
-    D.text(ctx, o.state, pad + w - 14 * s, y + (compact ? 10.5 : 15) * s, {
-      size: 9.4 * s, color: o.stateCol || C.COLOR.sub, align: 'right'
-    })
-    D.text(ctx, o.desc, pad + 14 * s, y + (compact ? 22 : 32) * s, {
-      size: (compact ? 8.6 : 10.2) * s, color: C.COLOR.dim, maxWidth: w - 28 * s
-    })
-    for (let i = 0; i < o.rows.length; i++) {
-      const col = i % 2
-      const r = Math.floor(i / 2)
-      const rx = pad + 14 * s + col * colW
-      const ry = y + rowStart + r * rowStep
-      A.icon(ctx, 'nav', [7, 9, 8, 10, 5][i], rx + 8 * s, ry, (compact ? 12.5 : 16) * s)
-      D.text(ctx, o.rows[i][0], rx + 19 * s, ry, { size: (compact ? 8.6 : 9.8) * s, color: C.COLOR.sub })
-      D.text(ctx, o.rows[i][1], rx + colW - 10 * s, ry, {
-        size: (compact ? 9.2 : 10.5) * s, color: o.rows[i][2], align: 'right', weight: 'bold', maxWidth: colW - 62 * s
+    const x = pad + inset
+    const by = y + cardH - btnH - 11*s
+    const head = y + (compact ? 17 : 22)*s
+    const mid = (head + by)/2
+    A.label(ctx,x,head,o.title,15*s,tone[1],w*.52,'left',true)
+    A.label(ctx,pad+w-inset,head,o.state,11*s,C.COLOR.sub,w*.4,'right')
+    if (o.values) {
+      const step = (w - 2*inset) / o.values.length
+      o.values.forEach((value,i) => {
+        const left = x + i*step
+        if (i === 4) A.label(ctx,left+8*s,mid,'券',11*s,C.COLOR.gold,16*s)
+        else A.icon(ctx,'nav',[7,9,8,10][i],left+8*s,mid,17*s)
+        A.label(ctx,left+18*s,mid,value,11*s,C.COLOR.text,step-20*s,'left',true)
       })
+    } else {
+      A.label(ctx,x,mid,o.desc,12*s,C.COLOR.text,w-2*inset,'left')
     }
-    const by = y + cardH + btnGap
     app.ui.button({
       id: o.id,
-      x: pad, y: by, w: w, h: btnH,
+      x, y: by, w: w - 2*inset, h: btnH,
       label: o.label,
-      sub: o.sub,
       color: o.ready ? C.COLOR.gold : '#22252b',
       textColor: o.ready ? '#1a1508' : '#5c5a54',
       disabled: !o.ready,
       disabledAlpha: 0.9,
-      fontSize: (compact ? 11.4 : 12.6) * s,
+      fontSize: (compact ? 13 : 14) * s,
       radius: (compact ? 8 : 10) * s,
       onTap: o.onTap
     })
-    return by + btnH
+    return y + cardH
   }
 
   // ================= 1) 机缘助力 =================
-  const cooling = left > 0 && g.adLeft > 0
-  let label, sub
-  if (left <= 0) {
-    label = '今日机缘已领完'
-    sub = '明天 0 点重置 · 每天 ' + max + ' 次'
-  } else if (cooling) {
-    label = '冷却中 ' + fmt.clock(g.adLeft)
-    sub = '与双倍/离线视频共用冷却 · 稍等一下'
-  } else {
-    label = '看视频广告 · 领取 1 小时收益 + 灵宠券'
-    sub = fbReady ? ('今日剩余 ' + left + ' 次 · 首看加赠 +' + fbmin + ' 分钟收益 +' + fb.tickets + ' 券') : ('今日剩余 ' + left + ' 次 · 看完立即到账')
-  }
+  const cooling = g.adLeft > 0
+  const wait = '冷却 ' + fmt.clock(g.adLeft)
   let y = adSlot(y0, {
     id: 'watch-video',
-    title: '机缘助力',
+    title: '机缘助力 · ' + (extra ? '首看 ' : '') + fmt.time(preview.seconds),
     state: '今日剩余 ' + left + '/' + max,
-    stateCol: left > 0 ? '#e0b84a' : C.COLOR.sub,
-    desc: '每次 1 小时挂机收益 + 1 券；今日首看额外 +' + fbmin + ' 分钟 + ' + fb.tickets + ' 券',
-    rows: [
-      ['灵石', '+' + fmt.num(p.stones), '#c9a227'],
-      ['灵材', '+' + fmt.num(p.mats), '#8fa6c9'],
-      ['修为', '+' + fmt.num(p.exp), '#b9a6d6'],
-      ['历练', '+' + fmt.num(p.train), '#8ec4a8'],
-      ['灵宠券', '×' + p.tickets, '#e0b84a']
-    ],
+    values: ['stones','mats','exp','train','tickets'].map(key => fmt.num(preview[key])),
     ready: g.adReady,
-    label: label,
-    sub: sub,
+    label: !left ? '今日已领完' : cooling ? wait : '看视频广告领取',
     onTap: function () {
       g.watchAd(function (ok, r) {
         if (!ok || !r) {
@@ -10826,19 +10795,15 @@ function draw (app) {
           else if (g.adLeft > 0) app.toast('视频冷却中，' + fmt.clock(g.adLeft) + ' 后可再看')
           return
         }
+        const sum = totals(r, r.firstBonus)
         const lines = [
-          { text: '挂机 ' + fmt.time(r.seconds) + ' 收益', color: C.COLOR.gold, size: 15, weight: 'bold' },
-          { text: '灵石 +' + fmt.num(r.stones) + ' · 灵材 +' + fmt.num(r.mats), color: '#c9a227', size: 12.5 },
-          { text: '修为 +' + fmt.num(r.exp) + ' · 历练 +' + fmt.num(r.train), color: '#b9a6d6', size: 12.5 },
-          { text: '灵宠券 ×' + r.tickets, color: '#e0b84a', size: 13, weight: 'bold' }
+          { text: (r.firstBonus ? '首看 ' : '挂机 ') + fmt.time(sum.seconds) + ' · 灵宠券 ×' + sum.tickets, color: C.COLOR.gold, size: 14, weight: 'bold' },
+          { text: '灵石 +' + fmt.num(sum.stones) + ' · 灵材 +' + fmt.num(sum.mats), color: '#c9a227', size: 12.5 },
+          { text: '修为 +' + fmt.num(sum.exp) + ' · 历练 +' + fmt.num(sum.train), color: '#b9a6d6', size: 12.5 }
         ]
-        if (r.firstBonus) {
-          lines.push({ text: '首看加赠 · 挂机 ' + fmt.time(r.firstBonus.seconds) + ' 收益', color: '#e0b84a', size: 12, weight: 'bold' })
-          lines.push({ text: '灵石 +' + fmt.num(r.firstBonus.stones) + ' · 灵材 +' + fmt.num(r.firstBonus.mats) + ' · 灵宠券 ×' + r.firstBonus.tickets, color: '#c9a227', size: 11.5 })
-        }
-        lines.push({ text: '今日剩余 ' + g.adsLeftToday + ' 次' + (g.firstBonusReady ? '' : ' · 首看加赠已领'), color: C.COLOR.dim, size: 10 })
+        lines.push({ text: '今日剩余 ' + g.adsLeftToday + ' 次', color: C.COLOR.dim, size: 10 })
         app.openModal({
-          emblem: 5, title: r.firstBonus ? '机缘助力到账 · 含首看加赠' : '机缘助力到账',
+          emblem: 5, title: '机缘助力到账',
           accent: C.COLOR.gold,
           lines: lines,
           buttons: [{ label: '收下', color: C.COLOR.gold, textColor: '#1a1508', onTap: function () { app.closeModal() } }]
@@ -10849,43 +10814,13 @@ function draw (app) {
   y += gap
 
   // ================= 2) 双倍收益 =================
-  let dstate
-  if (drem > 0) dstate = '生效中 · 剩余 ' + dclock(drem)
-  else if (dleft <= 0) dstate = '今日已用完'
-  else dstate = '今日剩余 ' + dleft + '/' + dmax
-  let dlabel, dsub
-  if (dleft <= 0) {
-    dlabel = '今日双倍收益已领完'
-    dsub = '明天 0 点重置 · 每天 ' + dmax + ' 次'
-  } else if (dcool) {
-    dlabel = '双倍已叠满 ' + dcmax + ' 小时'
-    dsub = '用完后再来续时 · 今日剩余 ' + dleft + ' 次'
-  } else if (cooling) {
-    dlabel = '冷却中 ' + fmt.clock(g.adLeft)
-    dsub = '与机缘助力/离线视频共用冷却 · 稍等一下'
-  } else if (drem > 0) {
-    dlabel = '看视频广告 · 双倍收益续时 +1 小时'
-    dsub = '今日剩余 ' + dleft + ' 次 · 当前双倍剩余 ' + dclock(drem)
-  } else {
-    dlabel = '看视频广告 · 双倍收益 1 小时'
-    dsub = '今日剩余 ' + dleft + ' 次 · 立即生效，在线/离线都 ×2'
-  }
   y = adSlot(y, {
     id: 'watch-double',
-    title: '双倍挂机收益 ×2',
-    state: dstate,
-    stateCol: drem > 0 ? '#e0b84a' : (dleft <= 0 ? C.COLOR.dim : C.COLOR.sub),
-    desc: '在线/离线产出均 ×2，可续时，最多叠 ' + dcmax + ' 小时',
-    rows: [
-      ['收益倍率', '×2', '#e0b84a'],
-      ['单次时长', '1 小时', '#8fa6c9'],
-      ['最长叠加', dcmax + ' 小时', '#c9a227'],
-      ['当前双倍', drem > 0 ? dclock(drem) : '未生效', drem > 0 ? '#e0b84a' : C.COLOR.dim],
-      ['今日剩余', dleft + '/' + dmax, '#c9a227']
-    ],
+    title: '双倍收益',
+    state: '今日剩余 ' + dleft + '/' + dmax,
+    desc: '在线与离线 ×2 · 每次 1 小时 · 上限 ' + dcmax + ' 小时' + (drem ? ' · 剩余 ' + dclock(drem) : ''),
     ready: g.doubleReady,
-    label: dlabel,
-    sub: dsub,
+    label: !dleft ? '今日已领完' : dcool ? '时长已满' : cooling ? wait : drem ? '看视频广告续时' : '看视频广告开启',
     onTap: function () {
       g.watchDoubleAd(function (ok, r) {
         if (!ok || !r) {
@@ -10899,9 +10834,8 @@ function draw (app) {
           title: '双倍收益生效',
           accent: C.COLOR.gold,
           lines: [
-            { text: '挂机收益 ×2', color: C.COLOR.gold, size: 20, weight: 'bold' },
+            { text: '在线与离线 ×2', color: C.COLOR.gold, size: 20, weight: 'bold' },
             { text: '本次 +' + (r.added >= 3600 ? (Math.round(r.added / 360) / 10) + ' 小时' : fmt.time(r.added)) + ' · 当前剩余 ' + dclock(r.remaining), color: C.COLOR.sub, size: 12.5 },
-            { text: '在线挂机与离线结算都按 ×2 计算', color: '#c9a227', size: 11.5 },
             { text: '今日剩余 ' + r.left + ' 次（可续时，最多叠 ' + dcmax + ' 小时）', color: C.COLOR.dim, size: 10 }
           ],
           buttons: [{ label: '继续挂机', color: C.COLOR.gold, textColor: '#1a1508', onTap: function () { app.closeModal() } }]
@@ -10914,16 +10848,10 @@ function draw (app) {
   const plan = require('../../core/choices').plans[g.state.plan]
   const last = g.state.settlement
   y = adSlot(y, {
-    id: 'offline-plan', title: '离线 · ' + plan[0], state: '免费更改', stateCol: C.COLOR.gold,
-    desc: plan[1],
-    rows: [
-      ['翻倍券', g.state.doubleCoupons + ' 张', C.COLOR.gold],
-      ['视频剩余', oleft + '/' + omax, C.COLOR.sub],
-      ['追加门槛', omin + ' 分钟', C.COLOR.sub],
-      ['离线上限', '12 小时', C.COLOR.sub]
-    ],
-    ready: true, label: '选择下次计划' + (last ? '  /  最近战报' : ''),
-    sub: '满 5 分钟后可在战报内选择追加一次基础收益',
+    id: 'offline-plan', title: '离线计划 · ' + plan[0],
+    state: '追加视频剩余 ' + oleft + '/' + omax,
+    desc: plan[1] + ' · 满 ' + omin + ' 分钟可追加' + (g.state.doubleCoupons ? ' · 翻倍券 ×' + g.state.doubleCoupons : ''),
+    ready: true, label: last ? '更改计划 / 最近战报' : '更改计划',
     onTap: () => {
       const choices = require('../choices')
       if (!last) return choices.plans(app)
@@ -10933,7 +10861,7 @@ function draw (app) {
           choices.button('返回', () => app.closeModal())]})
     }
   })
-  app.contentH = y - top + 20 * s
+  app.contentH = y - top + 14 * s
 }
 
 module.exports = { draw }
